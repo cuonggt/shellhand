@@ -3,6 +3,66 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.3.0</title>
+            <pubDate>Mon, 30 Nov 2026 11:39:32 +0700</pubDate>
+            <sparkle:version>22</sparkle:version>
+            <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Your host list can follow you between Macs.** Settings ▸ Sync points at a
+folder both machines can see — iCloud Drive, Dropbox, Syncthing, the
+repository your dotfiles live in — and Shellhand keeps a file there, folding
+changes back in as they arrive. Or keep that file on one of your own hosts
+instead, over SFTP, which involves nobody else at all. There is no server and
+no account; a host renamed or deleted on one Mac is renamed or deleted on the
+other rather than duplicated, and the first time two lists meet, Shellhand
+shows you what it would do and names anything this Mac would lose before
+doing it. No password travels, nor even the fact that there is one, so type
+each in once per Mac.
+
+**An identity is a login written once.** A named user and key that hosts and
+groups point at, so rotating a key is one edit rather than one per host. It
+sits in the same walk everything else inherits — your own first, then whatever
+you point at, then each group above — and a value it supplies is credited to
+the identity rather than to the group holding the pointer. File ▸ Identities…
+keeps them.
+
+**A host, a group or an identity can keep a password**, in this Mac's
+keychain, inherited the way the user is. A terminal tab types it once at ssh's
+own prompt while connecting, each jump host getting its own; a code from an
+authenticator, a prompt worded otherwise and `sudo` inside a session are left
+to you, because a password typed into the wrong question is a password given
+away. Asked a second time, nothing more is typed and the tab says so.
+
+**SFTP can reach a host that takes only a password.** The file browser could
+not log in to one at all. It can now, and each hop of a jump chain is told how
+to log in from its own key and password, so a bastion that takes a key is no
+longer told to try a password instead. A host whose key this Mac has never
+seen still has to be opened in a tab once first, whatever it logs in with:
+there is nowhere to show you a fingerprint in a window with no terminal.
+
+**The user has a line of its own in both editors**, above the key, typed or an
+identity picked from the menu at its end. It was the middle of
+`user@host:port`, which left nowhere to say where an inherited user came from.
+An inherited one now says "from Production", or "from the deploy identity",
+beside the field as the key does.
+
+**A connection left alone no longer gets dropped.** Nothing crossed the link
+while nobody typed, and something on the way would close it — "client_loop:
+send disconnect: Broken pipe" on a Mac that had not slept. Every connection
+now sends a keepalive after thirty seconds of quiet, and a host's own setting,
+its groups', or one written for that machine in your ssh config still wins.
+
+**The group inspector reads its own identity.** A group pointing at an
+identity showed no user and no key, beside an editor showing both.
+
+Nothing else here is visible from the outside. The suite went from 806 checks
+to 958, and `scripts/window-check.sh` now drives Settings as well as the
+window. No walk through the whole interface ran in this cycle; this release is
+the features rather than a walk's findings.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.3.0/Shellhand-0.3.0.dmg" length="15973144" type="application/octet-stream" sparkle:edSignature="IWKLjoZi+yeGyHcF4NZ7AFAOURwQiJEZSqLZHyq3zflVYy37bm1GEV3BGvP6XYU2VO0qeovpy8nbBmp8WiPpCw=="/>
+        </item>
+        <item>
             <title>0.2.0</title>
             <pubDate>Mon, 02 Nov 2026 23:49:03 +0700</pubDate>
             <sparkle:version>21</sparkle:version>
@@ -163,45 +223,6 @@ to 759. With these, everything the walk through the whole window after 0.1.4
 found is fixed.
 ]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.1.7/Shellhand-0.1.7.dmg" length="14831817" type="application/octet-stream" sparkle:edSignature="MQCg15YNyTP0c7VmuhszqeXC0D95Iucfv+pMjt5KeEGVUCVgp8V9dnGHcGkljcK+/5vTEbZQ7DKHTR5DvzwKBA=="/>
-        </item>
-        <item>
-            <title>0.1.6</title>
-            <pubDate>Sat, 31 Oct 2026 18:40:37 +0700</pubDate>
-            <sparkle:version>19</sparkle:version>
-            <sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**The menus offer only what works.** With the SFTP window or Settings in
-front, New Host…, New Group…, New Local Shell, Import… and Quick Connect…
-were enabled and did nothing, and so was Shellhand ▸ SFTP with nothing to open
-it from. Reconnect was live on a local shell, which has no host to reconnect
-to. They grey out now. macOS's own window tabs are gone from View and Window,
-where they offered a tab bar and a second pair of tab items on the strip's own
-keys. And two tabs on the same host each get a ⌘ number of their own in the
-Window menu — "refuser" and "refuser (2)" — where both landed on one.
-
-**Deleting a group says what really happens.** It said all of a group's hosts
-moved to the top of the list, when only the ones filed in it directly do: the
-groups inside it move up with their own hosts still in them. It says so now,
-and says that what the group gives those hosts — the user, the key, the
-palette — goes with it.
-
-**The palette picker fits in Settings.** It was taller than the Settings
-window, which left its Done button below the window's edge. It now fits the
-window it opens over.
-
-**The SFTP window opens with the keyboard in This Mac's list**, as the host
-window opens in its host list, rather than in the path field, where ↓, Space
-and ⌫ edited the path.
-
-**The host editor speaks like the rest of the app.** Its inherited values say
-"from Production", as the group editor and the inspector do, and the settings
-it called Through and Agent are Jump host and Agent forwarding, as they are
-everywhere else.
-
-Nothing else here is visible from the outside. The suite went from 753 checks
-to 756.
-]]></description>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.1.6/Shellhand-0.1.6.dmg" length="14856719" type="application/octet-stream" sparkle:edSignature="Fh/5D6vx3oPQ2lLDQXzsQOFv5dFibeQ3laeROSvXLyrQrQuLi9WpeRaeZPQ3vZq7kI0FNJ35tZQswn7J+O3CAQ=="/>
         </item>
     </channel>
 </rss>
