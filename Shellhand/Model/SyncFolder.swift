@@ -160,11 +160,12 @@ final class SyncFolder {
         }
     }
 
-    /// Goes ahead with the folder last proposed.
-    func confirm() async {
+    /// Goes ahead with the folder last proposed. `accept` starts it, which
+    /// folds, writes and watches — a fold of its own here would race that
+    /// one, both reading the same text before either had recorded it.
+    func confirm() {
         guard let folder = proposed else { return }
         accept(folder)
-        await fold()
     }
 
     /// Leaves it off, and forgets what was proposed.

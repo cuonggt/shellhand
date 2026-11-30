@@ -401,7 +401,7 @@ struct SyncSettingsPane: View {
                             .foregroundStyle(.secondary)
                     }
                     HStack {
-                        Button("Sync") { Task { await sync.confirm() } }
+                        Button("Sync") { sync.confirm() }
                             .buttonStyle(.borderedProminent)
                         Button("Cancel") { sync.cancel() }
                     }
