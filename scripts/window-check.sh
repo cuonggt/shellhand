@@ -762,6 +762,143 @@ case "$group_fit" in
 esac
 echo "window-check: the group editor fits on both tabs — $group_fit"
 
+# --- Settings has a Sync pane, and it does not scroll ---------------------
+#
+# Sync is a pane of its own, chosen in the Settings sidebar, and Settings
+# opens at a height tuned to its **tallest** pane. A new pane that overflows
+# that height is a band of nothing shipped at the foot of every other one, so
+# this reads the pane's own scroll area the way the editors are read above.
+#
+# The sidebar is arrowed, never clicked: `select` and `click at` reach nothing
+# in this app's lists. The window's title is the pane's own
+# (`.navigationTitle`), so it is also the proof that the arrow reached the
+# app rather than only the list — the same trick the Host menu plays above.
+#
+# The detail pane is told from the sidebar by width: the sidebar is pinned at
+# 190, so anything wider is the pane. Collecting every scroll area and
+# refusing any that scrolls would fail on a short sidebar instead.
+read -r -d '' SYNCPANE <<'APPLESCRIPT'
+on scrollAreas(el, depth)
+	set out to {}
+	if depth > 8 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXScrollArea" then set end of out to el
+		end try
+		try
+			repeat with child in UI elements of el
+				set out to out & my scrollAreas(child, depth + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end scrollAreas
+
+on findList(el, depth)
+	if depth > 10 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXOutline" then return el
+		end try
+		try
+			if role of el is "AXTable" then return el
+		end try
+		try
+			repeat with child in UI elements of el
+				set got to my findList(child, depth + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end findList
+
+on wordsIn(el, depth)
+	set out to ""
+	if depth > 10 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & " | " & (value of el as text)
+		end try
+		try
+			if role of el is "AXButton" then set out to out & " [" & (name of el as text) & "]"
+		end try
+		try
+			repeat with child in UI elements of el
+				set out to out & my wordsIn(child, depth + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end wordsIn
+
+tell application "System Events"
+	tell process "Shellhand"
+		keystroke "," using command down
+		delay 1.8
+		set w to front window
+		set {sw, sh} to size of w
+		set side to my findList(w, 0)
+		if side is missing value then return "NO-SETTINGS-SIDEBAR"
+		set focused of side to true
+		delay 0.5
+		-- General, Terminal, SFTP, Sync: three steps down from the first.
+		repeat 3 times
+			key code 125
+			delay 0.5
+		end repeat
+		delay 0.8
+		-- Read the window again: its title is the pane's, so the reference
+		-- held from before no longer resolves.
+		set w to front window
+		set titled to name of w as text
+		set said to ""
+		repeat with area in my scrollAreas(w, 0)
+			if (item 1 of (size of area)) > 300 then
+				set bar to missing value
+				repeat with b in UI elements of area
+					try
+						if role of b is "AXScrollBar" then
+							if (item 2 of (size of b)) > (item 1 of (size of b)) then set bar to b
+						end if
+					end try
+				end repeat
+				if bar is missing value then
+					set said to said & " fits"
+				else
+					set said to said & " SCROLLS"
+				end if
+			end if
+		end repeat
+		set out to titled & " at " & ((sh as integer) as text) & "pt —" & said ¬
+			& my wordsIn(w, 0)
+		keystroke "w" using command down
+		delay 0.8
+		return out
+	end tell
+end tell
+APPLESCRIPT
+
+sync_pane=$(osascript -e "$SYNCPANE" 2>&1)
+case "$sync_pane" in
+    NO-SETTINGS-SIDEBAR*) fail "Settings has no sidebar list to arrow through" ;;
+    Sync*) ;;
+    *) fail "arrowing the Settings sidebar never reached Sync: $sync_pane" ;;
+esac
+case "$sync_pane" in
+    *SCROLLS*) fail "the Sync pane scrolls — Settings is too short for it: $sync_pane" ;;
+    *fits*) ;;
+    *) fail "could not read whether the Sync pane fits: $sync_pane" ;;
+esac
+# Off until a folder is chosen, and saying what it would do. A run never
+# reads or writes the real preference (`TestRun.active`), so this is the
+# state every fresh copy comes up in.
+case "$sync_pane" in
+    *"Choose Folder"*) ;;
+    *) fail "the Sync pane does not offer to choose a folder: $sync_pane" ;;
+esac
+echo "window-check: Settings' Sync pane fits and offers a folder — ${sync_pane%% |*}"
+
 # At its narrowest the window survives picking a group. The middle column's
 # minimum moved with what it showed — a group raised it 34pt — so a window
 # already at its narrowest had to widen inside a layout pass, and AppKit ends

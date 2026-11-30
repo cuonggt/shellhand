@@ -97,6 +97,13 @@ you. Key and agent authentication work everywhere.
   on a welcome that counts the machines in your ssh config and offers them.
 - **Export** the same YAML, which is plain text meant for a dotfiles
   repository: it names things rather than carrying ids, and holds no secrets.
+- **Sync between your Macs through a folder**, with no server and no account.
+  Point Settings ▸ Sync at a folder both machines can see — iCloud Drive,
+  Dropbox, Syncthing, the repository your dotfiles live in — and Shellhand
+  keeps a file there, folding changes back in as they arrive. Renames and
+  deletions cross, not just additions, and the first time two lists meet it
+  shows you what it would do before doing it. No password travels, nor even
+  the fact that there is one: type each in once per Mac.
 
 ## Problems and questions
 

@@ -106,6 +106,7 @@
         <p>A host takes its own value first, then the nearest group above it that sets one. Groups pass down an identity, the user, the key, a password, the jump host, ssh options, agent forwarding and the terminal's colours — so production need not look like staging.</p>
         <p>Tags cut across the tree and narrow together: <code>web</code> and <code>eu</code> asks for the European web servers.</p>
         <p>The whole list exports as plain YAML for your dotfiles. It names things rather than carrying ids, and holds no secrets: a key is a path to one, never the key itself, and no password travels — each stays in its own Mac&rsquo;s keychain.</p>
+        <p>Or keep two Macs in step: point Settings ▸ Sync at a folder they both see and Shellhand keeps a file there, folding changes back in as they arrive. No server, no account.</p>
       </div>
       <figure class="code">
         <pre class="wrapping" tabindex="0" aria-label="An exported host list"><code><span class="line note c-dim"># Shellhand host list. Fold it into another machine with File ▸ Import.</span><span class="line note c-dim"># Records match by name, so ids differing between machines does not matter.</span><span class="line note c-dim"># No secrets here: a key is a path to one, never the key itself, and</span><span class="line note c-dim"># no password travels — a host's, a group's or an identity's, each is</span><span class="line note c-dim"># kept in its own Mac's keychain; type them in again on arrival.</span>
@@ -216,6 +217,10 @@ brew install --cask shellhand</code></pre>
         <div class="qa">
           <h3>Does it keep my passwords?</h3>
           <p>Only the ones you ask it to. A host, a group or an identity can keep one, in this Mac&rsquo;s keychain &mdash; never in the host list or its export, which are plain text meant for a dotfiles repository. A terminal tab types it once, at ssh&rsquo;s own prompt while connecting, each jump host getting its own; anything else ssh asks, and a password that is turned down, are left to you. The SFTP window logs in with it too. A host whose key this Mac has never seen has to be opened in a tab once first, whatever it logs in with.</p>
+        </div>
+        <div class="qa">
+          <h3>Can it sync between my Macs?</h3>
+          <p>Yes, through a folder you choose — iCloud Drive, Dropbox, Syncthing, the repository your dotfiles live in. Shellhand keeps a file there and folds changes back in when it changes, so a host renamed or deleted on one Mac is renamed or deleted on the other, not duplicated. The first time two lists meet it shows you what it would do before doing it. There is no server of Shellhand&rsquo;s own and no account; passwords do not travel, so type each in once per Mac.</p>
         </div>
         <div class="qa">
           <h3>What does it send, and where?</h3>

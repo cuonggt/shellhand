@@ -69,6 +69,11 @@ gives a row, what deleting one says, and the file's two readings of
 tab types one at and how often, against a terminal fed by hand, and the
 store's keychain writes under a service of the test's own, in
 `Tests/PasswordTests.swift` — and
+**syncing** — the fold as a rule, in `Tests/SyncingTests.swift`, which
+touches no disk and ends with two Macs folding one file until both hold the
+same list, and against a real store in `Tests/SyncStoreTests.swift`, where
+the stamps, the tombstones, the id adoption and the keychain item that moves
+with it are driven through a folder of the test's own — and
 `HostStore` itself — its writes, moves, tag
 rewrites and imports, driven against a scratch database through the same code
 path the app runs.
@@ -81,9 +86,11 @@ the **Host** menu read back to prove the selection reached the app rather than
 only the outline. It also holds what no unit test can: that the app's own
 store gains the **identities** table, that the inspector names the identity
 and credits **it** — not the group holding the pointer — for the user and key
-it fills in, that File ▸ Identities… is there and live, and that **neither
+it fills in, that File ▸ Identities… is there and live, that **neither
 tab of either editor scrolls**, read off each form's own scroll area with the
-window made tall enough that the sheets are not capped. It asks the app for
+window made tall enough that the sheets are not capped, and that Settings'
+**Sync** pane fits at the height Settings opens at and offers a folder to
+choose. It asks the app for
 nothing it does not already publish: `--db` is the whole of it.
 
 Two things about the suite hold whatever is added to it. The removed shell
@@ -278,6 +285,86 @@ credentials, which is most of it.
   `PasswordPrompt.stop(namedIn:)`): a jump host is never handed the host's
   password, and a prompt naming no machine on the way is answered only where
   the host is all there is.
+- **A list is synced through a file in a folder the user picks**, never a
+  server: Shellhand writes `shellhand-sync.yml` into it and folds it back in
+  when it changes, and which folder — iCloud Drive, Dropbox, Syncthing, a
+  dotfiles repository — is **their** business. CloudKit was weighed and ruled
+  out: it needs an iCloud container in the provisioning profile, so anybody
+  building from source would get an app that cannot sync. Syncing **through a
+  host over SFTP** is the next one and needs all of this first.
+  → [a file, not a server](docs/notes/syncing.md#a-file-not-a-server)
+- **The additive merge is not the fold, and must stay additive.**
+  `Portable.merge` deletes nothing and blanks nothing on purpose — it is what
+  lets an ssh config be imported twice without the second pass wiping a tag
+  added here in between — so `Core/Syncing.swift` is a second mode beside it
+  rather than a change to it. Both write through `Store.apply`, one
+  transaction each. **A sync file is not an export**: version 6, with an `id`
+  and a `revised` stamp per record and a `deleted` section, from the same
+  writer behind one flag, and **unreadable by every copy of Shellhand before
+  sync**, since the parser refuses a key it cannot account for — File ▸
+  Export… goes on writing 5 or below, names and no ids, for a dotfiles
+  repository. **Records are matched by id**, because by name a rename is a
+  deletion and an addition at once; the first fold matches by **name** where
+  the ids have nothing in common and **the file's id wins**, once
+  (`Syncing.Adoption`), which converges in one round where each Mac keeping
+  its own would trade ids for ever. Not where two local records share that
+  name, and not where the local id is in the file too.
+  → [matched by id](docs/notes/syncing.md#matched-by-id-which-an-export-refuses-to-carry)
+- **`revised` means somebody changed it**, whole seconds since 1970, set by
+  `Store.save` and only where `Syncing.edited` says something changed. `os`,
+  `osSeen` and `osName` are left out: `learnOS` saves the host again once a
+  day, and counting that would re-stamp every host every day, win every fold
+  and rewrite the file each morning for nothing. **A tie goes to the file** —
+  "keep mine" on both sides never converges, since each hands its own copy
+  back and the file flips between them for ever — and **a later stamp is
+  itself worth writing**, or this Mac keeps the older one, hands it back on
+  the next write, and the two trade stamps for ever with nothing changing.
+  → [the stamp](docs/notes/syncing.md#the-stamp-means-somebody-changed-it)
+- **A deletion needs a tombstone or it cannot cross**: without one a record
+  somebody deleted and one the far Mac never heard of are both simply absent,
+  and the far Mac hands it back as new. The three deletes write to
+  `deletions` in the transaction they already use. **A tombstone does not beat
+  a later edit** — a record changed after its stamp comes back and the
+  tombstone is dropped, or the last word goes to whoever deleted rather than
+  whoever acted last — and **each row a deletion re-files is an edit of its
+  own**, stamped, since a Mac told only that the group is gone would leave its
+  hosts pointing at nothing. The file's tombstones this Mac lacks are kept, so
+  the next write passes them to a third Mac.
+  → [deletions](docs/notes/syncing.md#deletions-need-a-tombstone-and-must-not-beat-a-later-edit)
+- **Nothing about a password travels, not even that there is one** — the
+  export's rule, and the sync file keeps it. Carrying `hasPassword` was
+  proposed and is **wrong**: it is what the resolver reads to say whose
+  password reaches a host without a keychain read per row, and a `true` from
+  another Mac is a claim this keychain cannot back, so a tab would think it
+  had one to type. A record taken from the file keeps the flag this Mac had,
+  `Syncing.edited` leaves it out, and typing a password in is purely local —
+  no stamp, no write. The exception is an **adoption**, where the item is
+  filed under the record's id (`Keychain.account`): it moves before the row,
+  keychain first, and a move that fails clears the flag.
+  → [no password travels](docs/notes/syncing.md#nothing-about-a-password-travels-not-even-that-there-is-one)
+- **A pointer is not an id**: `Syncing.adopting` rewrites the whole snapshot
+  — every adopted record's own id **and every pointer at it** — because
+  `settle` is measured against the list that will really be there. Rewriting
+  only the ids left a host naming the old group id, which `settle` read as
+  dangling and cleared, writing a host filed nowhere over the row
+  `Store.apply` had just put right. And **a sync test whose stamps are not
+  real epoch seconds is testing 1970**: `9_000` loses to everything a real
+  store writes, so two tests passed for the wrong reason.
+  → [a pointer is not an id](docs/notes/syncing.md#the-bug-the-tests-found-a-pointer-is-not-an-id)
+- **Sync watches the folder, not the file**: whatever syncs it lands a new
+  copy by renaming, which a descriptor on the old file sees as a delete and
+  never hears from again. `O_EVTONLY | O_CLOEXEC`, as the store's watcher has
+  it. **The loop guard is the text itself** (`lastSeen`): our own write wakes
+  our own watcher, and nothing is folded or written where the text is the
+  same — exact, where the store's 400ms `ignoringChanges` is a guess that
+  happens to hold. A fold writes to the store, so it is debounced 500ms off
+  the frame that asked for it. **The first fold asks**: a folder with a file
+  already in it, on a Mac with a list already, is dry-run into the Settings
+  pane with what this Mac would lose named, and quiet from then on. The
+  folder and the folded-once flag are **held in memory and persisted only
+  outside a test run** — `UserDefaults` is keyed by the bundle id, so a run
+  would otherwise fold the user's own sync file into a scratch store.
+  → [watching the folder](docs/notes/syncing.md#watching-the-folder-not-the-file)
 - **An identity is a group that is not a place**: a named user and key
   (`Identity`, the store's v11) that a host or a group points at **by id**, so
   renaming one takes nothing with it and there is no rename to follow — don't
@@ -2011,6 +2098,22 @@ have been taken out again; the convention above says what went and what it
 costs. What is left is the host list, the editor, tabs on real `ssh`, files
 over SFTP, and import and export — and that is what to finish before anything
 is added back.
+
+**Syncing between Macs is the newest of it** (2026-11-30), at the owner's
+word, and it is a **file in a folder they choose** rather than a server:
+`shellhand-sync.yml`, written when the list changes and folded back in when
+the file does, with iCloud Drive, Dropbox, Syncthing or a dotfiles repository
+doing the carrying. It is the first feature that puts the list in two places
+at once, so it is the first that needed records to say **when** somebody
+changed them and **what has been deleted** — and the first that can lose a
+host, which is why the fold is a pure function in `Core/Syncing.swift` with
+the suite driving two Macs over one file, and why the first fold between two
+lists built apart shows its plan before it does anything. **Not verified by
+hand yet**: the Mac has been in use, so `scripts/window-check.sh` has not run
+against the Sync pane and no two real Macs have been pointed at one folder.
+Syncing **through a host over SFTP** is the obvious next one and needs all of
+this first.
+→ [syncing](docs/notes/syncing.md#a-file-not-a-server)
 
 **Identities and passwords are what came back**, at the owner's word: a named
 user and key, pointed at from hosts and groups; then a password, kept in this

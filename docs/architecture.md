@@ -170,6 +170,41 @@ is no longer read would be worse than saying what was passed over. A file
 that is not YAML at all is refused with Yams's own line and column, where it
 used to come in as an empty list.
 
+## Syncing
+
+Two Macs keep one list through **a file in a folder**, not a server:
+`shellhand-sync.yml`, written whenever the list changes and folded back in
+whenever the file does. Which folder is the user's — iCloud Drive, Dropbox,
+Syncthing, a dotfiles repository — and the app only reads and writes it.
+Settings ▸ Sync is the whole of the setup.
+
+The file is a `Portable.Document` at **version 6**: everything an export
+writes, plus an `id` and a `revised` stamp on every record and a `deleted`
+section. That is the difference between the two files, and it matters.
+An **export** names records rather than carrying ids, so it reads as a list
+and every copy of Shellhand can import it; a **sync file** carries the
+bookkeeping two Macs need to tell a rename from a deletion, which no copy
+before sync can read. File ▸ Export… goes on writing version 5 or below.
+
+Because by name a rename is a deletion and an addition at once, records are
+matched **by id**. Two Macs that each built a list of their own share none, so
+the first fold matches by name and **the file's id wins** — once, after which
+they agree. Each record carries when somebody last changed it, and the later
+copy wins, with a tie going to the file so that the two settle in one round
+rather than trading copies for ever. A deletion travels as a tombstone,
+because a record somebody removed and one the far Mac never heard of are
+otherwise the same thing; a tombstone does not beat an edit made after it.
+
+**Nothing about a password travels, not even that there is one.** The flag in
+the store says that *this* Mac's keychain holds one, which the resolver reads
+to answer whose password reaches a host — so a record arriving from the file
+keeps the flag this Mac already had. Type each password in once per Mac.
+
+`Core/Syncing.swift` decides all of it and touches no disk: hand it both
+sides and it says what it would do, the shape `TransferQueue` and `Replacing`
+have. `Model/SyncFolder.swift` holds the parts that need one — when to read,
+when to write, and how not to mistake its own writing for somebody else's.
+
 ## Building and checking it
 
 ```bash
