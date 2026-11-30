@@ -649,6 +649,40 @@ file.
 where it was the second walk**, the first having been after 0.1.4 and emptied
 by 0.1.7. The appcast's copy is signed, so it was left as it stands.
 
+**0.3.0 is syncing, and the logins that had to come first**, published at
+`2807f05` and live on release, feed, cask and tap. It carries 18 commits,
+which is why it is a minor rather than a patch: a host list can now follow
+you between Macs, through a folder something else carries or through one of
+your own hosts over SFTP, and on the way there identities, a password kept
+for a host or a group, and an SFTP window that can log in with one all
+arrived at the owner's word.
+
+**No walk ran in this cycle**, and the release record is the first since
+0.1.2 that is not a walk's list. A walk wants reading by somebody other than
+whoever built the thing, which was not available; `window-check.sh` was
+extended instead, and now drives Settings as well as the window — it reaches
+the Sync pane by arrowing the sidebar, and holds that the pane comes up off
+whatever the user has chosen for their own list. That last one is a guard
+rather than a nicety: a copy opened with `--db` used to read the real sync
+folder and would have written a drive's seeded hosts into the user's own
+file.
+
+**Verified before it went out**: the DMG grew from 14.38MB to 15.23MB, and
+the two were mounted side by side rather than the growth being taken on
+trust — identical inventories, every file the same size but the binary,
+34.39MB to 36.51MB, which is the new Swift and nothing else. **And after**:
+the tag resolves to the commit the release names, the download hashes to the
+`ad56cd0b…` the cask carries, the appcast blob on `main` matches what was
+pushed rather than a CDN copy of something older, and the feed's first URL
+answers 200 with the asset's own length.
+
+**What is still unproven is two actual Macs.** Nothing in the suite has
+crossed a network, an iCloud Drive or a git remote: the fold is driven as a
+rule, through a real folder with a real watcher, and through macOS's own
+`sshd` on loopback. The latency, and the half-written file a real sync
+service leaves while it lands a new copy, are theory. `Syncing.fold` says a
+broken file rather than dropping it, and that is the path to watch first.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody
