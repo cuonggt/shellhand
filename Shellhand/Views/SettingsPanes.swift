@@ -369,10 +369,12 @@ struct SyncSettingsPane: View {
 
     var body: some View {
         Form {
-            // Headless, and first, as the Terminal pane's Colours is: the
-            // rows say where the file goes and the pane is called Sync, so a
-            // header would say the word a third time.
-            Section {
+            // Headed, unlike the Terminal pane's first group: the section
+            // below it begins "Or through one of your hosts", and with
+            // nothing named here that "Or" dangled — an alternative to no
+            // first alternative. The heading says "folder" rather than
+            // "sync", so it does not say the pane's name a third time.
+            Section(sync.on ? "Where it is kept" : "Through a folder on this Mac") {
                 if sync.on {
                     LabeledContent("Keeping it") { Text(where_) }
                     PathRow(label: "Sync file", path: sync.path, reveals: sync.folder != "")
@@ -434,7 +436,7 @@ struct SyncSettingsPane: View {
                         + "it would for the file browser. Open the host in a tab once first, "
                         + "so this Mac has seen its key. A host is asked rather than watched: "
                         + "Shellhand looks when it opens, when your list changes, when you "
-                        + "come back to this Mac, and when you press Sync Now.")
+                        + "come back to this Mac, and whenever you ask it to.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -462,9 +464,9 @@ struct SyncSettingsPane: View {
             Section("What does not travel") {
                 // The rule the export keeps, said where somebody is deciding
                 // whether to put this file in a repository.
-                Text("No password, and not even the fact that there is one: a host's, a "
-                    + "group's and an identity's each stay in their own Mac's keychain, so "
-                    + "type them in once on each. A key is a path to one, never the key "
+                Text("No password, and not even the fact that there is one: each stays in "
+                    + "the keychain of the Mac you typed it into, so type them in once on "
+                    + "each. A key travels as the path to the key file, never as the file "
                     + "itself. Everything else about the list crosses.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

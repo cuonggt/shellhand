@@ -555,7 +555,11 @@ struct ContentView: View {
             empty ? "Nothing to describe yet" : "Nothing selected", systemImage: "sidebar.right",
             description: Text(empty
                 ? "A host you add is described here: where it goes, and what will run."
-                : "Pick a host or a group to see what it connects with."))
+                // Not "a host or a group … what it connects with": a group
+                // connects to nothing, and what its inspector shows is what
+                // it passes down and what is inside it.
+                : "Pick a host to see what it connects with, or a group to see what it "
+                    + "passes down."))
     }
 
     /// Opens the import sheet on one of its three ways in.
