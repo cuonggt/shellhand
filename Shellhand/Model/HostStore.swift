@@ -28,6 +28,12 @@ final class HostStore {
     /// rebuilt around it. This closes the window while we write.
     private var ignoringChanges = false
     private var pendingReload: Task<Void, Never>?
+    /// Told whenever the list really changed, so a sync folder can write the
+    /// file. Set by whoever owns both; nothing here knows what sync is.
+    ///
+    /// On the snapshot changing rather than on each write, so a change made
+    /// in another window — or by a fold — reaches it too.
+    @ObservationIgnored var listChanged: (@MainActor () -> Void)?
 
     /// The list as a tree, rebuilt with each snapshot. The walks live in
     /// `Tree` so they can be checked without a store; this holds the current
@@ -74,6 +80,7 @@ final class HostStore {
             if next != snapshot {
                 snapshot = next
                 index()
+                listChanged?()
             }
             lastError = nil
         } catch {

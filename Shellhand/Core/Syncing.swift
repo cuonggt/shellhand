@@ -351,27 +351,26 @@ nonisolated extension Syncing {
     /// move A under B here, B under A there.
     private static func settle(_ plan: inout Plan, snapshot: Snapshot) throws {
         let removed = Set(plan.remove.map(\.id))
-        let adopted = Dictionary(
-            plan.adopt.map { ($0.from, $0.to) }, uniquingKeysWith: { a, _ in a })
+        // **The whole list, pointers included.** Rewriting only each
+        // record's own id left every pointer *at* an adopted record naming
+        // an id nothing answered to, so this read them all as dangling and
+        // cleared them — a host filed in Production came out filed nowhere,
+        // over a row `Store.apply` had just put right.
+        let mine = adopting(snapshot, plan.adopt)
 
-        /// What the list holds once this plan is applied: what is here with
-        /// any adopted id already rewritten, then what the plan writes over
-        /// it, then what it takes away.
+        /// What the list holds once this plan is applied: what is here, then
+        /// what the plan writes over it, then what it takes away.
         func settled<T: Syncable>(_ mine: [T], _ writing: [T]) -> [String: T] {
             var out: [String: T] = [:]
-            for record in mine {
-                var record = record
-                if let now = adopted[record.id] { record.id = now }
-                out[record.id] = record
-            }
+            for record in mine { out[record.id] = record }
             for record in writing { out[record.id] = record }
             for id in removed { out[id] = nil }
             return out
         }
 
-        let identities = settled(snapshot.identities, plan.write.identities)
-        var groups = settled(snapshot.groups, plan.write.groups)
-        let hosts = settled(snapshot.hosts, plan.write.hosts)
+        let identities = settled(mine.identities, plan.write.identities)
+        var groups = settled(mine.groups, plan.write.groups)
+        let hosts = settled(mine.hosts, plan.write.hosts)
 
         /// Adds a record to what the plan writes, or replaces what it already
         /// writes for it, so one record is never written twice.
@@ -418,6 +417,43 @@ nonisolated extension Syncing {
             guard out != host else { continue }
             writing(out, &plan.write.hosts)
         }
+    }
+
+    /// This Mac's list as `Store.apply` will leave it once the adoptions are
+    /// done: every adopted record under its new id, and everything that
+    /// pointed at the old one pointing at the new.
+    ///
+    /// The same rewrites as the SQL in `Store.apply`, which is the point —
+    /// what the rest of `settle` is measured against has to be the list that
+    /// will really be there, not the one that is there now.
+    static func adopting(_ snapshot: Snapshot, _ adopt: [Adoption]) -> Snapshot {
+        guard !adopt.isEmpty else { return snapshot }
+        func table(_ kind: Deletion.Kind) -> [String: String] {
+            Dictionary(
+                adopt.filter { $0.kind == kind }.map { ($0.from, $0.to) },
+                uniquingKeysWith: { a, _ in a })
+        }
+        let hosts = table(.host)
+        let groups = table(.group)
+        let identities = table(.identity)
+
+        var out = snapshot
+        for at in out.identities.indices {
+            if let now = identities[out.identities[at].id] { out.identities[at].id = now }
+        }
+        for at in out.groups.indices {
+            if let now = groups[out.groups[at].id] { out.groups[at].id = now }
+            if let now = groups[out.groups[at].parentId] { out.groups[at].parentId = now }
+            if let now = identities[out.groups[at].identityId] {
+                out.groups[at].identityId = now
+            }
+        }
+        for at in out.hosts.indices {
+            if let now = hosts[out.hosts[at].id] { out.hosts[at].id = now }
+            if let now = groups[out.hosts[at].groupId] { out.hosts[at].groupId = now }
+            if let now = identities[out.hosts[at].identityId] { out.hosts[at].identityId = now }
+        }
+        return out
     }
 
     /// One kind folded: what to write here, what to delete, what to adopt and
@@ -516,6 +552,35 @@ nonisolated extension Syncing {
 
         mutating func note(_ name: String, _ action: String) {
             changes.append(Change(kind: T.kind.rawValue, name: name, action: action))
+        }
+    }
+}
+
+/// What a fold came to, in the words the window needs and nothing more.
+///
+/// Apart from `Syncing.Plan`, which carries the records: this crosses from
+/// the engine to the window, where only the lines and the adoptions matter —
+/// the adoptions because a keychain item has to move with each of them, and
+/// the keychain is the window's side of the house.
+nonisolated struct SyncReport: Sendable {
+    var summary = "Already up to date"
+    var changes: [Change] = []
+    var adopted: [Syncing.Adoption] = []
+    var isEmpty = true
+}
+
+nonisolated extension Deletion.Kind {
+    /// What a record of this kind files its password under in this Mac's
+    /// keychain, so an adoption can move the item with the row.
+    ///
+    /// One place, because the three spellings differ: a host's and a group's
+    /// say what they belong to and an identity's is its bare id, as it was
+    /// before the other two existed.
+    func account(_ id: String) -> String {
+        switch self {
+        case .host: Keychain.account(host: id)
+        case .group: Keychain.account(group: id)
+        case .identity: id
         }
     }
 }

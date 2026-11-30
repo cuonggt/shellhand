@@ -219,6 +219,58 @@ actor Core {
         return plan.result
     }
 
+    // MARK: syncing
+
+    /// The list as a sync file: everything an export writes, plus the ids,
+    /// the stamps and the tombstones two Macs need to agree on a rename and
+    /// a deletion.
+    func syncFile(db: String) throws -> String {
+        let store = try store(db)
+        let snapshot = try store.snapshot()
+        return try Portable.export(
+            groups: snapshot.groups, hosts: snapshot.hosts, identities: snapshot.identities,
+            deletions: try store.deletions(), syncing: true)
+    }
+
+    /// What this Mac has deleted, for the window to show and a test to read.
+    func deletions(db: String) throws -> [Deletion] {
+        try store(db).deletions()
+    }
+
+    /// What folding this file in would do, written nowhere.
+    ///
+    /// The first fold on a Mac that already has a list is the one worth
+    /// looking at before it happens, and it is also how the caller learns
+    /// which keychain items an adoption has to move — before the rows move,
+    /// since a password the list claims and the keychain cannot give is the
+    /// one thing it must never say.
+    func syncPlan(db: String, text: String) throws -> SyncReport {
+        let store = try store(db)
+        let plan = try Syncing.fold(
+            try Portable.parse(text), into: try store.snapshot(),
+            deleted: try store.deletions())
+        return report(plan)
+    }
+
+    /// Folds the file in. `withoutPassword` names adopted records whose
+    /// keychain item the caller could not move, whose flag is then cleared.
+    func foldSyncFile(
+        db: String, text: String, withoutPassword: Set<String> = []
+    ) throws -> SyncReport {
+        let store = try store(db)
+        let plan = try Syncing.fold(
+            try Portable.parse(text), into: try store.snapshot(),
+            deleted: try store.deletions())
+        try store.apply(plan, withoutPassword: withoutPassword)
+        return report(plan)
+    }
+
+    private func report(_ plan: Syncing.Plan) -> SyncReport {
+        SyncReport(
+            summary: plan.summary, changes: plan.changes, adopted: plan.adopt,
+            isEmpty: plan.isEmpty)
+    }
+
     nonisolated func defaultSSHConfigPath() -> String { SSHConfigFile.pathInUse }
 
     /// How many machines the ssh config names, for the window to offer on a

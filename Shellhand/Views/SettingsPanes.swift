@@ -343,3 +343,112 @@ struct PathRow: View {
         return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 }
+
+/// The folder the host list is kept in sync through.
+///
+/// One path and a switch, because that is the whole of it: there is no server
+/// here and no account, so the only thing to decide is which folder both Macs
+/// can see. What the file holds is `Portable` at version 6 and what a fold
+/// does about it is `Syncing`.
+struct SyncSettingsPane: View {
+    let storePath: String
+    @State private var choosing = false
+
+    private var sync: SyncFolder { SyncFolder.shared(for: storePath) }
+
+    var body: some View {
+        Form {
+            // Headless, and first, as the Terminal pane's Colours is: the
+            // rows say Sync folder and the pane is called Sync, so a header
+            // would say the word a third time.
+            Section {
+                if sync.on {
+                    PathRow(label: "Sync file", path: sync.path)
+                    HStack {
+                        Button("Change Folder\u{2026}") { choosing = true }
+                        Button("Turn Off") { sync.turnOff() }
+                    }
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button("Choose Folder\u{2026}") { choosing = true }
+                    Text("Shellhand writes \(SyncFolder.filename) into a folder you choose "
+                        + "and folds it back in when it changes. Put that folder anywhere "
+                        + "both Macs can see it \u{2014} iCloud Drive, Dropbox, Syncthing, a "
+                        + "repository you keep your dotfiles in. There is no server and no "
+                        + "account: Shellhand only reads and writes the file.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let trouble = sync.lastError {
+                    Text(trouble)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .selectable(trouble)
+                }
+            }
+
+            // What is about to happen, where two lists built apart are
+            // meeting for the first time. Only then: after that a fold is
+            // quiet, as the store's own watcher is.
+            if let pending = sync.pending {
+                Section("Before Shellhand folds these together") {
+                    Text(pending.summary)
+                    if !losing(pending).isEmpty {
+                        Text("This Mac would lose \(losing(pending).joined(separator: ", ")).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Button("Sync") { Task { await sync.confirm() } }
+                            .buttonStyle(.borderedProminent)
+                        Button("Cancel") { sync.cancel() }
+                    }
+                }
+            }
+
+            Section("What does not travel") {
+                // The rule the export keeps, said where somebody is deciding
+                // whether to put this file in a repository.
+                Text("No password, and not even the fact that there is one: a host's, a "
+                    + "group's and an identity's each stay in their own Mac's keychain, so "
+                    + "type them in once on each. A key is a path to one, never the key "
+                    + "itself. Everything else about the list crosses.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .fileImporter(
+            isPresented: $choosing, allowedContentTypes: [.folder]
+        ) { result in
+            guard case let .success(url) = result else { return }
+            Task { await sync.propose(folder: url.path) }
+        }
+        // Its own view's panel, so the folder it offers reaches no other:
+        // the export's panel opened wherever a panel last chose.
+        .fileDialogDefaultDirectory(YAMLDocument.exportFolder)
+    }
+
+    /// Where it stands, in one line: what the last fold came to and when.
+    private var status: String {
+        if sync.working { return "Syncing\u{2026}" }
+        guard let when = sync.lastSynced else {
+            return "Nothing folded yet. Shellhand looks when the file changes."
+        }
+        let said = sync.lastSummary ?? "Already up to date"
+        return "\(said) \u{00b7} \(when.formatted(date: .omitted, time: .shortened))"
+    }
+
+    /// What a first fold would take off this Mac, named — the one thing in a
+    /// fold worth stopping for. Six at most, since the point is to recognise
+    /// the list rather than to read all of it.
+    private func losing(_ report: SyncReport) -> [String] {
+        let gone = report.changes.filter { $0.action == "delete" }.map(\.name)
+        guard gone.count > 6 else { return gone }
+        return gone.prefix(5) + ["and \(gone.count - 5) more"]
+    }
+}

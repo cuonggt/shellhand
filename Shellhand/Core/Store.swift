@@ -491,6 +491,84 @@ nonisolated final class Store: Sendable {
         }
     }
 
+    /// Writes a fold: ids adopted, records taken from the file, records the
+    /// other Mac deleted, and the tombstone bookkeeping — one transaction, so
+    /// a fold that fails half way leaves the list as it was.
+    ///
+    /// **Adoptions go first.** The records the plan writes already carry the
+    /// file's ids, so the local rows have to be under those ids before
+    /// anything is written over them, and everything pointing at the old id
+    /// has to move with them.
+    ///
+    /// `withoutPassword` names records whose keychain item could not be moved
+    /// to the new id. Their flag is cleared **last**, after the upserts that
+    /// would otherwise set it back: a password that cannot be read is one the
+    /// list must stop claiming, which is the rule every other write of it
+    /// keeps.
+    func apply(_ sync: Syncing.Plan, withoutPassword: Set<String> = []) throws {
+        try db.write { db in
+            for move in sync.adopt {
+                switch move.kind {
+                case .host:
+                    try db.execute(
+                        sql: "UPDATE hosts SET id = ? WHERE id = ?",
+                        arguments: [move.to, move.from])
+                case .group:
+                    try db.execute(
+                        sql: "UPDATE hosts SET groupId = ? WHERE groupId = ?",
+                        arguments: [move.to, move.from])
+                    try db.execute(
+                        sql: "UPDATE host_groups SET parentId = ? WHERE parentId = ?",
+                        arguments: [move.to, move.from])
+                    try db.execute(
+                        sql: "UPDATE host_groups SET id = ? WHERE id = ?",
+                        arguments: [move.to, move.from])
+                case .identity:
+                    try db.execute(
+                        sql: "UPDATE hosts SET identityId = ? WHERE identityId = ?",
+                        arguments: [move.to, move.from])
+                    try db.execute(
+                        sql: "UPDATE host_groups SET identityId = ? WHERE identityId = ?",
+                        arguments: [move.to, move.from])
+                    try db.execute(
+                        sql: "UPDATE identities SET id = ? WHERE id = ?",
+                        arguments: [move.to, move.from])
+                }
+            }
+            // Identities before the groups that point at them and groups
+            // before the hosts they hold, as `apply(_ plan:)` writes them.
+            for identity in sync.write.identities { try identity.upsert(db) }
+            for group in sync.write.groups { try group.upsert(db) }
+            for host in sync.write.hosts { try host.upsert(db) }
+            for gone in sync.remove {
+                switch gone.kind {
+                case .host:
+                    try db.execute(sql: "DELETE FROM hosts WHERE id = ?", arguments: [gone.id])
+                case .group:
+                    try db.execute(
+                        sql: "DELETE FROM host_groups WHERE id = ?", arguments: [gone.id])
+                case .identity:
+                    try db.execute(
+                        sql: "DELETE FROM identities WHERE id = ?", arguments: [gone.id])
+                }
+            }
+            // Kept so the next write carries them to a third Mac.
+            for gone in sync.remember { try gone.upsert(db) }
+            // A record somebody changed after this Mac deleted it: the
+            // deletion no longer stands, and a tombstone left behind would
+            // delete it again on the next fold.
+            for id in sync.forget {
+                try db.execute(sql: "DELETE FROM deletions WHERE id = ?", arguments: [id])
+            }
+            for id in withoutPassword {
+                try db.execute(
+                    sql: "UPDATE hosts SET hasPassword = 0 WHERE id = ?", arguments: [id])
+                try db.execute(
+                    sql: "UPDATE host_groups SET hasPassword = 0 WHERE id = ?", arguments: [id])
+            }
+        }
+    }
+
     /// Short and random. Ids never leave this app — an export names hosts by
     /// name — so they only have to be unique here.
     static func newID() -> String {

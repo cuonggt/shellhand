@@ -195,6 +195,14 @@ struct ContentView: View {
                     ?? TransferQueue.defaultWidth)
             await store.refresh()
             store.watchForExternalChanges()
+            // The sync folder, where one has been chosen: it folds whatever
+            // is there, writes this Mac's own, and watches the folder from
+            // then on. Wired after the first refresh, so the write it makes
+            // is of the list rather than of nothing.
+            let sync = SyncFolder.shared(for: store.dbPath)
+            sync.reload = { [store] in await store.refresh() }
+            store.listChanged = { sync.listChanged() }
+            sync.start()
             if !storedHostID.isEmpty,
                store.snapshot.hosts.contains(where: { $0.id == storedHostID }) {
                 selection = .host(storedHostID)
