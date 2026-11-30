@@ -162,7 +162,7 @@ struct SyncStoreTests {
         // A service of the test's own, or this writes the user's keychain.
         let service = "Shellhand test \(UUID().uuidString)"
         store.keychainService = service
-        let sync = SyncFolder.shared(for: store.dbPath)
+        let sync = SyncFile.shared(for: store.dbPath)
         sync.keychainService = service
         defer {
             try? Keychain.remove(Keychain.account(host: "h-web"), service: service)
@@ -175,14 +175,14 @@ struct SyncStoreTests {
         #expect(Keychain.has(Keychain.account(host: mine.id), service: service))
 
         let folder = TestScratch.directory("sync-password")
-        sync.folder = folder
+        sync.place = .folder(folder)
         sync.reload = { [store] in await store.refresh() }
         let text = try file(
             hosts: [
                 hostRecord("h-web", "web", addr: "10.0.0.1", revised: Store.now() - 60)
             ])
         try text.write(
-            toFile: (folder as NSString).appendingPathComponent(SyncFolder.filename),
+            toFile: (folder as NSString).appendingPathComponent(SyncFile.filename),
             atomically: true, encoding: .utf8)
         let looked = try await Core.shared.syncPlan(db: store.dbPath, text: text)
         #expect(looked.adopted.count == 1)
@@ -243,13 +243,13 @@ struct SyncStoreTests {
         try #require(await store.save(AppHost(name: "web", addr: "10.0.0.1")))
 
         let folder = TestScratch.directory("sync")
-        let sync = SyncFolder.shared(for: store.dbPath)
+        let sync = SyncFile.shared(for: store.dbPath)
         sync.reload = { [store] in await store.refresh() }
-        sync.folder = folder
+        sync.place = .folder(folder)
         await sync.write()
 
         let written = try String(
-            contentsOfFile: (folder as NSString).appendingPathComponent(SyncFolder.filename),
+            contentsOfFile: (folder as NSString).appendingPathComponent(SyncFile.filename),
             encoding: .utf8)
         #expect(written.contains("name: web"))
         #expect(written.contains("version: 6"))
@@ -262,7 +262,7 @@ struct SyncStoreTests {
             hostRecord("h2", "db-01", addr: "10.0.0.2", revised: Store.now() - 60),
         ])
         try theirs.write(
-            toFile: (folder as NSString).appendingPathComponent(SyncFolder.filename),
+            toFile: (folder as NSString).appendingPathComponent(SyncFile.filename),
             atomically: true, encoding: .utf8)
         await sync.fold()
         await store.refresh()
@@ -278,11 +278,11 @@ struct SyncStoreTests {
         try #require(await store.save(AppHost(name: "web", addr: "10.0.0.1")))
 
         let folder = TestScratch.directory("sync-broken")
-        let sync = SyncFolder.shared(for: store.dbPath)
+        let sync = SyncFile.shared(for: store.dbPath)
         sync.reload = { [store] in await store.refresh() }
-        sync.folder = folder
+        sync.place = .folder(folder)
         try "version: 6\nhosts: [{".write(
-            toFile: (folder as NSString).appendingPathComponent(SyncFolder.filename),
+            toFile: (folder as NSString).appendingPathComponent(SyncFile.filename),
             atomically: true, encoding: .utf8)
         await sync.fold()
         #expect(sync.lastError != nil)

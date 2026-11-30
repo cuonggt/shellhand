@@ -199,7 +199,7 @@ struct ContentView: View {
             // is there, writes this Mac's own, and watches the folder from
             // then on. Wired after the first refresh, so the write it makes
             // is of the list rather than of nothing.
-            let sync = SyncFolder.shared(for: store.dbPath)
+            let sync = SyncFile.shared(for: store.dbPath)
             sync.reload = { [store] in await store.refresh() }
             store.listChanged = { sync.listChanged() }
             await sync.start()

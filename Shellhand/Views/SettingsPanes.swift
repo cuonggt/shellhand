@@ -294,12 +294,17 @@ struct FilesSettingsPane: View {
 struct PathRow: View {
     let label: String
     let path: String
+    /// Whether this is a path on **this** Mac, which is the only kind
+    /// Finder can be sent to and the only kind whose being there can be
+    /// read. A path on a host gets neither the button nor the "No file at",
+    /// since both would be answering about the wrong disk.
+    var reveals = true
 
     /// The path under its name rather than beside it. Beside it, a
     /// `LabeledContent` wrapped the long one onto a second line and left the
     /// short one on the first, so two rows of the same kind did not match.
     var body: some View {
-        let there = FileManager.default.fileExists(atPath: path)
+        let there = reveals && FileManager.default.fileExists(atPath: path)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
@@ -308,7 +313,7 @@ struct PathRow: View {
                     // settings file nobody had made showed its path as one
                     // would be, beside a greyed Reveal in Finder that said
                     // nothing of why.
-                    if !there {
+                    if !there, reveals {
                         Text("No file at")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -326,15 +331,18 @@ struct PathRow: View {
                 }
             }
             Spacer(minLength: 4)
-            Button {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-            } label: {
-                Image(systemName: "arrow.up.forward.app").foregroundStyle(.controlIcon(there))
+            if reveals {
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                } label: {
+                    Image(systemName: "arrow.up.forward.app")
+                        .foregroundStyle(.controlIcon(there))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Reveal \(label) in Finder")
+                .help("Reveal in Finder")
+                .disabled(!there)
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Reveal \(label) in Finder")
-            .help("Reveal in Finder")
-            .disabled(!there)
         }
     }
 
@@ -344,28 +352,37 @@ struct PathRow: View {
     }
 }
 
-/// The folder the host list is kept in sync through.
+/// Where the host list is kept in sync, and through what.
 ///
-/// One path and a switch, because that is the whole of it: there is no server
-/// here and no account, so the only thing to decide is which folder both Macs
-/// can see. What the file holds is `Portable` at version 6 and what a fold
-/// does about it is `Syncing`.
+/// Two places, one at a time: a folder something else carries — iCloud
+/// Drive, Dropbox, Syncthing, a repository — or one of your own hosts, over
+/// the SFTP this app already speaks. What is in the file is `Portable` at
+/// version 6 and what a fold does about it is `Syncing`.
 struct SyncSettingsPane: View {
     let storePath: String
     @State private var choosing = false
+    @State private var hosts: [Host] = []
+    @State private var hostID = ""
+    @State private var hostPath = SyncFile.defaultHostPath
 
-    private var sync: SyncFolder { SyncFolder.shared(for: storePath) }
+    private var sync: SyncFile { SyncFile.shared(for: storePath) }
 
     var body: some View {
         Form {
             // Headless, and first, as the Terminal pane's Colours is: the
-            // rows say Sync folder and the pane is called Sync, so a header
-            // would say the word a third time.
+            // rows say where the file goes and the pane is called Sync, so a
+            // header would say the word a third time.
             Section {
                 if sync.on {
-                    PathRow(label: "Sync file", path: sync.path)
+                    LabeledContent("Keeping it") { Text(where_) }
+                    PathRow(label: "Sync file", path: sync.path, reveals: sync.folder != "")
+                    // No "Change\u{2026}" beside these: it would do exactly
+                    // what Turn Off does and then leave you choosing again,
+                    // which is Turn Off followed by choosing. Two buttons
+                    // that do one thing is how a pane starts lying.
                     HStack {
-                        Button("Change Folder\u{2026}") { choosing = true }
+                        Button("Sync Now") { Task { await sync.syncNow() } }
+                            .disabled(sync.working)
                         Button("Turn Off") { sync.turnOff() }
                     }
                     Text(status)
@@ -373,9 +390,9 @@ struct SyncSettingsPane: View {
                         .foregroundStyle(.secondary)
                 } else {
                     Button("Choose Folder\u{2026}") { choosing = true }
-                    Text("Shellhand writes \(SyncFolder.filename) into a folder you choose "
-                        + "and folds it back in when it changes. Put that folder anywhere "
-                        + "both Macs can see it \u{2014} iCloud Drive, Dropbox, Syncthing, a "
+                    Text("Shellhand writes \(SyncFile.filename) into a folder you choose and "
+                        + "folds it back in when it changes. Put that folder anywhere both "
+                        + "Macs can see it \u{2014} iCloud Drive, Dropbox, Syncthing, a "
                         + "repository you keep your dotfiles in. There is no server and no "
                         + "account: Shellhand only reads and writes the file.")
                         .font(.caption)
@@ -386,6 +403,40 @@ struct SyncSettingsPane: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                         .selectable(trouble)
+                }
+            }
+
+            // The other way, where there is a machine of your own to put it
+            // on and no wish to involve anybody else's.
+            if !sync.on {
+                Section("Or through one of your hosts") {
+                    Picker("Host", selection: $hostID) {
+                        Text("Choose a host").tag("")
+                        ForEach(hosts) { host in Text(host.name).tag(host.id) }
+                    }
+                    LabeledContent("Path") {
+                        TextField("", text: $hostPath)
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Button("Sync Through This Host") {
+                        Task { await sync.propose(.host(id: hostID, path: hostPath)) }
+                    }
+                    .disabled(
+                        hostID.isEmpty
+                            || hostPath.trimmingCharacters(in: .whitespaces).isEmpty)
+                    // A connection with nobody in front of it, so the same
+                    // two things the SFTP window needs are needed here, and
+                    // for the same reasons: a key or a stored password, and
+                    // a host key this Mac has already seen — the question
+                    // has nowhere to go in a window with no terminal.
+                    Text("Shellhand keeps the file on the host over SFTP, logging in the way "
+                        + "it would for the file browser. Open the host in a tab once first, "
+                        + "so this Mac has seen its key. A host is asked rather than watched: "
+                        + "Shellhand looks when it opens, when your list changes, when you "
+                        + "come back to this Mac, and when you press Sync Now.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -422,22 +473,32 @@ struct SyncSettingsPane: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 8, for: .scrollContent)
+        .task { await loadHosts() }
         .fileImporter(
             isPresented: $choosing, allowedContentTypes: [.folder]
         ) { result in
             guard case let .success(url) = result else { return }
-            Task { await sync.propose(folder: url.path) }
+            Task { await sync.propose(.folder(url.path)) }
         }
         // Its own view's panel, so the folder it offers reaches no other:
         // the export's panel opened wherever a panel last chose.
         .fileDialogDefaultDirectory(YAMLDocument.exportFolder)
     }
 
+    /// What it is kept in, named the way the rest of the app names it.
+    private var where_: String {
+        if let host = sync.host {
+            let named = hosts.first { $0.id == host.id }?.name ?? "a host no longer in your list"
+            return "On \(named), over SFTP"
+        }
+        return "In a folder on this Mac"
+    }
+
     /// Where it stands, in one line: what the last fold came to and when.
     private var status: String {
         if sync.working { return "Syncing\u{2026}" }
         guard let when = sync.lastSynced else {
-            return "Nothing folded yet. Shellhand looks when the file changes."
+            return "Nothing folded yet."
         }
         let said = sync.lastSummary ?? "Already up to date"
         return "\(said) \u{00b7} \(when.formatted(date: .omitted, time: .shortened))"
@@ -450,5 +511,10 @@ struct SyncSettingsPane: View {
         let gone = report.changes.filter { $0.action == "delete" }.map(\.name)
         guard gone.count > 6 else { return gone }
         return gone.prefix(5) + ["and \(gone.count - 5) more"]
+    }
+
+    private func loadHosts() async {
+        hosts = ((try? await Core.shared.snapshot(db: storePath))?.hosts ?? [])
+            .sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 }

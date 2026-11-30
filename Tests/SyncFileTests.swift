@@ -21,16 +21,16 @@ private typealias AppHost = Shellhand.Host
 /// a loop guard that failed would otherwise spin writing files.
 @MainActor
 @Suite("Two Macs over one folder", .timeLimit(.minutes(1)))
-struct SyncFolderTests {
-    /// A Mac: its own store, its own `SyncFolder`, pointed at the folder
+struct SyncFileTests {
+    /// A Mac: its own store, its own `SyncFile`, pointed at the folder
     /// given and wired the way the window wires them.
-    private func mac(in folder: String) async -> (store: HostStore, sync: SyncFolder) {
+    private func mac(in folder: String) async -> (store: HostStore, sync: SyncFile) {
         let store = HostStore(dbPath: TestScratch.database())
         await store.refresh()
-        let sync = SyncFolder.shared(for: store.dbPath)
+        let sync = SyncFile.shared(for: store.dbPath)
         sync.reload = { [store] in await store.refresh() }
         store.listChanged = { sync.listChanged() }
-        sync.folder = folder
+        sync.place = .folder(folder)
         // Awaited, so the watcher is up before anything is changed: started
         // as a detached task there is a window between folding and watching
         // in which the other Mac's write is simply missed.
@@ -124,7 +124,7 @@ struct SyncFolderTests {
                 && Set(b.store.snapshot.hosts.map(\.name)) == ["web", "db-01"]
         })
 
-        let path = (folder as NSString).appendingPathComponent(SyncFolder.filename)
+        let path = (folder as NSString).appendingPathComponent(SyncFile.filename)
         let settled = try String(contentsOfFile: path, encoding: .utf8)
         try await Task.sleep(for: .seconds(3))
         let after = try String(contentsOfFile: path, encoding: .utf8)

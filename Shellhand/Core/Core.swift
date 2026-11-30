@@ -265,6 +265,66 @@ actor Core {
         return report(plan)
     }
 
+    /// The sync file as a host holds it, or nil where there is none there
+    /// yet — which is not a failure: this Mac may be the first.
+    ///
+    /// A connection of its own, opened and closed for one small file, as
+    /// `osOf` makes one. Unattended, so a stored password is answered by this
+    /// bundle run as ssh's askpass helper; a host whose key this Mac has
+    /// never seen cannot be reached this way at all, since the question has
+    /// nowhere to go, and the failure says so.
+    ///
+    /// `fixed` is the seam the suite reaches through, exactly as `osOf` takes
+    /// it: settings nothing may override, which is how every connection the
+    /// suite makes is kept off the user's own `~/.ssh`.
+    func syncFileOn(
+        db: String, hostID: String, path: String, fixed: [String] = []
+    ) async throws -> String? {
+        let resolved = try resolved(db: db, hostID: hostID)
+        let client = try await SFTPClient.connect(resolved, fixed: fixed)
+        defer { Task { await client.close() } }
+        let at = await Core.remote(path, under: client.home)
+        guard let bytes = try? await client.contents(of: at) else { return nil }
+        guard let text = String(data: bytes, encoding: .utf8) else {
+            throw CoreError("what \(resolved.host.name) holds at \(at) is not text")
+        }
+        return text
+    }
+
+    /// Puts this Mac's sync file on a host, making the folder it goes in.
+    ///
+    /// The folder is made before the file and a refusal is passed over: SFTP
+    /// 3 answers a name already taken and a read-only disk with the same
+    /// `SSH_FX_FAILURE`, so the only way to tell them apart is to try the
+    /// file and let that failure be the one reported — which carries the far
+    /// end's own sentence about what it refused.
+    func putSyncFileOn(
+        db: String, hostID: String, path: String, text: String, fixed: [String] = []
+    ) async throws {
+        let resolved = try resolved(db: db, hostID: hostID)
+        let client = try await SFTPClient.connect(resolved, fixed: fixed)
+        defer { Task { await client.close() } }
+        let at = await Core.remote(path, under: client.home)
+        let folder = (at as NSString).deletingLastPathComponent
+        if !folder.isEmpty, folder != "/" { try? await client.mkdir(folder) }
+        try await client.put(Data(text.utf8), at: at)
+    }
+
+    /// Where a path the user typed really is: as given when it is absolute,
+    /// and under the home the far end reported otherwise.
+    ///
+    /// `~` is expanded here rather than handed over, because it is the
+    /// **shell's** doing and there is no shell on an sftp subsystem — a path
+    /// beginning `~/` reaches a folder of that name, which is the kind of
+    /// thing somebody finds months later.
+    nonisolated static func remote(_ path: String, under home: String) -> String {
+        var path = path.trimmingCharacters(in: .whitespaces)
+        if path.hasPrefix("~/") { path = String(path.dropFirst(2)) }
+        guard !path.hasPrefix("/") else { return path }
+        let home = home.isEmpty ? "." : home
+        return (home as NSString).appendingPathComponent(path)
+    }
+
     private func report(_ plan: Syncing.Plan) -> SyncReport {
         SyncReport(
             summary: plan.summary, changes: plan.changes, adopted: plan.adopt,

@@ -149,7 +149,13 @@ nonisolated final class LocalSSHD: @unchecked Sendable {
     /// a terminal: what it prints is all the far side ever says, so nothing of
     /// the user's runs interactively and the screen holds nothing a test did
     /// not choose.
-    init(session: String? = nil) throws {
+    /// `writable` drops the subsystem's `-R`, for the one suite that has to
+    /// put a file on a host rather than read one off it. **Off by default**,
+    /// and deliberately awkward to ask for: the session starts in the real
+    /// home directory with no jail around it, so a stray path in a test
+    /// should fail rather than write. A suite that turns it on owes every
+    /// path it uses being absolute and under `TestScratch`.
+    init(session: String? = nil, writable: Bool = false) throws {
         root = try Self.settled(TestScratch.directory("sshd"))
         log = root + "/sshd.log"
         let hostKey = try Self.key(in: root, named: "host")
@@ -157,8 +163,9 @@ nonisolated final class LocalSSHD: @unchecked Sendable {
         try FileManager.default.copyItem(atPath: clientKey + ".pub", toPath: root + "/authorized_keys")
         port = Self.freePort()
 
-        // Read-only, because the session starts in the real home directory with
-        // no jail around it: a stray path in a test should fail, not write.
+        // Read-only unless a suite asks otherwise, because the session starts
+        // in the real home directory with no jail around it: a stray path in
+        // a test should fail, not write.
         // `UsePAM` and `StrictModes` are off because a non-root `sshd` can use
         // neither, and the scratch directory is not as private as `~/.ssh`.
         // And quiet: no last-login line and no message of the day, so a
@@ -177,7 +184,7 @@ nonisolated final class LocalSSHD: @unchecked Sendable {
             UsePAM no
             StrictModes no
             AllowUsers \(user)
-            Subsystem sftp /usr/libexec/sftp-server -R
+            Subsystem sftp /usr/libexec/sftp-server\(writable ? "" : " -R")
             PrintLastLog no
             PrintMotd no
 
