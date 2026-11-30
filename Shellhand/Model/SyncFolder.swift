@@ -90,7 +90,7 @@ final class SyncFolder {
         get { chosen ?? remembered(Self.folderKey) }
         set {
             chosen = newValue
-            guard !TestRun.active else { return }
+            guard persists else { return }
             UserDefaults.standard.set(newValue, forKey: Self.folderKey)
         }
     }
@@ -111,15 +111,32 @@ final class SyncFolder {
         get { folded ?? !remembered(Self.foldedKey).isEmpty }
         set {
             folded = newValue
-            guard !TestRun.active else { return }
+            guard persists else { return }
             UserDefaults.standard.set(newValue ? "yes" : "", forKey: Self.foldedKey)
         }
     }
 
+    /// What is stored for this key, or nothing where the preference is not
+    /// this store's to read.
+    ///
+    /// **Only the real list syncs.** `UserDefaults` is keyed by the bundle id
+    /// rather than by `--db`, so a copy opened on another store would read
+    /// the folder chosen for the real one, fold the user's sync file into the
+    /// scratch list, and then **write that list back out** — the seeded hosts
+    /// of a drive, or whatever `--db` was pointed at, landing in the list
+    /// their other Mac reads. `window-check.sh` launches a real app with
+    /// `--db`, so this is not a hypothetical.
+    ///
+    /// A folder set in memory still counts, which is what lets the suite
+    /// drive a folder of its own and what makes choosing one in Settings take
+    /// effect at once.
     private func remembered(_ key: String) -> String {
-        guard !TestRun.active else { return "" }
+        guard !TestRun.active, dbPath == Store.defaultPath else { return "" }
         return UserDefaults.standard.string(forKey: key) ?? ""
     }
+
+    /// Whether what is chosen here is worth remembering past this launch.
+    private var persists: Bool { !TestRun.active && dbPath == Store.defaultPath }
 
     // MARK: turning it on
 

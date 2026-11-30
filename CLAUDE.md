@@ -89,8 +89,9 @@ and credits **it** — not the group holding the pointer — for the user and ke
 it fills in, that File ▸ Identities… is there and live, that **neither
 tab of either editor scrolls**, read off each form's own scroll area with the
 window made tall enough that the sheets are not capped, and that Settings'
-**Sync** pane fits at the height Settings opens at and offers a folder to
-choose. It asks the app for
+**Sync** pane is reached by arrowing its sidebar, comes up **off**, and says
+no password travels. Not that it fits: a Settings pane's height cannot be
+read this way, and why is below. It asks the app for
 nothing it does not already publish: `--db` is the whole of it.
 
 Two things about the suite hold whatever is added to it. The removed shell
@@ -351,6 +352,16 @@ credentials, which is most of it.
   real epoch seconds is testing 1970**: `9_000` loses to everything a real
   store writes, so two tests passed for the wrong reason.
   → [a pointer is not an id](docs/notes/syncing.md#the-bug-the-tests-found-a-pointer-is-not-an-id)
+- **Only the real list syncs**: `SyncFolder` reads and writes the folder
+  preference solely when `dbPath == Store.defaultPath`, since `UserDefaults`
+  is keyed by the bundle id and not by `--db`. Without it a copy opened on
+  another store reads the folder chosen for the real one, folds the user's
+  sync file into the scratch list and **writes that list back out** — a
+  drive's seeded hosts landing in the list their other Mac reads.
+  `window-check.sh` launches a real app with `--db`, so this was not
+  hypothetical. A folder set in memory still counts, which is what lets the
+  suite drive one and what makes choosing one in Settings take effect at
+  once.
 - **Sync watches the folder, not the file**: whatever syncs it lands a new
   copy by renaming, which a descriptor on the old file sees as a delete and
   never hears from again. `O_EVTONLY | O_CLOEXEC`, as the store's watcher has
@@ -941,6 +952,27 @@ credentials, which is most of it.
   detail's items land against the divider whatever the placement; with a
   toolbar of its own and `.primaryAction`, they sit at the trailing edge.
   → [a toolbar per column](docs/notes/window.md#a-toolbar-per-column)
+- **A Settings pane cannot be read for fit the way an editor can.** Walked
+  to depth 14 there is no `AXScrollArea` anywhere in the Settings window,
+  where an editor's form — in a sheet — is found two levels down; so the rule
+  that a form fits when its own scroll area has no bar has no counterpart
+  here. Geometry is no way round it: **`position` and `size` do not resolve
+  through a recursive walk**, a reference gathered across levels of `repeat
+  with child in UI elements of el` becoming a specifier whose `size` is
+  itself a list ("Can't make item 1 of size of item 1 of every UI element
+  of … into type specifier"), or, inside a `try`, answering nothing at all —
+  which read as a pane ending 872pt above the foot of a 757pt window, a
+  check passing for the wrong reason. The editors get away with `size of b`
+  because `b` is one level down. **A Settings pane's height is read by
+  photographing it**, `screencapture -l` on a real window number; the Sync
+  pane was, and ends about 300pt above the foot, which is what every pane
+  but the tallest has.
+  → [does it fit](docs/notes/driving.md#does-it-fit)
+- **`titled` and `bottom` are kept words too**, beside `middle`, `items`,
+  `times`, `buttons`, `row`, `th` and `my`: `set titled to …` is read as
+  setting a property of the process and `set bottom to …` as assigning a
+  constant, and **`osacompile` passes both** — the first dies only at run
+  time, the second at compile. Compiling is necessary and not sufficient.
 - **Measure the toolbar, do not trust the placement names.** Its buttons
   publish `AXHelp`, so walking the window's `AXToolbar` and printing each
   button's x against the window's width says where they really are — and it
@@ -2108,9 +2140,12 @@ at once, so it is the first that needed records to say **when** somebody
 changed them and **what has been deleted** — and the first that can lose a
 host, which is why the fold is a pure function in `Core/Syncing.swift` with
 the suite driving two Macs over one file, and why the first fold between two
-lists built apart shows its plan before it does anything. **Not verified by
-hand yet**: the Mac has been in use, so `scripts/window-check.sh` has not run
-against the Sync pane and no two real Macs have been pointed at one folder.
+lists built apart shows its plan before it does anything.
+`scripts/window-check.sh` has run against it — the pane is reached, off and
+saying no password travels — and the pane was photographed to see that it
+fits. **What is still unproven is the thing itself**: no two real Macs have
+been pointed at one folder, so every claim above rests on the suite and on
+one Mac.
 Syncing **through a host over SFTP** is the obvious next one and needs all of
 this first.
 → [syncing](docs/notes/syncing.md#a-file-not-a-server)

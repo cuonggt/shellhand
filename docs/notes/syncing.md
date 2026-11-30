@@ -237,3 +237,59 @@ the "has folded once" flag are held in memory and persisted only outside a
 test run, so the suite can still drive a folder of its own. Checked after the
 run, as the store's modification time is: neither key exists in the real
 domain.
+
+## What driving the window found
+
+The one end-to-end check gained a Sync section, and getting it to say
+something true took five runs. Each finding is here because none of them is
+specific to sync.
+
+**`--db` would have written a drive's hosts into the real sync file.**
+`window-check.sh` launches a **real** app, not one under XCTest, so
+`TestRun.active` is false and `UserDefaults` is the user's own domain. A
+scratch copy would have read the folder chosen for the real list, folded the
+user's sync file into its seeded store, and written that store straight back
+out. The guard is one line — the preference is read and written only when
+`dbPath == Store.defaultPath` — and it closes the same hole for anybody who
+runs the app with `--db` for any reason. Checked after the run: the key does
+not exist in the real domain.
+
+**`titled` and `bottom` are kept words.** `set titled to name of w` is read
+as setting a property of the process, and the run dies with "Can't set titled
+of process"; `set bottom to …` is an assignment to a constant. The first gets
+through `osacompile` and fails at run time, the second fails at compile.
+Compiling a helper first is necessary and not sufficient.
+
+**A Settings pane cannot be read for fit the way an editor can.** The editors'
+rule — a form fits when its own scroll area has no scroll bar — rests on the
+form being an `AXScrollArea` two levels inside a sheet. Walked to depth 14
+there is **no** `AXScrollArea` anywhere in the Settings window.
+
+**And geometry is no way round it.** `position` and `size` do not resolve
+through a recursive walk: a reference gathered across levels of `repeat with
+child in UI elements of el` becomes a specifier whose `size` is itself a
+list, and the read either dies with "Can't make item 1 of size of item 1 of
+every UI element of … into type specifier" or, inside a `try`, answers
+nothing. `value of el` is fine at any depth, which is why dumping the words
+works and measuring them does not.
+
+That last one produced the worst kind of failure, and it is the lesson worth
+keeping. The first geometric version walked for the lowest static text, found
+none, and reported `0` — which came out as the pane ending **872pt above the
+foot of a 757pt window**, and the check passed. A number that cannot be true
+passing a comparison is exactly the shape of grepping for `Executed 0 tests`
+and reading an empty run as green. The version that replaced it fails when it
+finds nothing; the version that shipped asks a different question altogether.
+
+**So the pane's height is read by photographing it**, `screencapture -l` on a
+real CoreGraphics window number, the way the README's picture is taken. The
+Sync pane ends about 300pt above the window's foot — slack every pane but the
+tallest has, since Settings is sized to General. What the script asserts
+instead is what it can: the sidebar arrow reaches Sync (the window retitles,
+which is also the proof the selection reached the app), the pane comes up
+**off** whatever the user has chosen, and it says no password travels.
+
+**A button's name is not readable.** System Events hands back `missing value`
+for every SwiftUI button in the pane, so the check recognises it by a static
+text instead — the rule this repository already had about accessibility names,
+met again from the other side.

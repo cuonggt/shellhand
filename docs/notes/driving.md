@@ -385,6 +385,34 @@ pass rather than by bisecting heights: content height is the form's height
 times track ÷ thumb, so a 284pt thumb in a 333pt track over a 331pt form
 means 388pt of content and 57pt missing.
 
+## A Settings pane, and the words a helper cannot have
+
+Found adding a Sync section to `window-check.sh`; the story is in
+[syncing](syncing.md#what-driving-the-window-found) and the short of it is
+here, because none of it is about sync.
+
+**A Settings pane cannot be read for fit the way an editor can.** Walked to
+depth 14 there is no `AXScrollArea` anywhere in the Settings window, where an
+editor's form — in a sheet — is found two levels down. Its height is read by
+photographing the window instead.
+
+**`position` and `size` do not resolve through a recursive walk.** A
+reference gathered across levels of `repeat with child in UI elements of el`
+becomes a specifier whose `size` is itself a list: the read dies with "Can't
+make item 1 of size of item 1 of every UI element of … into type specifier",
+or, inside a `try`, answers nothing. `value of el` is fine at any depth. The
+editors' fit check gets away with `size of b` because `b` is one level down
+from the sheet. A first attempt that measured through a walk found nothing,
+reported `0`, and so claimed a pane ended 872pt above the foot of a 757pt
+window — **and passed**. Make a helper that finds nothing fail.
+
+**`titled` and `bottom` join the kept words** — `middle`, `items`, `times`,
+`buttons`, `row`, `th`, `my`. `set titled to …` is read as setting a property
+of the process ("Can't set titled of process") and gets through
+`osacompile`, failing only at run time; `set bottom to …` is an assignment to
+a constant and fails at compile. Compiling first is necessary and not
+sufficient.
+
 ## Arrowing
 
 **Arrow keys do reach a group row — focus the outline once and then

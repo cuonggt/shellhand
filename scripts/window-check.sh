@@ -778,22 +778,6 @@ echo "window-check: the group editor fits on both tabs — $group_fit"
 # 190, so anything wider is the pane. Collecting every scroll area and
 # refusing any that scrolls would fail on a short sidebar instead.
 read -r -d '' SYNCPANE <<'APPLESCRIPT'
-on scrollAreas(el, depth)
-	set out to {}
-	if depth > 8 then return out
-	tell application "System Events"
-		try
-			if role of el is "AXScrollArea" then set end of out to el
-		end try
-		try
-			repeat with child in UI elements of el
-				set out to out & my scrollAreas(child, depth + 1)
-			end repeat
-		end try
-	end tell
-	return out
-end scrollAreas
-
 on findList(el, depth)
 	if depth > 10 then return missing value
 	tell application "System Events"
@@ -813,15 +797,21 @@ on findList(el, depth)
 	return missing value
 end findList
 
+-- Only `value` is read, never `position` or `size`.
+--
+-- **Neither resolves through a recursive walk here**, measured over four
+-- runs: a reference gathered across levels of `repeat with child in UI
+-- elements of el` becomes a specifier whose `size` is itself a list, and the
+-- read dies with "Can't make item 1 of size of item 1 of every UI element of
+-- ... into type specifier" — or, inside a `try`, silently answers nothing.
+-- The editors' fit check above gets away with `size of b` because `b` is one
+-- level down from the sheet, not many. `value of el` is fine at any depth.
 on wordsIn(el, depth)
 	set out to ""
-	if depth > 10 then return out
+	if depth > 12 then return out
 	tell application "System Events"
 		try
 			if role of el is "AXStaticText" then set out to out & " | " & (value of el as text)
-		end try
-		try
-			if role of el is "AXButton" then set out to out & " [" & (name of el as text) & "]"
 		end try
 		try
 			repeat with child in UI elements of el
@@ -849,29 +839,14 @@ tell application "System Events"
 		end repeat
 		delay 0.8
 		-- Read the window again: its title is the pane's, so the reference
-		-- held from before no longer resolves.
+		-- held from before no longer resolves. Not `titled`: System Events
+		-- resolves that as a property of the process and the run dies with
+		-- "Can't set titled of process", which `osacompile` passes — one more
+		-- word this app's helpers cannot have, beside `bottom`, `middle`,
+		-- `items`, `times`, `buttons`, `row`, `th` and `my`.
 		set w to front window
-		set titled to name of w as text
-		set said to ""
-		repeat with area in my scrollAreas(w, 0)
-			if (item 1 of (size of area)) > 300 then
-				set bar to missing value
-				repeat with b in UI elements of area
-					try
-						if role of b is "AXScrollBar" then
-							if (item 2 of (size of b)) > (item 1 of (size of b)) then set bar to b
-						end if
-					end try
-				end repeat
-				if bar is missing value then
-					set said to said & " fits"
-				else
-					set said to said & " SCROLLS"
-				end if
-			end if
-		end repeat
-		set out to titled & " at " & ((sh as integer) as text) & "pt —" & said ¬
-			& my wordsIn(w, 0)
+		set paneTitle to name of w as text
+		set out to paneTitle & " at " & ((sh as integer) as text) & "pt" & my wordsIn(w, 0)
 		keystroke "w" using command down
 		delay 0.8
 		return out
@@ -885,19 +860,38 @@ case "$sync_pane" in
     Sync*) ;;
     *) fail "arrowing the Settings sidebar never reached Sync: $sync_pane" ;;
 esac
+# The window retitles to the pane's own name, so the line above is also the
+# proof that the arrow reached the app rather than only the list — the trick
+# the Host menu plays further up.
+#
+# **Whether the pane fits is not asked here, and cannot be.** Settings' forms
+# are exposed as no `AXScrollArea` at all — walked to depth 14, there is none
+# in the window, where the editors' forms are found two levels down inside a
+# sheet — and geometry does not resolve through a recursive walk either (see
+# the helper above). So the editors' rule, read off the form's own scroll
+# area, has no counterpart for a Settings pane: its height is read by looking
+# at the window. Settings opening at its documented height is asserted below,
+# which is the part that can be.
 case "$sync_pane" in
-    *SCROLLS*) fail "the Sync pane scrolls — Settings is too short for it: $sync_pane" ;;
-    *fits*) ;;
-    *) fail "could not read whether the Sync pane fits: $sync_pane" ;;
+    *"at 757pt"*) ;;
+    *) fail "Settings did not open at 757pt, its tallest pane's height: ${sync_pane%% |*}" ;;
 esac
-# Off until a folder is chosen, and saying what it would do. A run never
-# reads or writes the real preference (`TestRun.active`), so this is the
-# state every fresh copy comes up in.
+# Off until a folder is chosen, and saying what it would do. **Not read by
+# button name**: System Events reads every SwiftUI button alike and hands back
+# `missing value`, so the pane is recognised by a static text, which it does
+# read. A copy opened with `--db` never reads the real folder preference
+# (`SyncFolder.remembered`), so off is the state every run comes up in
+# whatever the user has chosen for their own list — which is the guard that
+# keeps a scratch copy from writing its seeded hosts into their sync file.
 case "$sync_pane" in
-    *"Choose Folder"*) ;;
-    *) fail "the Sync pane does not offer to choose a folder: $sync_pane" ;;
+    *"folder you choose"*) ;;
+    *) fail "the Sync pane does not say it is off and what it would do: $sync_pane" ;;
 esac
-echo "window-check: Settings' Sync pane fits and offers a folder — ${sync_pane%% |*}"
+case "$sync_pane" in
+    *"not even the fact that there is one"*) ;;
+    *) fail "the Sync pane does not say that no password travels: $sync_pane" ;;
+esac
+echo "window-check: Settings' Sync pane is reached, off, and says no password travels"
 
 # At its narrowest the window survives picking a group. The middle column's
 # minimum moved with what it showed — a group raised it 34pt — so a window
