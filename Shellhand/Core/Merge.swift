@@ -53,8 +53,13 @@ nonisolated extension Portable {
     /// every loose host before the merge could tell new from old, so
     /// importing an ssh config again with a group typed moved hosts filed
     /// in Production into it, the sheet saying "Put new hosts in" all along.
+    ///
+    /// Everything the plan writes is stamped `revised` with `at`: an import
+    /// is a change made on **this** Mac, and a record left carrying the stamp
+    /// it had would lose the next sync fold to a copy nobody has touched.
     static func merge(
-        _ document: Document, into snapshot: Snapshot, newHostsIn: String = ""
+        _ document: Document, into snapshot: Snapshot, newHostsIn: String = "",
+        at stamp: Int = Store.now()
     ) throws -> Plan {
         try document.validate()
         var plan = Plan()
@@ -80,9 +85,11 @@ nonisolated extension Portable {
             now.keyPath = pick(input.keyPath, was?.keyPath ?? "")
             if was == nil {
                 now.id = Store.newID()
+                now.revised = stamp
                 plan.identities.append(now)
                 plan.note("identity", now.name, "add")
             } else if now != was! {
+                now.revised = stamp
                 plan.identities.append(now)
                 plan.note("identity", now.name, "update")
             } else {
@@ -160,11 +167,12 @@ nonisolated extension Portable {
                 }
                 now.parentId = parent.id
             }
+            now.revised = stamp
             groupsByName[k] = now
             if fresh.contains(k) {
                 plan.groups.append(now)
                 plan.note("group", now.name, "add")
-            } else if now != was {
+            } else if Syncing.edited(now, from: was) {
                 plan.groups.append(now)
                 plan.note("group", now.name, "update")
             } else {
@@ -204,6 +212,8 @@ nonisolated extension Portable {
                 if !accounted.contains(gk) {
                     accounted.insert(gk)
                     if fresh.contains(gk) {
+                        var group = group
+                        group.revised = stamp
                         plan.groups.append(group)
                         plan.note("group", group.name, "add")
                     } else {
@@ -213,9 +223,11 @@ nonisolated extension Portable {
             }
             if was == nil {
                 now.id = Store.newID()
+                now.revised = stamp
                 plan.hosts.append(now)
                 plan.note("host", now.name, "add")
-            } else if !same(now, was!) {
+            } else if Syncing.edited(now, from: was!) {
+                now.revised = stamp
                 plan.hosts.append(now)
                 plan.note("host", now.name, "update")
             } else {
@@ -243,15 +255,6 @@ nonisolated extension Portable {
     /// What the document says, or what the store already had.
     private static func pick(_ fromDocument: String, _ existing: String) -> String {
         fromDocument.isEmpty ? existing : fromDocument
-    }
-
-    private static func same(_ a: Shellhand.Host, _ b: Shellhand.Host) -> Bool {
-        a.id == b.id && a.name == b.name && a.addr == b.addr && a.port == b.port
-            && a.user == b.user && a.keyPath == b.keyPath && a.identityId == b.identityId
-            && a.proxyJump == b.proxyJump
-            && a.groupId == b.groupId && a.tags == b.tags
-            && a.sshOptions == b.sshOptions && a.forwardAgent == b.forwardAgent
-            && a.theme == b.theme
     }
 
     private static func acyclic(_ byName: [String: Shellhand.Group]) throws {

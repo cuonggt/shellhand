@@ -64,6 +64,15 @@ nonisolated struct Host: Codable, Sendable, Identifiable, Hashable {
     /// "Ubuntu 22.04.3 LTS" from "ubuntu" is not possible and inventing
     /// "Opensuse-leap" from "opensuse-leap" would be worse than the id.
     var osName: String = ""
+    /// When somebody last changed this host, as whole seconds since 1970, or
+    /// 0 for a record written before stamps existed.
+    ///
+    /// **Edits only.** Learning what a machine is does not touch it: `os`,
+    /// `osSeen` and `osName` are answers from the far end rather than
+    /// anything typed, so a host asked what it is every day would otherwise
+    /// look edited every day and win every sync. Nor does it count for
+    /// whether a record changed — `Merge.same` leaves it out with them.
+    var revised: Int = 0
 
     /// What to call this host's operating system, in as many words as it
     /// gave. Empty when it has never said anything.
@@ -266,6 +275,32 @@ nonisolated struct Group: Codable, Sendable, Identifiable, Hashable {
     /// The palette every host beneath it comes up in unless it says otherwise.
     /// Production not looking like staging is the point.
     var theme: String = ""
+    /// When somebody last changed this group, as whole seconds since 1970.
+    /// See `Host.revised`.
+    var revised: Int = 0
+}
+
+/// A record this Mac deleted, kept so the deletion can reach another Mac.
+///
+/// A sync file carries these beside the records. Without them a deleted host
+/// and a host the far machine has never seen are the same thing — absent —
+/// and the far machine would hand it back as something new.
+///
+/// It names an **id**, which is what a sync file matches on. The name is here
+/// for the line the pane shows, not for finding anything.
+nonisolated struct Deletion: Codable, Sendable, Identifiable, Hashable {
+    nonisolated enum Kind: String, Codable, Sendable, CaseIterable {
+        case host, group, identity
+    }
+
+    var id: String = ""
+    var kind: Kind = .host
+    var name: String = ""
+    /// When it was deleted, as whole seconds since 1970. A record edited
+    /// after this on another Mac comes back: a deletion does not beat a later
+    /// edit, or the last word would go to whoever deleted rather than
+    /// whoever acted last.
+    var at: Int = 0
 }
 
 /// A login written once and pointed at from many hosts and groups: who to log
@@ -304,6 +339,9 @@ nonisolated struct Identity: Codable, Sendable, Identifiable, Hashable {
     var kind: Kind = .key
     var user: String = ""
     var keyPath: String = ""
+    /// When somebody last changed this identity, as whole seconds since 1970.
+    /// See `Host.revised`.
+    var revised: Int = 0
 
     /// Whether it would fill anything in. One that says nothing is not a
     /// failure — it is a record somebody has started — but it is worth

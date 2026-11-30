@@ -13,6 +13,11 @@ nonisolated enum Portable {
         var identities: [Identity] = []
         var groups: [Group] = []
         var hosts: [Host] = []
+        /// What the Mac that wrote this file has deleted — only from version
+        /// 6, the sync file. An export carries none: a file meant for a
+        /// dotfiles repository says what the list **is**, and a tombstone is
+        /// bookkeeping between two Macs.
+        var deleted: [Shellhand.Deletion] = []
         /// What the file said that this app no longer keeps, in words an
         /// import can list — "credentials", "snippets", "startup snippets".
         /// Accepted and dropped rather than refused, for the reason the
@@ -30,6 +35,13 @@ nonisolated enum Portable {
     /// it, and a list meant for a dotfiles repository is the last place for
     /// one.
     struct Identity: Sendable, Equatable {
+        /// The id the writing Mac holds it under — version 6 only. Empty in
+        /// an export, which names records instead, and empty in every file
+        /// written before sync existed.
+        var id = ""
+        /// When the writing Mac last had it changed, as whole seconds since
+        /// 1970 — version 6 only, 0 otherwise.
+        var revised = 0
         var name = ""
         /// Nil where the file says nothing, which keeps what the store
         /// already holds: an import fills in and corrects, and never blanks.
@@ -39,6 +51,10 @@ nonisolated enum Portable {
     }
 
     struct Group: Sendable, Equatable {
+        /// See `Identity.id`.
+        var id = ""
+        /// See `Identity.revised`.
+        var revised = 0
         var name = ""
         var parent = ""
         var user = ""
@@ -54,6 +70,10 @@ nonisolated enum Portable {
     }
 
     struct Host: Sendable, Equatable {
+        /// See `Identity.id`.
+        var id = ""
+        /// See `Identity.revised`.
+        var revised = 0
         var name = ""
         var addr = ""
         var port = 0
@@ -97,7 +117,8 @@ nonisolated enum Portable {
         }
         try reject(
             unknown: top,
-            allowed: ["version", "credentials", "groups", "hosts", "identities", "snippets"],
+            allowed: ["version", "credentials", "deleted", "groups", "hosts", "identities",
+                      "snippets"],
             in: "this file")
 
         var out = Document()
@@ -131,10 +152,39 @@ nonisolated enum Portable {
         // and carrying a `key` is refused with the usual list rather than
         // read two ways.
         let named = out.version >= identitiesFrom
+        // **What a sync file adds.** An id and a stamp per record, and the
+        // deletions section: bookkeeping between two Macs that an export has
+        // no use for. Gated on the version like `key` above, so a file
+        // claiming 5 and carrying an id is refused with the usual list
+        // rather than half read.
+        let stamped = out.version >= syncFrom
+        if !stamped, top["deleted"] != nil {
+            throw PortableError(
+                "this file says version \(out.version) and has deletions, which came in at "
+                    + "version \(syncFrom)")
+        }
+        out.deleted = try each(top["deleted"], "deleted") { fields in
+            try reject(unknown: fields, allowed: ["id", "kind", "name", "at"], in: "a deletion")
+            let said = try text(fields, "kind", required: true, in: "a deletion")
+            guard let kind = Shellhand.Deletion.Kind(rawValue: said) else {
+                throw PortableError(
+                    "a deletion has kind \"\(said)\" — they are "
+                        + Shellhand.Deletion.Kind.allCases.map(\.rawValue)
+                            .sorted().joined(separator: ", "))
+            }
+            return Shellhand.Deletion(
+                id: try text(fields, "id", required: true, in: "a deletion"),
+                kind: kind,
+                name: try text(fields, "name", in: "a deletion"),
+                at: try number(fields, "at", in: "a deletion"))
+        }
 
         out.identities = try each(top["identities"], "identities") { fields in
             try reject(
-                unknown: fields, allowed: ["name", "kind", "user", "key"], in: "an identity")
+                unknown: fields,
+                allowed: Set(["name", "kind", "user", "key"])
+                    .union(stamped ? ["id", "revised"] : []),
+                in: "an identity")
             let said = try text(fields, "kind", in: "an identity")
             var kind: Shellhand.Identity.Kind?
             if !said.isEmpty {
@@ -147,6 +197,8 @@ nonisolated enum Portable {
                 kind = read
             }
             return Identity(
+                id: try text(fields, "id", in: "an identity"),
+                revised: try number(fields, "revised", in: "an identity"),
                 name: try text(fields, "name", required: true, in: "an identity"),
                 kind: kind,
                 user: try text(fields, "user", in: "an identity"),
@@ -162,11 +214,14 @@ nonisolated enum Portable {
             try reject(unknown: fields,
                        allowed: Set(["name", "parent", "user", "identity", "jump", "credential",
                                  "options", "forward_agent", "theme", "startup"])
-                           .union(named ? ["key"] : []),
+                           .union(named ? ["key"] : [])
+                           .union(stamped ? ["id", "revised"] : []),
                        in: "a group")
             if fields["credential"] != nil { dropped.insert("credentials") }
             if fields["startup"] != nil { dropped.insert("startup snippets") }
             return Group(
+                id: try text(fields, "id", in: "a group"),
+                revised: try number(fields, "revised", in: "a group"),
                 name: try text(fields, "name", required: true, in: "a group"),
                 parent: try text(fields, "parent", in: "a group"),
                 user: try text(fields, "user", in: "a group"),
@@ -182,11 +237,14 @@ nonisolated enum Portable {
                        allowed: Set(["name", "addr", "port", "user", "identity", "jump", "group",
                                  "credential", "tags", "options", "forward_agent", "theme",
                                  "startup", "forwards"])
-                           .union(named ? ["key"] : []),
+                           .union(named ? ["key"] : [])
+                           .union(stamped ? ["id", "revised"] : []),
                        in: "a host")
             if fields["credential"] != nil { dropped.insert("credentials") }
             if fields["startup"] != nil { dropped.insert("startup snippets") }
             var host = Host(
+                id: try text(fields, "id", in: "a host"),
+                revised: try number(fields, "revised", in: "a host"),
                 name: try text(fields, "name", required: true, in: "a host"),
                 addr: try text(fields, "addr", in: "a host"),
                 port: try number(fields, "port", in: "a host"),
@@ -233,7 +291,8 @@ nonisolated enum Portable {
     /// a copy of this app that has never heard of them.
     static func export(
         groups: [Shellhand.Group], hosts: [Shellhand.Host],
-        identities: [Shellhand.Identity] = []
+        identities: [Shellhand.Identity] = [],
+        deletions: [Shellhand.Deletion] = [], syncing: Bool = false
     ) throws -> String {
         let groupByID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let identityByID = Dictionary(
@@ -249,8 +308,13 @@ nonisolated enum Portable {
         let number = version(
             settings: hosts.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil }
                 || groups.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil },
-            identities: !identities.isEmpty)
+            identities: !identities.isEmpty,
+            syncing: syncing)
         let named = number >= identitiesFrom
+        /// Whether to write what only a sync file needs. An export never
+        /// does: ids mean nothing outside the store that minted them, and a
+        /// stamp beside every host is noise in a file somebody commits.
+        let stamped = number >= syncFrom
         /// What this file calls a key path.
         let keyField = named ? "key" : "identity"
 
@@ -258,7 +322,12 @@ nonisolated enum Portable {
 
         if !identities.isEmpty {
             top.append(("identities", sequence(identities.map { identity in
-                var fields: [(String, Node)] = [("name", Node(identity.name))]
+                var fields: [(String, Node)] = []
+                if stamped {
+                    fields.append(("id", Node(identity.id)))
+                    fields.append(("revised", Node(String(identity.revised), Tag(.int))))
+                }
+                fields.append(("name", Node(identity.name)))
                 // Only when it is not the default, as every other optional
                 // field here is written. **Never the password**: it is not in
                 // the store to write, and this file is meant to be committed.
@@ -272,7 +341,12 @@ nonisolated enum Portable {
         }
         if !groups.isEmpty {
             top.append(("groups", sequence(groups.map { group in
-                var fields: [(String, Node)] = [("name", Node(group.name))]
+                var fields: [(String, Node)] = []
+                if stamped {
+                    fields.append(("id", Node(group.id)))
+                    fields.append(("revised", Node(String(group.revised), Tag(.int))))
+                }
+                fields.append(("name", Node(group.name)))
                 if let parent = groupByID[group.parentId] {
                     fields.append(("parent", Node(parent.name)))
                 }
@@ -288,9 +362,13 @@ nonisolated enum Portable {
         }
         if !hosts.isEmpty {
             top.append(("hosts", sequence(hosts.map { host in
-                var fields: [(String, Node)] = [
-                    ("name", Node(host.name)), ("addr", Node(host.addr)),
-                ]
+                var fields: [(String, Node)] = []
+                if stamped {
+                    fields.append(("id", Node(host.id)))
+                    fields.append(("revised", Node(String(host.revised), Tag(.int))))
+                }
+                fields.append(("name", Node(host.name)))
+                fields.append(("addr", Node(host.addr)))
                 if host.port != 0 { fields.append(("port", Node(String(host.port), Tag(.int)))) }
                 if !host.user.isEmpty { fields.append(("user", Node(host.user))) }
                 if named, let identity = identityByID[host.identityId] {
@@ -311,7 +389,32 @@ nonisolated enum Portable {
                 return mapping(fields)
             })))
         }
-        let header = """
+        // What this Mac has deleted, last, so the records it refers to are
+        // declared above it. Only a sync file carries any.
+        if stamped, !deletions.isEmpty {
+            top.append(("deleted", sequence(deletions.map { gone in
+                mapping([
+                    ("id", Node(gone.id)),
+                    ("kind", Node(gone.kind.rawValue)),
+                    ("name", Node(gone.name)),
+                    ("at", Node(String(gone.at), Tag(.int))),
+                ])
+            })))
+        }
+
+        // A sync file is written and read by this app rather than by a
+        // person, so its header says what it is and where not to put it.
+        let header = stamped ? """
+            # Shellhand sync file. Shellhand writes this; edit your list in the app.
+            # Settings ▸ Sync points at the folder this sits in.
+            # It carries ids and stamps so two Macs can agree on renames and
+            # deletions, which means older copies of Shellhand cannot read it.
+            # For a dotfiles repository use File ▸ Export… instead.
+            # No secrets here: a key is a path to one, never the key itself, and
+            # no password travels — a host's, a group's or an identity's, each
+            # stays in its own Mac's keychain.
+
+            """ : """
             # Shellhand host list. Fold it into another machine with File ▸ Import.
             # Records match by name, so ids differing between machines does not matter.
             # No secrets here: a key is a path to one, never the key itself, and
@@ -347,6 +450,17 @@ nonisolated enum Portable {
     /// would reinterpret every list anyone has exported.
     static let identitiesFrom = 5
 
+    /// The version the sync file came in at: an id and a `revised` stamp on
+    /// every record, and a `deleted` section.
+    ///
+    /// **A sync file is not an export.** Every copy of this app before sync
+    /// refuses a key it cannot account for, so a version 6 file will not
+    /// import into one — which is why File ▸ Export… goes on writing 5 or
+    /// below, names and no ids, and the two files are kept apart.
+    ///
+    /// As permanent as the files written under it, like the number above.
+    static let syncFrom = 6
+
     /// What a reader has to understand to read this file.
     ///
     /// 2 and 3 were the credential and snippet sections, which this app no
@@ -355,7 +469,9 @@ nonisolated enum Portable {
     ///
     /// A list with no identities is still a 1 or a 4, so nothing that could
     /// read it before stops being able to.
-    static func version(settings: Bool = false, identities: Bool = false) -> Int {
+    static func version(settings: Bool = false, identities: Bool = false,
+                        syncing: Bool = false) -> Int {
+        if syncing { return syncFrom }
         if identities { return identitiesFrom }
         return settings ? 4 : 1
     }
@@ -447,10 +563,10 @@ extension Portable.Document {
     /// record, no two records of a kind sharing one, and an address on every
     /// host.
     nonisolated func validate() throws {
-        guard (1...Portable.identitiesFrom).contains(version) else {
+        guard (1...Portable.syncFrom).contains(version) else {
             throw PortableError(
                 "this file says version \(version); this reads up to version "
-                    + "\(Portable.identitiesFrom)")
+                    + "\(Portable.syncFrom)")
         }
         try unique(groups.map(\.name), "group")
         try unique(hosts.map(\.name), "host")

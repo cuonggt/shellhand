@@ -106,10 +106,13 @@ nonisolated struct IdentityFileTests {
         }
     }
 
+    /// The ceiling moves whenever a version comes in — 6 was past it until
+    /// the sync file took that number — so this asks for one above whatever
+    /// the reader understands rather than naming a number that will age.
     @Test("a version past what this reads is refused")
     func tooNew() {
         #expect(throws: PortableError.self) {
-            try Portable.parse("version: 6")
+            try Portable.parse("version: \(Portable.syncFrom + 1)")
         }
     }
 
