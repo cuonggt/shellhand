@@ -71,9 +71,15 @@ store's keychain writes under a service of the test's own, in
 `Tests/PasswordTests.swift` — and
 **syncing** — the fold as a rule, in `Tests/SyncingTests.swift`, which
 touches no disk and ends with two Macs folding one file until both hold the
-same list, and against a real store in `Tests/SyncStoreTests.swift`, where
-the stamps, the tombstones, the id adoption and the keychain item that moves
-with it are driven through a folder of the test's own — and
+same list; against a real store in `Tests/SyncStoreTests.swift`, where the
+stamps, the tombstones, the id adoption and the keychain item that moves with
+it are driven through a folder of the test's own; and **through the watcher**
+in `Tests/SyncFolderTests.swift`, two stores and two `SyncFolder`s over one
+real folder, where nothing is called on the far side — a host added, renamed
+and deleted on one reaches the other because the file changed, and the file
+then **stops changing**, which is the loop guard end to end. Polled with a
+deadline, which this suite otherwise avoids: a file-system event has no
+continuation to hang off, and its arriving is the thing being tested — and
 `HostStore` itself — its writes, moves, tag
 rewrites and imports, driven against a scratch database through the same code
 path the app runs.
@@ -968,6 +974,14 @@ credentials, which is most of it.
   pane was, and ends about 300pt above the foot, which is what every pane
   but the tallest has.
   → [does it fit](docs/notes/driving.md#does-it-fit)
+- **A watcher test is polled, with a deadline**: a file-system event has no
+  continuation to hang off, so `Tests/SyncFolderTests.swift` waits for a
+  condition and records what never came true, under
+  `.timeLimit(.minutes(1))` — a loop guard that failed would otherwise spin
+  writing files. **`SyncFolder.start()` is awaited**, so the watcher is up
+  before anything changes the file: started as a detached task there was a
+  window between folding and watching in which the other Mac's write was
+  simply missed.
 - **`titled` and `bottom` are kept words too**, beside `middle`, `items`,
   `times`, `buttons`, `row`, `th` and `my`: `set titled to …` is read as
   setting a property of the process and `set bottom to …` as assigning a
@@ -2143,9 +2157,12 @@ the suite driving two Macs over one file, and why the first fold between two
 lists built apart shows its plan before it does anything.
 `scripts/window-check.sh` has run against it — the pane is reached, off and
 saying no password travels — and the pane was photographed to see that it
-fits. **What is still unproven is the thing itself**: no two real Macs have
-been pointed at one folder, so every claim above rests on the suite and on
-one Mac.
+fits. Two stores and two watchers over one real folder converge and then go
+quiet, five runs out of five. **What is still unproven is two actual Macs**:
+nothing here has crossed a network, an iCloud Drive or a git remote, so the
+latency and the half-written file a real sync service produces are theory.
+`SyncFolder.fold` says a broken file rather than dropping it, and that is
+the path to watch first.
 Syncing **through a host over SFTP** is the obvious next one and needs all of
 this first.
 → [syncing](docs/notes/syncing.md#a-file-not-a-server)

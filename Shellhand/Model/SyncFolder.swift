@@ -196,7 +196,7 @@ final class SyncFolder {
         pending = nil
         proposed = nil
         lastSeen = nil
-        start()
+        Task { @MainActor in await start() }
     }
 
     /// Stops syncing and forgets the folder. The file is left where it is:
@@ -217,13 +217,17 @@ final class SyncFolder {
 
     /// Folds whatever is there, writes this Mac's own, and watches from then
     /// on. Called when the window comes up and whenever the folder changes.
-    func start() {
+    ///
+    /// **Awaitable, and the watcher is up before it returns.** Left as a
+    /// `Task` that returned at once there was a window between folding and
+    /// watching in which a change to the file was simply missed — until
+    /// whatever changed it next. The window's own `.task` is async anyway,
+    /// so nothing was bought by not waiting.
+    func start() async {
         guard on else { return }
-        Task { @MainActor in
-            await fold()
-            await write()
-            watch()
-        }
+        await fold()
+        await write()
+        watch()
     }
 
     /// Reads the file and folds it in.

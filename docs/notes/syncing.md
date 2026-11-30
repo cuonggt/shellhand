@@ -293,3 +293,42 @@ which is also the proof the selection reached the app), the pane comes up
 for every SwiftUI button in the pane, so the check recognises it by a static
 text instead — the rule this repository already had about accessibility names,
 met again from the other side.
+
+## Two Macs over one folder, for real
+
+Everything up to here is held by rules and by a store: the fold with no disk
+at all, and the store's side calling `fold()` and `write()` itself. Neither
+says the two ever **talk** — that a change on one Mac wakes the other without
+anybody asking it to. A documented capability with nothing calling it reads
+as working code, which is the trap `FilesModel.close()` and `withAliases`
+both sat in, so `Tests/SyncFolderTests.swift` stands up two stores and two
+`SyncFolder`s over one real folder and touches only one of them.
+
+A host added, renamed and deleted on the first reaches the second each time,
+because the file changed and the watcher noticed. The rename is the one worth
+having: by name it is a deletion and an addition at once, and without the ids
+the far Mac would end with two hosts.
+
+The second test is the loop guard end to end. Each Mac's own write wakes its
+own watcher, and two Macs whose files differ by a byte would hand the file
+back and forth for as long as the app is open — folding, rewriting, folding.
+So the file is read twice with three seconds between: once the two agree, it
+has to stop changing. Five runs out of five, about 7.8 seconds each.
+
+Polling is what this suite otherwise avoids, and here there is no choice: a
+file-system event has no continuation to hang off, and its arriving is the
+thing being tested. The deadline is what keeps a failure a failure rather
+than a hang, with `.timeLimit(.minutes(1))` over the suite in case the guard
+ever does spin.
+
+Writing it found one more thing. `start()` returned at once and did its work
+in a `Task`, which left a window between folding and watching where the other
+Mac's write was simply missed — until whatever changed the file next. It is
+awaited now, and the watcher is up before it returns; the window's own
+`.task` is async anyway, so nothing was bought by not waiting.
+
+**What none of this proves is two actual Macs.** Nothing here has crossed a
+network, an iCloud Drive or a git remote. The latency, and the half-written
+file a real sync service leaves while it lands a new copy, are still theory —
+`fold` says a broken file rather than dropping it, and that is the path to
+watch first.

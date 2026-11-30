@@ -202,7 +202,7 @@ struct ContentView: View {
             let sync = SyncFolder.shared(for: store.dbPath)
             sync.reload = { [store] in await store.refresh() }
             store.listChanged = { sync.listChanged() }
-            sync.start()
+            await sync.start()
             if !storedHostID.isEmpty,
                store.snapshot.hosts.contains(where: { $0.id == storedHostID }) {
                 selection = .host(storedHostID)

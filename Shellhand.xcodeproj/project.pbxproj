@@ -147,6 +147,7 @@
 		B57872FBBCB2B2C9A9BFD845 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06523BF579AB128F2163614 /* Places.swift */; };
 		B7726D0FD34AD2849F9DA97F /* GridMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529E2D11C3179D88458A3779 /* GridMove.swift */; };
 		B87D4AFF1469A46ACD14E3E8 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F618F3BB7CC761EA980324 /* Store.swift */; };
+		B8A5C48A9BAA28CC10E9736C /* SyncFolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA86591B92920B91C4C65712 /* SyncFolderTests.swift */; };
 		BC15478DE15B88767C66063C /* SheetHeight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E90F01AA6850EC14084DCEE /* SheetHeight.swift */; };
 		BDE0C20CE01CDBFBAFD62422 /* SessionStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85FB6DD2DA8DF6EB5C326F77 /* SessionStatus.swift */; };
 		C0A2550D1969F2F6C19A4CE8 /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3966F3845382E6166AE1A0 /* Commands.swift */; };
@@ -364,6 +365,7 @@
 		D7BAF2CE3EEA86B98A32D091 /* SessionProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionProgressTests.swift; sourceTree = "<group>"; };
 		D85B1CD859CEEFC8E0DFE701 /* Askpass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Askpass.swift; sourceTree = "<group>"; };
 		DA0CDBD7BC02AA4AA42BB142 /* InheritanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InheritanceTests.swift; sourceTree = "<group>"; };
+		DA86591B92920B91C4C65712 /* SyncFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFolderTests.swift; sourceTree = "<group>"; };
 		DA96D946715413445668CB3B /* FindBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBar.swift; sourceTree = "<group>"; };
 		DB08C1CB269C73C6583B79AD /* Selectable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selectable.swift; sourceTree = "<group>"; };
 		DEA53B7D4A8AD5DC95A9CCA0 /* ScriptedSFTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptedSFTP.swift; sourceTree = "<group>"; };
@@ -472,6 +474,7 @@
 				9A550ED4559E11D150C6B861 /* SSHConfigReachTests.swift */,
 				347E307C5B541D903A2ED8CD /* SSHTransportTests.swift */,
 				287AE931BEA1EE294A3CD956 /* StoreTests.swift */,
+				DA86591B92920B91C4C65712 /* SyncFolderTests.swift */,
 				36C6435BD8FC21B1E514710B /* SyncingTests.swift */,
 				E34B0D81964DEC4ED41369DA /* SyncStoreTests.swift */,
 				D37BC7F86231E227C032BF8E /* TabKeysTests.swift */,
@@ -864,6 +867,7 @@
 				A3383A32655BFC16E83BC3BD /* SheetHeightTests.swift in Sources */,
 				A967E12D8A3D8405DFFFEA00 /* SidebarRowsTests.swift in Sources */,
 				CEDAB3A5BBE2915170D1A377 /* StoreTests.swift in Sources */,
+				B8A5C48A9BAA28CC10E9736C /* SyncFolderTests.swift in Sources */,
 				E4865194B2CD37841EA71386 /* SyncStoreTests.swift in Sources */,
 				D9A4F93C4A0EE4E5072BF220 /* SyncingTests.swift in Sources */,
 				2E390979637313C7C5F70738 /* TabKeysTests.swift in Sources */,
