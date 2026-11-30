@@ -683,6 +683,95 @@ rule, through a real folder with a real watcher, and through macOS's own
 service leaves while it lands a new copy, are theory. `Syncing.fold` says a
 broken file rather than dropping it, and that is the path to watch first.
 
+## The walk after 0.3.0
+
+Driven on a copy built apart in `build/walk`: fifteen states photographed —
+the window as it opens, a group picked, a host picked, both editors, the
+identities sheet, all four Settings panes, the SFTP window and a session on a
+host that refuses — with every static text, field, switch and tab dumped
+beside each, and the menus dumped in five states with each item's greyed
+state. Preferences borrowed and given back. Three readers took a drive each,
+none of whom had seen the code or how it was built; every finding was then
+checked against its photograph, its dump or the code before it counted.
+
+**Fixed, as what the app says:**
+
+- The empty inspector said *"Pick a host or a group to see what it connects
+  with."* A group connects to nothing — what its inspector shows is what it
+  passes down and what is inside it — so half that sentence set the wrong
+  expectation for one of the two things it invited you to click.
+- Settings ▸ Sync told you it looks *"when you press Sync Now"*, in a caption
+  only ever read while sync is **off**, when there is no Sync Now on the
+  screen at all.
+- That pane's second section began *"Or through one of your hosts"* above a
+  first section with no heading: an alternative to no first alternative. It
+  is headed "Through a folder on this Mac" now, which names a folder rather
+  than saying the pane's own name a third time.
+- The same pane said a password stays *"in their own Mac's keychain"*, which
+  reads as though a host has a Mac of its own, and *"a key is a path to one,
+  never the key itself"*, which is circular where nothing nearby names a key.
+
+**Checked and dismissed, with the reason**, because each is a decision this
+repository already made and a reader seeing it fresh could not know:
+
+- **⌘W does nothing with the hosts in front**, and File has no Close Window.
+  That is the rule, not a defect: Close Tab stands in place of the system's
+  Close and Close All, and `window-check.sh` holds it. A reader called it the
+  clearest live-control-that-does-nothing in the set, which is a fair thing
+  to think from outside.
+- **Check for Updates… greyed in every state.** Nothing about updates runs in
+  a Debug build, which is what was driven.
+- **The SFTP pane's stepper reported both arrows disabled** while drawn
+  black. `Stepper(value:in: 1...8)` sitting at 2 is live in both directions;
+  the disabled report is AppKit's accessibility shape for a stepper's arrow
+  children. The reader flagged its own doubt and was right to.
+- **The host inspector's Password row carries no "from" caption.** That host
+  holds the password itself, and an own value is uncaptioned exactly as its
+  own user and key would be.
+- **Host-list items greyed with the SFTP window in front** — Export…,
+  Identities…, Import…, New Host…. Deliberate: an item that would do nothing
+  is greyed. A reader's point that exporting the list has nothing to do with
+  which window is in front is worth weighing some other time; it is a design
+  question, not a fault.
+
+**Named and left**, each real but below the threshold:
+
+- The pane says "4 hosts, 2 groups" at All Hosts while its Groups section
+  lists only the top-level one, so the second group is counted and not
+  listed, though the Hosts section lists every host recursively. The count is
+  right and deliberate; the asymmetry between the two sections is the part
+  worth revisiting.
+- The inspector's toolbar button is named "Inspector" where the sidebar's is
+  "Hide Sidebar" — a noun beside a verb. Its tooltip says what it will do;
+  only the accessibility label is the bare noun.
+- Two adjacent separators in File and in Edit, an empty menu section.
+- An identity that no host uses shows a blank where every other count prints
+  a number, and a password identity's second line reads "admin · password",
+  where the same slot holds a key path for a key one.
+- A session that could not connect shows two prominent blue buttons for the
+  same host, Connect in the inspector and Reconnect on the card.
+
+**What the walk found about the checks themselves**, which is the part worth
+keeping:
+
+- `window-check.sh` read the menu bar **without its own copy being
+  frontmost**, and a menu item's title depends on what is in front: with a
+  browser holding focus it reported "⌘W belongs to Close Window", which reads
+  exactly like the bug that assertion exists to catch, against a build that
+  was perfectly correct. It raises its copy and says so now.
+- **Whether either editor's Advanced tab is ever actually measured is
+  unsettled.** `window-check.sh` clicks the tab by matching a radio button
+  named "Advanced"; the walk's drive did the same and reported finding none,
+  and clicking the second segment by index did not switch it either. If the
+  click is a no-op then "Advanced fits" has been General measured twice, and
+  the rule that neither tab of either editor scrolls has only ever been held
+  for one of them. The walk's own probe could not tell "no tabs found" from
+  "no tab of that name", so this is a question, not a finding. **Settle it
+  before trusting that line again.**
+- **Quick Connect was not reviewed.** The drive opened it from the File menu,
+  where it is not — it is in Host — so the capture was the plain window, and
+  a reader caught that from the close button being live rather than greyed.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody

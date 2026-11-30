@@ -214,6 +214,21 @@ case "$focused" in
     *) fail "the window opened with the keyboard elsewhere (${focused:-nothing}), not in the sidebar's host list" ;;
 esac
 
+# **Frontmost before any menu is read.** A menu item's title depends on what
+# is in front — File's last item is Close Tab with the host window key and
+# Close Window without it — and `tell process "Shellhand"` happily reads the
+# menu bar of an app that is not frontmost, handing back the no-key-window
+# titles. With a browser holding focus this check reported "⌘W belongs to
+# Close Window", which reads exactly like the bug it exists to catch, against
+# a build that was perfectly correct. Raise it, and say so rather than
+# asserting into the dark.
+osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '"$window_pid"') to true' >/dev/null 2>&1
+sleep 1
+front=$(osascript -e 'tell application "System Events" to return name of first application process whose frontmost is true' 2>/dev/null)
+[ "$front" = "Shellhand" ] \
+    || fail "this copy could not be brought to the front (${front:-nothing} is), and a menu
+       read behind another app hands back the titles for no key window"
+
 # ⌘W is Close Tab's, and nothing else in File holds it. Beside the system's
 # own Close, SwiftUI gave the key to that one from 0.1.3, and ⌘W closed the
 # whole window; the system's Close and Close All are replaced for it now.
