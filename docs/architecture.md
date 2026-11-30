@@ -172,11 +172,15 @@ used to come in as an empty list.
 
 ## Syncing
 
-Two Macs keep one list through **a file in a folder**, not a server:
+Two Macs keep one list through **a file**, not a server:
 `shellhand-sync.yml`, written whenever the list changes and folded back in
-whenever the file does. Which folder is the user's — iCloud Drive, Dropbox,
-Syncthing, a dotfiles repository — and the app only reads and writes it.
-Settings ▸ Sync is the whole of the setup.
+whenever it changes on the other side. It lives in one of two places, one at
+a time. A **folder** the user picks, carried by something else — iCloud
+Drive, Dropbox, Syncthing, a dotfiles repository — which is watched, so a
+change arrives the moment it lands. Or a path on **one of their own hosts**,
+over the SFTP this app already speaks, which involves nobody else at all but
+has to be asked rather than watched: on opening, on a change here, on coming
+back to this Mac, and on Sync Now. Settings ▸ Sync is the whole of the setup.
 
 The file is a `Portable.Document` at **version 6**: everything an export
 writes, plus an `id` and a `revised` stamp on every record and a `deleted`
@@ -202,7 +206,7 @@ keeps the flag this Mac already had. Type each password in once per Mac.
 
 `Core/Syncing.swift` decides all of it and touches no disk: hand it both
 sides and it says what it would do, the shape `TransferQueue` and `Replacing`
-have. `Model/SyncFolder.swift` holds the parts that need one — when to read,
+have. `Model/SyncFile.swift` holds the parts that need one — when to read,
 when to write, and how not to mistake its own writing for somebody else's.
 
 ## Building and checking it

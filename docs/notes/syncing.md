@@ -301,8 +301,8 @@ at all, and the store's side calling `fold()` and `write()` itself. Neither
 says the two ever **talk** — that a change on one Mac wakes the other without
 anybody asking it to. A documented capability with nothing calling it reads
 as working code, which is the trap `FilesModel.close()` and `withAliases`
-both sat in, so `Tests/SyncFolderTests.swift` stands up two stores and two
-`SyncFolder`s over one real folder and touches only one of them.
+both sat in, so `Tests/SyncFileTests.swift` stands up two stores and two
+`SyncFile`s over one real folder and touches only one of them.
 
 A host added, renamed and deleted on the first reaches the second each time,
 because the file changed and the watcher noticed. The rename is the one worth
@@ -332,3 +332,58 @@ network, an iCloud Drive or a git remote. The latency, and the half-written
 file a real sync service leaves while it lands a new copy, are still theory —
 `fold` says a broken file rather than dropping it, and that is the path to
 watch first.
+
+## Through a host, which was always the next one
+
+The folder is somebody else's software doing the carrying. The other way was
+named from the start and built after: the file lives on **one of your own
+machines**, over the SFTP this app already speaks. No third party at all,
+and nothing new below `Core` — `SFTPClient` already had `openFile`, `read`,
+`write`, `rename` and `mkdir`, and `Core.osOf` was already the pattern for a
+connection of its own opened for one small file, with a `fixed:` seam the
+suite reaches through.
+
+**A folder is watched; a host is asked.** There is nothing to watch on a host
+short of a connection held open or a timer, and a list that changes a few
+times a day earns neither. So a host is read when the app opens, when the
+list changes here, when Sync Now is pressed, and when this Mac is come back
+to — that last one floored at five minutes, because switching apps happens
+all day and a connection each time would be a connection all day.
+
+**The file is written beside its name and moved onto it.** The other Mac may
+be reading while this is being written, and a file half replaced is broken
+YAML. Writing in place leaves a window as long as the upload; a rename is the
+far end's own, a system call wide. The name has to be taken away first, since
+SFTP 3 has no rename that replaces — OpenSSH refuses `SSH_FXP_RENAME` onto a
+path that exists, and the extension that would not is not on every server.
+Whatever goes wrong, the `.new` beside it is cleared up: litter on somebody's
+home directory is theirs to work out.
+
+`~` is expanded here rather than handed over. It is the **shell's** doing and
+an sftp subsystem has no shell, so a path beginning `~/` would reach a folder
+of that name — the kind of thing somebody finds months later.
+
+### The bug this half had, which the test found at once
+
+**The host you sync through is usually in the list you are syncing.** It is
+one of your machines; of course it is in there. So the first fold — the one
+that matches by name and takes the file's id — can hand that host the *other*
+Mac's id, after which the sync is pointed at a record that no longer exists
+and every sync from then on fails with the host no longer in the list.
+
+The test caught it on its first run, because the two Macs in it both hold the
+machine they sync through. `SyncFile.fold` now reads the adoption and follows
+it. It is worth noticing that nothing about the fold was wrong: the adoption
+did exactly what it should, and what was missed was a pointer kept somewhere
+the fold does not know about — the same shape as `settle` rewriting ids and
+not the pointers at them, one layer further out.
+
+### What the suite had to give up to test it
+
+`LocalSSHD` runs its sftp subsystem with `-R`, read-only, on purpose: the
+session starts in the real home directory with no jail round it, so a stray
+path in a test should fail rather than write. Testing a write needs that off,
+so it is now a `writable:` on the harness, off by default and awkward to ask
+for. The suite that turns it on owes every path being absolute and under
+`TestScratch` — the rule `SFTPRealServerTests` already keeps, met from the
+writing side.

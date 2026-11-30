@@ -69,12 +69,15 @@ gives a row, what deleting one says, and the file's two readings of
 tab types one at and how often, against a terminal fed by hand, and the
 store's keychain writes under a service of the test's own, in
 `Tests/PasswordTests.swift` — and
-**syncing** — the fold as a rule, in `Tests/SyncingTests.swift`, which
+**syncing through a host** — `Tests/SyncHostTests.swift`, which puts the
+file on macOS's own `sshd` over a real `ssh`, reads it back, and keeps two
+stores in step through it, rename and deletion included — and the rest of
+**syncing**: the fold as a rule, in `Tests/SyncingTests.swift`, which
 touches no disk and ends with two Macs folding one file until both hold the
 same list; against a real store in `Tests/SyncStoreTests.swift`, where the
 stamps, the tombstones, the id adoption and the keychain item that moves with
 it are driven through a folder of the test's own; and **through the watcher**
-in `Tests/SyncFolderTests.swift`, two stores and two `SyncFolder`s over one
+in `Tests/SyncFileTests.swift`, two stores and two `SyncFile`s over one
 real folder, where nothing is called on the far side — a host added, renamed
 and deleted on one reaches the other because the file changed, and the file
 then **stops changing**, which is the loop guard end to end. Polled with a
@@ -292,13 +295,19 @@ credentials, which is most of it.
   `PasswordPrompt.stop(namedIn:)`): a jump host is never handed the host's
   password, and a prompt naming no machine on the way is answered only where
   the host is all there is.
-- **A list is synced through a file in a folder the user picks**, never a
-  server: Shellhand writes `shellhand-sync.yml` into it and folds it back in
-  when it changes, and which folder — iCloud Drive, Dropbox, Syncthing, a
-  dotfiles repository — is **their** business. CloudKit was weighed and ruled
-  out: it needs an iCloud container in the provisioning profile, so anybody
-  building from source would get an app that cannot sync. Syncing **through a
-  host over SFTP** is the next one and needs all of this first.
+- **A list is synced through a file, in one of two places, never a server**
+  (`SyncPlace`, `Model/SyncFile.swift`): a **folder** the user picks, which
+  something else carries — iCloud Drive, Dropbox, Syncthing, a dotfiles
+  repository, their business not this app's — or a path on **one of their own
+  hosts**, over the SFTP this app already speaks. One at a time. CloudKit was
+  weighed and ruled out: it needs an iCloud container in the provisioning
+  profile, so anybody building from source would get an app that cannot sync.
+  **A folder is watched and a host is asked**: there is nothing to watch on a
+  host short of a held connection or a timer, and a list that changes a few
+  times a day earns neither — so a host is read when the app opens, when the
+  list changes here, when Sync Now is pressed, and when this Mac is come back
+  to after `whenBack`, five minutes, which keeps an app switch from being a
+  connection all day.
   → [a file, not a server](docs/notes/syncing.md#a-file-not-a-server)
 - **The additive merge is not the fold, and must stay additive.**
   `Portable.merge` deletes nothing and blanks nothing on purpose — it is what
@@ -358,7 +367,21 @@ credentials, which is most of it.
   real epoch seconds is testing 1970**: `9_000` loses to everything a real
   store writes, so two tests passed for the wrong reason.
   → [a pointer is not an id](docs/notes/syncing.md#the-bug-the-tests-found-a-pointer-is-not-an-id)
-- **Only the real list syncs**: `SyncFolder` reads and writes the folder
+- **A small file is written beside its name and moved onto it**
+  (`SFTPClient.put`): the other Mac may be reading while this is being
+  written, and a file half replaced is broken YAML. Writing in place leaves a
+  window as long as the upload; this one is the far end's own rename. **The
+  name is taken away first** because SFTP 3 has no rename that replaces —
+  OpenSSH refuses one onto a path that exists — and whatever goes wrong the
+  `.new` beside it is cleared up, since litter on somebody's home directory
+  is theirs to work out. **`~` is expanded here** (`Core.remote`), never
+  handed over: it is the shell's doing and an sftp subsystem has no shell, so
+  a path beginning `~/` reaches a folder of that name.
+- **The host it syncs through is usually in the list it syncs**, so the first
+  fold can hand that host the other Mac's id and leave the sync pointed at a
+  record that is gone — every sync after it failing with the host no longer
+  in the list. `SyncFile.fold` reads the adoption and follows it.
+- **Only the real list syncs**: `SyncFile` reads and writes the folder
   preference solely when `dbPath == Store.defaultPath`, since `UserDefaults`
   is keyed by the bundle id and not by `--db`. Without it a copy opened on
   another store reads the folder chosen for the real one, folds the user's
@@ -974,11 +997,17 @@ credentials, which is most of it.
   pane was, and ends about 300pt above the foot, which is what every pane
   but the tallest has.
   → [does it fit](docs/notes/driving.md#does-it-fit)
+- **`LocalSSHD` is read-only unless a suite asks otherwise**
+  (`writable:`): the session starts in the real home directory with no jail
+  round it, so a stray path in a test should fail rather than write. The one
+  suite that turns it on owes every path being absolute and under
+  `TestScratch` — the rule `SFTPRealServerTests` already keeps, met from the
+  writing side.
 - **A watcher test is polled, with a deadline**: a file-system event has no
-  continuation to hang off, so `Tests/SyncFolderTests.swift` waits for a
+  continuation to hang off, so `Tests/SyncFileTests.swift` waits for a
   condition and records what never came true, under
   `.timeLimit(.minutes(1))` — a loop guard that failed would otherwise spin
-  writing files. **`SyncFolder.start()` is awaited**, so the watcher is up
+  writing files. **`SyncFile.start()` is awaited**, so the watcher is up
   before anything changes the file: started as a detached task there was a
   window between folding and watching in which the other Mac's write was
   simply missed.
@@ -2161,10 +2190,12 @@ fits. Two stores and two watchers over one real folder converge and then go
 quiet, five runs out of five. **What is still unproven is two actual Macs**:
 nothing here has crossed a network, an iCloud Drive or a git remote, so the
 latency and the half-written file a real sync service produces are theory.
-`SyncFolder.fold` says a broken file rather than dropping it, and that is
+`SyncFile.fold` says a broken file rather than dropping it, and that is
 the path to watch first.
-Syncing **through a host over SFTP** is the obvious next one and needs all of
-this first.
+**Syncing through a host came next** and is in: the file can live on one of
+your own machines over SFTP instead of in a folder, which involves nobody
+else at all. It is driven against macOS's own `sshd` in
+`Tests/SyncHostTests.swift`, two stores keeping one list through it.
 → [syncing](docs/notes/syncing.md#a-file-not-a-server)
 
 **Identities and passwords are what came back**, at the owner's word: a named

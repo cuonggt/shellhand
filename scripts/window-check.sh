@@ -880,7 +880,7 @@ esac
 # button name**: System Events reads every SwiftUI button alike and hands back
 # `missing value`, so the pane is recognised by a static text, which it does
 # read. A copy opened with `--db` never reads the real folder preference
-# (`SyncFolder.remembered`), so off is the state every run comes up in
+# (`SyncFile.remembered`), so off is the state every run comes up in
 # whatever the user has chosen for their own list — which is the guard that
 # keeps a scratch copy from writing its seeded hosts into their sync file.
 case "$sync_pane" in
