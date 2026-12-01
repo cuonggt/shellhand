@@ -28,6 +28,19 @@ fail() { echo "window-check: $*" >&2; exit 1; }
 
 [ -x "$binary" ] || fail "no build at $app — build the Debug scheme first"
 
+# **Say which app this is driving, and what version it thinks it is.** The
+# path is overridable with `SHELLHAND_APP`, and every assertion below is
+# about whatever answered — so a run against yesterday's bundle reads as the
+# app having lost a feature. It did: a run reported Settings with no Sync
+# pane at all, which was a 0.2.0 build answering, sync having landed after
+# it. The version comes from the bundle's own Info.plist, which is the same
+# thing the Settings footer reads.
+app_version=$(/usr/bin/defaults read "$PWD/$app/Contents/Info.plist" \
+    CFBundleShortVersionString 2>/dev/null || echo "?")
+app_build=$(/usr/bin/defaults read "$PWD/$app/Contents/Info.plist" \
+    CFBundleVersion 2>/dev/null || echo "?")
+echo "window-check: driving $app — version $app_version ($app_build)"
+
 # --- guards, each of which has cost somebody an afternoon ------------------
 
 # `pgrep Shellhand` matches every copy, the user's own included, and System

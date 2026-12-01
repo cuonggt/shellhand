@@ -1402,8 +1402,15 @@ credentials, which is most of it.
   user on its name's baseline, where centred the smaller words stood 1pt
   above it.
   → [the sidebar's rows](docs/notes/window.md#the-sidebars-rows)
-- Anything automated waits for **its own copy** of the app. `pgrep Shellhand`
-  matches every copy, including one the user has open.
+- Anything automated waits for **its own copy** of the app. `pgrep
+  Shellhand` matches every copy, including one the user has open. **And says
+  which copy, with its version**, because every assertion is about whatever
+  answered: a run reported Settings with no Sync pane and no Sync row to
+  arrow to, which read as the pane having gone — it was a **0.2.0** bundle
+  answering, sync having landed after it, against a working tree at 0.3.0.
+  `SHELLHAND_APP` overrides the path, so the path is not a safe assumption;
+  the version it prints is the bundle's own `Info.plist`, which is what the
+  Settings footer reads.
 - **Every scratch copy launches with `-ApplePersistenceIgnoreState YES`**,
   `window-check.sh`'s as well as the drives': a copy killed at the end of a
   run comes back at its next launch as it was left, and one launched with the
