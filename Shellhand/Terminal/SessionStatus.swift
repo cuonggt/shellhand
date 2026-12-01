@@ -214,7 +214,7 @@ nonisolated enum SessionEnding {
     static func reason(_ said: String) -> String? {
         let text = said.lowercased()
         if text.contains("remote host identification has changed") {
-            return "The machine's key isn't the one your known_hosts holds for it. It may have "
+            return "The machine's key isn't the one recorded for it. It may have "
                 + "been reinstalled, or something may be in the way: check with whoever runs it "
                 + "before removing the old key."
         }

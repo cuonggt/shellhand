@@ -150,6 +150,13 @@ struct SSHConfigReachTests {
         let shown = await store.sshArgs(for: behind) ?? []
         #expect(!shown.isEmpty && !shown.contains("-F"))
         #expect(!shown.contains { $0.contains(" -F ") })
+        // Nor this app's own `known_hosts`, for the same reason: an absolute
+        // path off this Mac, the same for every host, in a line somebody
+        // copies and pastes into a shell that has a `known_hosts` of its own.
+        #expect(argv.contains { $0.hasPrefix("UserKnownHostsFile") })
+        #expect(!shown.contains { $0.hasPrefix("UserKnownHostsFile") })
+        #expect(!shown.contains { $0.contains("UserKnownHostsFile") })
+        #expect(!shown.contains("UpdateHostKeys=yes"))
     }
 
     /// File sessions too, the run's own leading, so that a caller's own `-F`

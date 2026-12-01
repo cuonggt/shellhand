@@ -95,15 +95,18 @@ actor Core {
     }
 
     /// What ssh would be run with to reach a host — the line the window shows
-    /// and the line it connects with, which have to be the same line. The one
-    /// difference is a run under test's: its sessions lead with
-    /// `TestRun.sshFixed`, which is nothing anyone should see or copy.
+    /// and the line it connects with, which are the same line but for what a
+    /// reader should not be shown and would not want copied. A run under
+    /// test's sessions lead with `TestRun.sshFixed`; and every session names
+    /// this app's own `known_hosts` (`KnownHosts.options`), which is the same
+    /// two settings for every host and an absolute path off this Mac, so a
+    /// line pasted into a shell uses that shell's file instead.
     func sshArgs(db: String, hostID: String) throws -> [String] {
         let snapshot = try store(db).snapshot()
         guard let host = snapshot.hosts.first(where: { $0.id == hostID }) else {
             throw CoreError("that host is no longer in the list")
         }
-        return SSHArgs.build(resolver(snapshot).resolve(host))
+        return SSHArgs.build(resolver(snapshot).resolve(host), ownKnownHosts: false)
     }
 
     /// What a host would inherit and what it would run, worked out for a host
@@ -111,7 +114,9 @@ actor Core {
     /// group should say what that group gives before anything is written.
     func preview(db: String, host: Host) throws -> HostPreview {
         let resolved = resolver(try store(db).snapshot()).resolve(host)
-        return HostPreview(effective: resolved.effective, argv: SSHArgs.build(resolved))
+        return HostPreview(
+            effective: resolved.effective,
+            argv: SSHArgs.build(resolved, ownKnownHosts: false))
     }
 
     /// A host resolved, for the callers that need more than the argv.

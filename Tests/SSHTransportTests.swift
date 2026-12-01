@@ -257,10 +257,17 @@ nonisolated final class LocalSSHD: @unchecked Sendable {
     /// Connects, runs `body`, and lets the client go whether or not it threw —
     /// a client left open keeps its `ssh` and a session's `sshd` alive past
     /// the server that let it in.
+    ///
+    /// `fixed` stands in for `isolation()` whole, for a test that needs a
+    /// setting it does not offer: it leads, so what is put in front of
+    /// `isolation()` there wins, and what is left out of it is not isolated
+    /// at all. `KnownHostsTests` is why it is here.
     func session(
-        _ resolved: Resolved? = nil, _ body: (SFTPClient) async throws -> Void
+        _ resolved: Resolved? = nil, fixed: [String]? = nil,
+        _ body: (SFTPClient) async throws -> Void
     ) async throws {
-        let client = try await SFTPClient.connect(resolved ?? self.resolved(), fixed: isolation())
+        let client = try await SFTPClient.connect(
+            resolved ?? self.resolved(), fixed: fixed ?? isolation())
         do {
             try await body(client)
         } catch {

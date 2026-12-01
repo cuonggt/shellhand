@@ -61,6 +61,10 @@ copy genuinely parked on its continuation), the SFTP
 conversation — against a server written in Swift in this process, **and against
 OpenSSH's own `sftp-server`**, which ships with macOS — the `ssh` layer itself
 against macOS's own `sshd`, kept off your own `~/.ssh`,
+**where host keys are recorded** — that a quoted path holding a space is the
+one file a real `ssh` writes a key into, and that your own
+`~/.ssh/known_hosts` is byte for byte as it was, in
+`Tests/KnownHostsTests.swift` —
 **identities** — where one sits in the resolver's chain, what `FromAbove`
 gives a row, what deleting one says, and the file's two readings of
 `identity:`, in `Tests/IdentityTests.swift` and
@@ -520,6 +524,44 @@ credentials, which is most of it.
   connection outlives that is the far end's and the network's to say — and
   a connection that is really gone ends after ssh's three unanswered, about
   a minute and a half, where it froze until a write gave up.
+- **Host keys are recorded in a file of this app's own**
+  (`Core/KnownHosts.swift`), beside the store, and **seeded once** from
+  `~/.ssh/known_hosts` where ours is not there yet — so a machine your shell
+  already trusts is not asked about again, the two go their own ways from then
+  on, and nothing reads or writes yours after that one copy. It was ssh's
+  default, so trusting a machine here wrote the file your own shell reads, and
+  one rebuilt since was the same warning in two places, each waiting for the
+  other to be put right. **The path is quoted**: ssh splits the value on
+  whitespace and this one holds `Application Support`, so unquoted it is two
+  paths, the second of them relative — counted by overflowing ssh's cap of 32,
+  since `ssh -G` prints the list space-separated and so reads back as exactly
+  the one path it is not. **`UpdateHostKeys=yes` is asked for by name**,
+  because naming the file turns ssh's own off, and that is what takes a
+  server's key rotation quietly. **Every hop gets it**, beside the global
+  options rather than beside the keepalive, since each ssh in a chain records
+  the key of the machine it reaches. It is the app's own default, so a host's
+  own `-o`, its groups' and the settings file's all come first — and so does
+  the suite's `LocalSSHD.isolation`, which leads as `fixed` — and it is **left
+  off where ssh's own config names one** for the machine
+  (`SSHConfigFile.Route.namesKnownHosts`, `Resolved.configNamesKnownHosts`),
+  its `UpdateHostKeys` with it, since ssh turns that off by itself for anyone
+  writing that line. **The line the window shows and copies leaves it out**,
+  as it leaves out a run's `-F` and for a related reason: it is the same two
+  settings for every host, says nothing about this one, and carries an
+  absolute path off this Mac into every screenshot anybody shares — the
+  README's own picture included, taken under test, where it would be a scratch
+  path. A line pasted into a shell uses that shell's `known_hosts`, which is
+  the right file for a line run there; `SSHArgs.build`'s `ownKnownHosts`
+  defaults **on**, so a new way of connecting cannot quietly go back to
+  writing `~/.ssh`. The question's own card says a yes writes this app's file
+  and leaves yours alone. A run of the suite records keys in scratch
+  (`TestRun.knownHosts`) and seeds nothing, `~/.ssh` not being the suite's to
+  read. **Layering yours behind ours was the first design and is wrong**: ssh
+  reads every file in a list and adds a key to the first, which would have
+  cost no re-asking, but a named list turns rotation off and asking for it
+  back puts ssh's own rewriting of known_hosts files in play over a list
+  holding yours.
+  → [its own known_hosts](docs/notes/engine.md#its-own-known_hosts)
 - **ssh's own config reaches the resolver**, from one walk of its blocks
   (`SSHConfigFile.route`): a host whose name is an entry for the same machine
   is reached by that name, one whose name is an entry for another machine is

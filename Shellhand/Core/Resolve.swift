@@ -80,6 +80,16 @@ nonisolated struct Resolved: Sendable {
     /// a jump host of yours changes how the host is reached, not how its
     /// connection is kept.
     var configKeepsAlive = false
+    /// Whether ssh's own config says where this host's keys are kept, so
+    /// this app's own file (`KnownHosts.options`) stays off the command
+    /// line, where ssh would take it over the line written for that very
+    /// machine — `UserKnownHostsFile /dev/null` beside
+    /// `StrictHostKeyChecking no`, for a machine rebuilt every afternoon,
+    /// being the one people really write. Asked whatever the route, as the
+    /// keepalive is, and answered for the whole chain: a config that has
+    /// said where this connection's host keys go has said it for the hops
+    /// it goes through too.
+    var configNamesKnownHosts = false
     /// Every `-o` setting that reaches this host, nearest first — its own,
     /// then each group above it. ssh keeps the first value for a setting, so
     /// the order is the precedence.
@@ -306,6 +316,7 @@ nonisolated struct Resolver: Sendable {
         out.configProxy = route.jump
         out.configProxyCommand = route.command
         out.configKeepsAlive = route.keepsAlive
+        out.configNamesKnownHosts = route.namesKnownHosts
         return out
     }
 

@@ -51,7 +51,8 @@ nonisolated enum SSHConfigFile {
     }
 
     /// What a config says about a connection: what it would send it through,
-    /// and whether it keeps it alive itself.
+    /// whether it keeps it alive itself, and whether it says where this
+    /// machine's host keys are kept.
     struct Route: Sendable, Equatable {
         /// A host that can be named in a sentence.
         var jump = ""
@@ -62,6 +63,14 @@ nonisolated enum SSHConfigFile {
         /// keepalive goes on the command line, which ssh reads before any
         /// config, so it stays off where the config has said.
         var keepsAlive = false
+        /// Whether it names `UserKnownHostsFile` — `/dev/null` included,
+        /// which is somebody turning host keys off for a machine on
+        /// purpose. This app's own file goes on the command line, which ssh
+        /// reads before every config, so it stays off where the config has
+        /// said. ssh then turns `UpdateHostKeys` off by itself, as it would
+        /// for anyone writing that line, so this app's `UpdateHostKeys` goes
+        /// with it rather than pressing a setting the user has overridden.
+        var namesKnownHosts = false
     }
 
     /// What this config would send a connection to `destination` through.
@@ -89,7 +98,8 @@ nonisolated enum SSHConfigFile {
         let jump = set("proxyjump")
         return Route(
             jump: jump, command: jump.isEmpty ? set("proxycommand") : "",
-            keepsAlive: settings["serveraliveinterval"] != nil)
+            keepsAlive: settings["serveraliveinterval"] != nil,
+            namesKnownHosts: settings["userknownhostsfile"] != nil)
     }
 
     /// The machines a config names, as a document ready to merge.

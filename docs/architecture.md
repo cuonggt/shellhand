@@ -45,14 +45,15 @@ own words; without it they arrive mixed into the shell's output, as they do in
 any terminal.
 
 So a session that ends shows what ssh said about it, with Reconnect beside it;
-and a host key nobody has seen stops the session and asks, with the fingerprint
-ssh printed. Answering writes `yes` or `no` back to the pty, which is exactly
-what answering ssh would do, and the key lands in `known_hosts` the usual way.
-The question is only recognised at the end of the buffer, because ssh writes it
-last and then waits — matching it anywhere left a session stuck on a prompt
-that had already been answered. That rule is `Terminal/HostKey.swift`, out on
-its own so it can be asked without a pty, an unknown host or a window; the
-tests include the stuck case, and the boundary of how far back it looks.
+and a host key nobody has seen stops the session and asks, with the
+fingerprint ssh printed. Answering writes `yes` or `no` back to the pty, which
+is exactly what answering ssh would do, and the key lands in Shellhand's own
+`known_hosts` the usual way. The question is only recognised at the end of the
+buffer, because ssh writes it last and then waits — matching it anywhere left
+a session stuck on a prompt that had already been answered. That rule is
+`Terminal/HostKey.swift`, out on its own so it can be asked without a pty, an
+unknown host or a window; the tests include the stuck case, and the boundary
+of how far back it looks.
 
 **The screen is watched only around connecting**: while connecting, while a
 question is up, and for two minutes after the session comes through, which

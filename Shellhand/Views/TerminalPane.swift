@@ -804,7 +804,8 @@ private struct HostKeySheet: View {
                 // all of it, as ssh wrote it.
                 asWritten
             }
-            Text("Trusting it adds the key to your known_hosts, as answering yes to ssh would.")
+            Text("Trusting it adds the key to Shellhand's own known_hosts, as answering yes "
+                 + "to ssh would. Your own ~/.ssh/known_hosts is left alone.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {

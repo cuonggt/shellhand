@@ -106,10 +106,21 @@ nonisolated enum SSHArgs {
     /// are carried down every hop, because a hop stopping at a prompt inside a
     /// detached session is a tunnel that reports itself up while carrying
     /// nothing.
+    ///
+    /// `ownKnownHosts` is off for the **line the window shows and copies**,
+    /// which is the one place it is left out: it is the same two settings for
+    /// every host, says nothing about this one, and carries an absolute path
+    /// off this Mac into every screenshot anybody shares — the README's own
+    /// picture included, which is taken under test and would show a scratch
+    /// path. A line pasted into a shell uses that shell's `known_hosts`, which
+    /// is the right file for a line run there. It defaults **on**, so a new
+    /// way of connecting cannot quietly go back to writing `~/.ssh`.
     static func build(
-        _ resolved: Resolved, fixed: [String] = [], extra: [String] = []
+        _ resolved: Resolved, fixed: [String] = [], extra: [String] = [],
+        ownKnownHosts: Bool = true
     ) -> [String] {
         build(resolved.endpoints, at: 0, fixed: fixed, extra: extra,
+              ownKnownHosts: ownKnownHosts && !resolved.configNamesKnownHosts,
               keepAlive: !resolved.configKeepsAlive)
     }
 
@@ -126,9 +137,10 @@ nonisolated enum SSHArgs {
     /// of that end's ssh alone.
     static func subsystem(
         _ resolved: Resolved, _ name: String, fixed: [String] = [], opts: [String] = [],
-        each: (@Sendable (Endpoint) -> [String])? = nil
+        each: (@Sendable (Endpoint) -> [String])? = nil, ownKnownHosts: Bool = true
     ) -> [String] {
         build(resolved.endpoints, at: 0, fixed: fixed, extra: ["-s"] + opts, each: each,
+              ownKnownHosts: ownKnownHosts && !resolved.configNamesKnownHosts,
               keepAlive: !resolved.configKeepsAlive) + [name]
     }
 
@@ -158,7 +170,8 @@ nonisolated enum SSHArgs {
 
     private static func build(
         _ chain: [Endpoint], at index: Int, fixed: [String], extra: [String],
-        each: (@Sendable (Endpoint) -> [String])? = nil, keepAlive: Bool = false
+        each: (@Sendable (Endpoint) -> [String])? = nil,
+        ownKnownHosts: Bool = false, keepAlive: Bool = false
     ) -> [String] {
         guard index < chain.count else { return [] }
         let end = chain[index]
@@ -172,6 +185,12 @@ nonisolated enum SSHArgs {
         }
         for option in end.options { args += ["-o", option] }
         for option in globalOptions { args += ["-o", option] }
+        // This app's own `known_hosts` rather than the one your shell writes,
+        // and so after everything that could say otherwise — but **at every
+        // hop**, since each `ssh` in a chain checks the key of the machine it
+        // reaches and writes down what it learns. Given to the host's alone,
+        // the hops went on recording keys in `~/.ssh/known_hosts`.
+        if ownKnownHosts { args += KnownHosts.options }
         if keepAlive { args += keepingAlive }
 
         if end.port != 0 && end.port != 22 { args += ["-p", String(end.port)] }
@@ -183,7 +202,8 @@ nonisolated enum SSHArgs {
             // what ssh does internally anyway, and it composes: a hop behind
             // another hop carries its own ProxyCommand.
             let inner = proxyCommand(
-                chain, at: index + 1, reaching: end.forwardTarget, fixed: fixed, each: each)
+                chain, at: index + 1, reaching: end.forwardTarget, fixed: fixed, each: each,
+                ownKnownHosts: ownKnownHosts)
             args += ["-o", "ProxyCommand=" + inner]
         } else if !end.proxyJumpText.isEmpty {
             // Not one of ours, so it is already an ssh destination.
@@ -221,9 +241,11 @@ nonisolated enum SSHArgs {
     /// were never contacted at all.
     private static func proxyCommand(
         _ chain: [Endpoint], at index: Int, reaching dest: String, fixed: [String],
-        each: (@Sendable (Endpoint) -> [String])? = nil
+        each: (@Sendable (Endpoint) -> [String])? = nil, ownKnownHosts: Bool = false
     ) -> String {
-        let inner = ["ssh"] + build(chain, at: index, fixed: fixed, extra: ["-W", dest], each: each)
+        let inner = ["ssh"] + build(
+            chain, at: index, fixed: fixed, extra: ["-W", dest], each: each,
+            ownKnownHosts: ownKnownHosts)
         return inner.map(shellQuote).joined(separator: " ")
     }
 

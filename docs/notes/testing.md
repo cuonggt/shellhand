@@ -47,16 +47,23 @@ alarming and is not: *"BSM audit: setaudit_addr failed"* is a non-root process
 refused an audit session, and the login goes through regardless.
 **Every connection is kept off its user's own `~/.ssh`, and that is most of
 the care the suite takes.** `connect(_:fixed:)` takes extra settings nothing
-may override; the app passes none, and the suite passes
-`LocalSSHD.isolation`: `-F /dev/null`, so `~/.ssh/config` and every `Host *`
-in it — a `ProxyCommand`, a `ControlMaster`, a `Match exec` that runs a program
-— is never read; `UserKnownHostsFile` in scratch with `GlobalKnownHostsFile`
-off; `StrictHostKeyChecking=yes` and `UpdateHostKeys=no`, so a broken isolation
+may override; the app passes none, and the suite passes `LocalSSHD.isolation`:
+`-F /dev/null`, so `~/.ssh/config` and every `Host *` in it — a
+`ProxyCommand`, a `ControlMaster`, a `Match exec` that runs a program — is
+never read; `UserKnownHostsFile` in scratch with `GlobalKnownHostsFile` off;
+`StrictHostKeyChecking=yes` and `UpdateHostKeys=no`, so a broken isolation
 fails at the door instead of writing a key anywhere; `IdentityAgent=none` and
-`IdentitiesOnly`; and control sockets off. Because `fixed` leads every hop,
-the jump's own `ssh` gets all of it too — and the jump test passing **proves
-it did**, since the hop could only have verified the server against the
-scratch known_hosts: the real one has never heard of that port or that key.
+`IdentitiesOnly`; and control sockets off. The app names a `known_hosts` of
+its own now (`KnownHosts.options`), and the isolation still wins: the app's
+goes in after a host's own settings while the isolation leads as `fixed`, and
+ssh keeps the first value it is given. `LocalSSHD.session` takes a `fixed:` of
+its own for a test that needs a setting the isolation does not offer —
+`accept-new`, so that a key can be written down at all, which is how
+`KnownHostsTests` asks a real `ssh` which file it writes. Because `fixed`
+leads every hop, the jump's own `ssh` gets all of it too — and the jump test
+passing **proves it did**, since the hop could only have verified the server
+against the scratch known_hosts: the real one has never heard of that port or
+that key.
 **Two settings are left out on purpose.** `fixed` leads, so `ProxyCommand=none`
 would beat the very `ProxyCommand` that `SSHArgs` spells a jump with, and
 `ClearAllForwardings` could take the hop's `-W` with it; `-F /dev/null`
@@ -161,7 +168,9 @@ session's. ssh keeps the **last** `-F` it is given — `ssh -F <missing> -F
 /dev/null -G` reads the second, and the reverse fails on the missing one — so
 the suite's own `-F /dev/null`, which comes later, still wins. The line the
 inspector shows and Copy gives carries none of it, or the README's picture,
-taken under test, would show a scratch path.
+taken under test, would show a scratch path — and it leaves out this app's own
+`known_hosts` for the same reason, an absolute path off this Mac that is the
+same for every host.
 
 ## A copy in the way
 

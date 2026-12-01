@@ -275,3 +275,80 @@ from a `nonisolated` test. Nothing in the app ever notices, because every
 caller is already on the main actor; the first test that looks from outside
 fails to compile. Mark them `nonisolated`, the enum included — it took
 three compiles to walk that chain down.
+
+## Its own known_hosts
+
+**Shellhand recorded host keys in `~/.ssh/known_hosts`** — ssh's default, and
+the same file your own shell writes. So trusting a machine here put a line in
+the file your shell reads, and one rebuilt since was the same warning in two
+places, each waiting for the other to be put right. It keeps a file of its own
+now, beside the store, and writes nowhere else. Four things had to be settled
+before that was one `-o`.
+
+**The path holds a space, and ssh splits the value on whitespace.**
+`~/Library/Application Support/Shellhand/known_hosts` unquoted is two paths —
+`…/Library/Application` and `Support/Shellhand/known_hosts`, the second of
+them relative — so keys would have gone somewhere nobody would ever look. And
+`ssh -G` cannot tell you which you got: it prints the list space-separated, so
+one path holding a space and two paths read back as the very same line.
+Counted by overflowing ssh's cap instead, which is 32: seventeen quoted paths
+each holding a space are seventeen entries and ssh takes them, while the same
+seventeen unquoted are thirty-four and refused — `command-line line 0: too
+many userknownhostsfile entries.` So each path is quoted, and the lesson is
+that `ssh -G` was the wrong instrument for that question.
+
+**Naming the file turns ssh's own rotation off.** From ssh_config(5):
+*"UpdateHostKeys is enabled by default if the user has not overridden the
+default UserKnownHostsFile setting"*. It is what learns a server's replacement
+keys before the old ones go, so left as it fell out, every rotation other
+clients take quietly would have become this app's own alarm about a key that
+changed — which is the warning this whole change exists to stop producing. So
+`UpdateHostKeys=yes` is asked for by name, beside the file.
+
+**Layering the user's file behind ours was the first design, and is wrong.**
+ssh takes a list and reads every file in it, and adds a new key to the first,
+so ours leading and theirs behind would have meant no machine asked about
+twice and nothing of theirs written. The sentence above kills it: with the
+list named, rotation is off, and asking for it back puts ssh's own rewriting
+of known_hosts files in play over a list that holds theirs. One file, **seeded
+once** from `~/.ssh/known_hosts` where ours is not there yet, buys the same
+thing and cannot write theirs at all: the machines you already trust are not
+asked about again, the two go their own ways from then on, and nothing touches
+yours after that one copy. Not under a test run, where yours is the user's own
+and this suite's first rule is to stay out of `~/.ssh`.
+
+**Every hop needs its own.** Each `ssh` in a chain checks the key of the
+machine *it* reaches and writes down what it learns, so the setting goes in
+beside the global options, which the recursion applies at every level, and not
+beside the keepalive, which only the ssh reaching the host is given. Put
+there, the hops went on recording keys in `~/.ssh`.
+
+**And it is left off where ssh's own config says where the keys go**, as the
+keepalive is and for the same reason: the command line comes before every
+config, so the app's file would beat the line written for that very machine —
+`UserKnownHostsFile /dev/null` beside `StrictHostKeyChecking no`, for a box
+rebuilt every afternoon, being the one people really write. Its
+`UpdateHostKeys` goes with it, since ssh turns that off by itself for anyone
+who writes that line, and pressing it back would be this app overriding a
+setting somebody overrode on purpose.
+
+**And the line the window shows leaves it out.** The inspector's What will run
+and the editor's foot are the line you would paste, and two settings that are
+the same for every host push out the ones that are not — db-01's key from
+Production, its jump host from US, which is what that panel is for. The
+`ProxyCommand` line carries a second copy, quoted, and wraps to four lines in
+a panel that shows six. It would also put `/Users/<you>/Library/Application
+Support/…` into every screenshot anybody shares, and a scratch path into the
+README's own picture, which is taken under test — the hazard the `-F` rule
+already names. So the shown line leaves both out, `SSHArgs.build`'s
+`ownKnownHosts` defaulting **on** so that a new way of connecting cannot
+quietly go back to writing `~/.ssh`. The cost is honest and small: a line
+pasted into a shell consults that shell's `known_hosts`, which is the right
+file for a line run there, and reaches the same machine the same way.
+
+What no rule here can settle is which file a real `ssh` writes a key into, so
+`Tests/KnownHostsTests.swift` asks macOS's own `sshd`: a folder with a space
+in its name, `accept-new` standing in for the person answering, and the key
+read back out of the file this app named — with `~/.ssh/known_hosts`
+fingerprinted before and after, as `SSHTransportTests` already does for every
+connection it makes.

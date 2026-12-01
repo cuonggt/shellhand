@@ -32,6 +32,31 @@ nonisolated struct SSHConfigFileTests {
         #expect(!SSHConfigFile.route(reaching: "db", in: blocks).keepsAlive)
     }
 
+    /// The same for where host keys go: the app names its own file on the
+    /// command line, which ssh reads before every config, so it stays off
+    /// where the config has said for that machine. `/dev/null` beside
+    /// `StrictHostKeyChecking no`, for a box rebuilt every afternoon, is the
+    /// one people really write.
+    @Test("a known_hosts the file names is said for the machines it covers")
+    func namesKnownHosts() throws {
+        let path = try write("""
+            Host throwaway
+                UserKnownHostsFile /dev/null
+                StrictHostKeyChecking no
+            Host team
+                UserKnownHostsFile=~/work/known_hosts
+            Host 10.0.3.*
+                UserKnownHostsFile ~/lab/known_hosts
+            Host db
+                HostName 10.0.0.2
+            """, named: "knownhosts")
+        let blocks = SSHConfigFile.parse(path: path)
+        #expect(SSHConfigFile.route(reaching: "throwaway", in: blocks).namesKnownHosts)
+        #expect(SSHConfigFile.route(reaching: "team", in: blocks).namesKnownHosts)
+        #expect(SSHConfigFile.route(reaching: "10.0.3.4", in: blocks).namesKnownHosts)
+        #expect(!SSHConfigFile.route(reaching: "db", in: blocks).namesKnownHosts)
+    }
+
     @Test("a block becomes a host, by the name the file gives it")
     func plain() throws {
         let path = try write("""

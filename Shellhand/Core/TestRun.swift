@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The test bundle is **hosted by the app**, so running the suite launches it
 /// — and with nothing redirected that meant opening and migrating the real
-/// host list. Three files and a folder now have to be sent somewhere else for
+/// host list. Four files and a folder now have to be sent somewhere else for
 /// a run, each for a reason of its own size:
 ///
 /// - the **store**, or a run edits the user's own list;
@@ -14,6 +14,9 @@ import Foundation
 /// - **ssh's config**, whose names now reach the resolver, so a `Host web`
 ///   somebody happens to have written would quietly change what a test about
 ///   a host called `web` sees;
+/// - this app's own **known_hosts**, or a run that trusted a key would write
+///   it into the user's own file — and the seed `KnownHosts` takes from
+///   `~/.ssh/known_hosts` is left untaken, since that file is theirs;
 /// - the SFTP window's **This Mac**, or a window a drive opens lists the real
 ///   home folder and puts up the privacy prompt.
 ///
@@ -41,6 +44,9 @@ nonisolated enum TestRun {
     static var store: String { directory + "shellhand.sqlite" }
     static var config: String { directory + "config.yaml" }
     static var sshConfig: String { directory + "ssh_config" }
+
+    /// Where a run records host keys (`KnownHosts.pathInUse`).
+    static var knownHosts: String { directory + "known_hosts" }
 
     /// What a run hands every `ssh` it starts, ahead of everything else: the
     /// config the resolver reads, or none where there is no such file, since
