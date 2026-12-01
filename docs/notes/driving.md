@@ -249,6 +249,15 @@ Ask CoreGraphics instead: `CGWindowListCopyWindowInfo` lists the window
 with `onscreen=true` whatever the lock is doing, and an on-screen-only
 listing shows `loginwindow` sitting at layer ~2004 over everything. Check
 that before suspecting the app, and do not try to screenshot past it.
+
+**The key is not where a top-level query looks.** `CGSSessionScreenIsLocked`
+is not a property of the `Root` node: it sits inside each session dictionary
+of `IOConsoleUsers`, so `ioreg -n Root -d1 -k CGSSessionScreenIsLocked`
+matches nothing and prints nothing — which reads exactly like an unlocked
+screen. Parse the plist and walk `IOConsoleUsers`, as `window-check.sh` does.
+Read with the `-k` filter instead, a screen locked for hours came back free,
+and the drive launched into a lock it had just been told was not there; the
+script's own guard caught it, which is the only reason it cost nothing.
 **It hides one more probe than that, found proving the update dialog:** a
 menu item's `enabled` reads **false** whether or not it is, because AppKit
 validates a menu when it is about to be displayed and nothing can display

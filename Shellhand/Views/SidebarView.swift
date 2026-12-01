@@ -56,6 +56,11 @@ struct SidebarView: View {
     /// The tag being renamed, and what to.
     @State private var renaming: String?
     @State private var renamedTo = ""
+    /// Which way round the window is drawn, so a chosen chip's words can be
+    /// picked from the ground it is really drawn on: the selection colour is
+    /// darker in dark mode, and a colour resolved once would answer for one
+    /// mode in both.
+    @Environment(\.colorScheme) private var scheme
     /// The tag whose Delete is being asked about.
     @State private var deletingTag: String?
     /// What a row is being dragged over, so it can say so before the drop.
@@ -485,6 +490,24 @@ struct SidebarView: View {
         }
     }
 
+    /// A chosen chip's ground: the colour a selected row is drawn in, so a
+    /// tag that is narrowing the list reads as chosen the way a selection
+    /// does, and ⌘K's highlighted row already does.
+    private static let chosenGround = SwiftUI.Color(nsColor: .selectedContentBackgroundColor)
+
+    /// A chosen chip's words, picked from that ground rather than always
+    /// white. White is what macOS itself draws on the accent, and a list's
+    /// selected row is right to follow it — but this capsule is the app's own
+    /// fill, and white on it measured **2.08:1** under the yellow accent,
+    /// 3.29 under green and 3.47 under orange, for words at `.caption`.
+    /// `OnFill` has the measurements and why the threshold is where it is.
+    private var chosenWords: SwiftUI.Color {
+        OnFill.wantsDarkWords(
+            on: .selectedContentBackgroundColor,
+            in: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        ) ? .black : .white
+    }
+
     private func chip(_ name: String) -> some View {
         let on = chosenTags.contains(name)
         return Button {
@@ -492,11 +515,11 @@ struct SidebarView: View {
         } label: {
             Text(name)
                 .font(.caption)
-                .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .foregroundStyle(on ? AnyShapeStyle(chosenWords) : AnyShapeStyle(.primary))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background(
-                    on ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary),
+                    on ? AnyShapeStyle(Self.chosenGround) : AnyShapeStyle(.quaternary),
                     in: Capsule())
         }
         .buttonStyle(.plain)

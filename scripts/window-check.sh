@@ -695,16 +695,36 @@ tell application "System Events"
 		set sheetEl to my sheetOf(front window)
 		if sheetEl is missing value then return "NO-SHEET"
 		set {sw, sh} to size of sheetEl
-		set said to "" & (sh as integer) & "pt — General" & my fitOf(sheetEl)
+		set generalFit to my fitOf(sheetEl)
+		if generalFit is "" then return "NO-READING-GENERAL"
+		-- The segment is matched on its **start**, never its whole name.
+		-- It is drawn "Advanced •" where a group carries a palette, an
+		-- agent setting or an ssh option, and "Advanced !" where an option
+		-- is wrong, so an exact match found nothing in exactly the states
+		-- worth measuring — and a miss here is a no-op, after which this
+		-- went on to print a number under the word "Advanced" with General
+		-- measured twice. It says which segment it clicked now, and gives
+		-- up loudly where there is none or where a tab reads nothing at
+		-- all. The walk after 0.3.0 asked whether this click has ever
+		-- fired; these three markers are what answer it.
+		set tabName to missing value
 		repeat with r in my radios(sheetEl)
 			try
-				if (name of r as text) is "Advanced" then click r
+				if (name of r as text) starts with "Advanced" then
+					set tabName to name of r as text
+					click r
+					exit repeat
+				end if
 			end try
 		end repeat
+		if tabName is missing value then return "NO-ADVANCED-TAB"
 		delay 0.9
 		set sheetEl to my sheetOf(front window)
 		if sheetEl is missing value then return "NO-SHEET-AFTER-TAB"
-		set said to said & ", Advanced" & my fitOf(sheetEl)
+		set advancedFit to my fitOf(sheetEl)
+		if advancedFit is "" then return "NO-READING-ADVANCED"
+		set said to "" & (sh as integer) & "pt — General" & generalFit
+		set said to said & ", " & tabName & advancedFit
 		key code 53
 		delay 0.9
 		return said
@@ -716,6 +736,8 @@ APPLESCRIPT
 host_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Host…}" 2>&1)
 case "$host_fit" in
     NO-SHEET*) fail "the host editor did not open: $host_fit" ;;
+    NO-ADVANCED-TAB*) fail "the host editor has no segment whose name starts \"Advanced\" — so this tab has never been measured: $host_fit" ;;
+    NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
     *SCROLLS*) fail "the host editor scrolls — it is too short for what it holds: $host_fit" ;;
     *fits*fits*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
@@ -771,6 +793,8 @@ picked=$(osascript -e "$PICK_GROUP" 2>&1)
 group_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Group…}" 2>&1)
 case "$group_fit" in
     NO-SHEET*) fail "the group editor did not open: $group_fit" ;;
+    NO-ADVANCED-TAB*) fail "the group editor has no segment whose name starts \"Advanced\" — so this tab has never been measured: $group_fit" ;;
+    NO-READING*) fail "one of the group editor's tabs gave no scroll area to read: $group_fit" ;;
     *SCROLLS*) fail "the group editor scrolls — it is too short for what it holds: $group_fit" ;;
     *fits*) ;;
     *) fail "could not read whether the group editor fits: $group_fit" ;;

@@ -130,6 +130,7 @@
 		9EE9F8D48B36608375A43183 /* Browsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 709897B4D50481E64978D1C7 /* Browsing.swift */; };
 		9F0104D3B8286FE2D9E4676F /* GroupEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732613D4722CA165CE7C2C8B /* GroupEditorSheet.swift */; };
 		9FCF3EA94B2A850EE56D6C91 /* ThemeInheritanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E602729636E5D01693B35EA6 /* ThemeInheritanceTests.swift */; };
+		9FCF64ACDD43E4F30B09ACE3 /* OnFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = A46987776580326EDD78B010 /* OnFill.swift */; };
 		A044E587C5DBA2004A69D3FF /* Descriptors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D05B62E7B658B3DDBB3926F /* Descriptors.swift */; };
 		A0F334DE8B14FFD274D09204 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531C7DCC9E4C7E12F56A543C /* Theme.swift */; };
 		A3383A32655BFC16E83BC3BD /* SheetHeightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC2178830C8666996C59D1D /* SheetHeightTests.swift */; };
@@ -181,6 +182,7 @@
 		E0DB9C7A33018400B36A2FFE /* TestScratch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32297DCCF2D81F82F136D103 /* TestScratch.swift */; };
 		E101E6491853FDE77AE6C2EC /* os-freebsd.svg in Resources */ = {isa = PBXBuildFile; fileRef = 172A21087C4DF4A6CDD738DD /* os-freebsd.svg */; };
 		E4865194B2CD37841EA71386 /* SyncStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34B0D81964DEC4ED41369DA /* SyncStoreTests.swift */; };
+		E6AB3B07C2963915E938CEB5 /* OnFillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408982C1A692822DD5A4CCC8 /* OnFillTests.swift */; };
 		E904FCF5F9BF28756823BCFE /* InheritanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0CDBD7BC02AA4AA42BB142 /* InheritanceTests.swift */; };
 		E992959C29691765F5012A8C /* os-gentoo.svg in Resources */ = {isa = PBXBuildFile; fileRef = 86761F5CC23867EE2CB3F10A /* os-gentoo.svg */; };
 		E9AE1D908530CE6B4B5A923B /* SFTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE0A277FFB387246A7C1825 /* SFTPClient.swift */; };
@@ -256,6 +258,7 @@
 		3BCC349CD7DD0722E99B21C1 /* AgentChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentChoice.swift; sourceTree = "<group>"; };
 		3D1883FC0FDED4184A8E0B04 /* SessionTitleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTitleTests.swift; sourceTree = "<group>"; };
 		3E1BED56C0A7B0AF687A1C76 /* PasswordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordTests.swift; sourceTree = "<group>"; };
+		408982C1A692822DD5A4CCC8 /* OnFillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnFillTests.swift; sourceTree = "<group>"; };
 		40C2A340AD1B26622F6D0AB2 /* Tree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tree.swift; sourceTree = "<group>"; };
 		44F2EF5B501F37F17236155B /* HostEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostEditorSheet.swift; sourceTree = "<group>"; };
 		45197993005C1647F246D4EE /* os-opensuse-tumbleweed.svg */ = {isa = PBXFileReference; path = "os-opensuse-tumbleweed.svg"; sourceTree = "<group>"; };
@@ -333,6 +336,7 @@
 		9F5B0D0ADECF7F7795DDD415 /* HostDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostDetailView.swift; sourceTree = "<group>"; };
 		A06523BF579AB128F2163614 /* Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Places.swift; sourceTree = "<group>"; };
 		A115AC162E4D88C396D25873 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		A46987776580326EDD78B010 /* OnFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnFill.swift; sourceTree = "<group>"; };
 		A515CFA7668FD3B7721BCDBF /* HostStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostStoreTests.swift; sourceTree = "<group>"; };
 		A59768A220DBBFDDA6EE1EC0 /* SSHOptionsField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHOptionsField.swift; sourceTree = "<group>"; };
 		AB64165C843191AFB132FDE8 /* LearnOSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnOSTests.swift; sourceTree = "<group>"; };
@@ -449,6 +453,7 @@
 				369A6966AAAEDF961C4B3827 /* KnownHostsTests.swift */,
 				4B379F54A855878D59FB8389 /* LaunchOptionsTests.swift */,
 				AB64165C843191AFB132FDE8 /* LearnOSTests.swift */,
+				408982C1A692822DD5A4CCC8 /* OnFillTests.swift */,
 				3473C3E584F456CD7438584F /* OSMarkTests.swift */,
 				D0B31C908099A9BEB86B70F4 /* OSReleaseTests.swift */,
 				6621FD97BB914B528EA0DED0 /* PanesTests.swift */,
@@ -664,6 +669,7 @@
 				8DAFFE70024C0AFE57E75AD1 /* ImportSheet.swift */,
 				8EB5E90B6E796CD457848420 /* Inspectors.swift */,
 				62B7E2B9CD110DE3B22FAF37 /* JumpHostField.swift */,
+				A46987776580326EDD78B010 /* OnFill.swift */,
 				5FB89EF6BBD76A8206B7162E /* PalettePicker.swift */,
 				53922636D26F782CC80079B8 /* Panes.swift */,
 				CE99E1363F88FEDA8D921BF9 /* PasswordField.swift */,
@@ -847,6 +853,7 @@
 				DDCCD2B12151C47345A5C18C /* LearnOSTests.swift in Sources */,
 				82A3852E94D0A15B1E2ED097 /* OSMarkTests.swift in Sources */,
 				DE68274B64276D6FA9CF2309 /* OSReleaseTests.swift in Sources */,
+				E6AB3B07C2963915E938CEB5 /* OnFillTests.swift in Sources */,
 				DE6194ED176981DE3FC88C85 /* PanesTests.swift in Sources */,
 				393BF22D595BF1E4B2665B39 /* PasswordTests.swift in Sources */,
 				2C4FE0DE69CEBF00D97E6509 /* PlacesTests.swift in Sources */,
@@ -937,6 +944,7 @@
 				8D47EFA3F81EF5C89DC1B145 /* Merge.swift in Sources */,
 				9BF3CE2BB610B88116E445FB /* Model.swift in Sources */,
 				CDE22787942D1A523B9377EA /* OSRelease.swift in Sources */,
+				9FCF64ACDD43E4F30B09ACE3 /* OnFill.swift in Sources */,
 				A9C4EEFCC8DAD29C08C573EF /* PalettePicker.swift in Sources */,
 				78C0ACBED9BC5C20E971BB4B /* Panes.swift in Sources */,
 				3638DF27CC3938B4FFCC0CE3 /* PasswordField.swift in Sources */,

@@ -96,16 +96,21 @@ store of its own, launches a real window against it with `--db`, and drives the
 sidebar through System Events the way somebody on the keyboard does — the tree
 folded as it comes up, then opened with the arrow keys, then a row picked and
 the **Host** menu read back to prove the selection reached the app rather than
-only the outline. It also holds what no unit test can: that the app's own
-store gains the **identities** table, that the inspector names the identity
-and credits **it** — not the group holding the pointer — for the user and key
-it fills in, that File ▸ Identities… is there and live, that **neither
-tab of either editor scrolls**, read off each form's own scroll area with the
-window made tall enough that the sheets are not capped, and that Settings'
-**Sync** pane is reached by arrowing its sidebar, comes up **off**, and says
-no password travels. Not that it fits: a Settings pane's height cannot be
-read this way, and why is below. It asks the app for
-nothing it does not already publish: `--db` is the whole of it.
+only the outline. It also holds what no unit test can: that the app's own store
+gains the **identities** table, that the inspector names the identity and
+credits **it** — not the group holding the pointer — for the user and key it
+fills in, that File ▸ Identities… is there and live, that **neither tab of
+either editor scrolls**, read off each form's own scroll area with the window
+made tall enough that the sheets are not capped — though **whether the Advanced
+tab has ever been read is still open**, the walk after 0.3.0's question: the
+segment is matched by name, and it is drawn "Advanced •" or "Advanced !"
+wherever anything over there is set or wrong, so a miss was a no-op that still
+printed a number under the word. It matches on the start and gives up loudly
+now, `NO-ADVANCED-TAB` or `NO-READING-ADVANCED`, so the next run on an unlocked
+screen settles it — and that Settings' **Sync** pane is reached by arrowing its
+sidebar, comes up **off**, and says no password travels. Not that it fits: a
+Settings pane's height cannot be read this way, and why is below. It asks the
+app for nothing it does not already publish: `--db` is the whole of it.
 
 Two things about the suite hold whatever is added to it. The removed shell
 harnesses stay removed: they cost a Go toolchain and test-only flags inside
@@ -789,6 +794,22 @@ credentials, which is most of it.
   `ImageRenderer` against colours rendered the same way; a `List` or a
   `ScrollView` will not render at all.
   → [the palette picker](docs/notes/terminal.md#the-palette-picker)
+- **Words on a ground this app fills itself are picked from that ground**
+  (`OnFill`), never always white. macOS draws white on the accent whatever
+  the accent is — `alternateSelectedControlTextColor` resolves to `#FFFFFF`
+  under all eight, measured — so ⌘K's highlighted row and any list selection
+  are right to follow it; a capsule this app fills has no such cover. The
+  tag bar's chosen chip was `.white` on `.tint` at `.caption`, which
+  measured **2.08:1** against the yellow accent, 3.29 green and 3.47 orange,
+  where words that size want 4.5. Picking them from the ground's own
+  luminance clears it on every accent, yellow by 10.2:1, and the threshold
+  is derived rather than chosen: black overtakes white at √0.0525 − 0.05.
+  **The accents are why this is invisible here**: blue is the one accent
+  white was never wrong on, so nothing photographed on this Mac shows it —
+  the measurement is a throwaway process under `-AppleAccentColor`, which
+  overrides the accent for one process and leaves the Mac's own setting
+  alone, and `Tests/OnFillTests.swift` holds the twelve grounds it read
+  back.
 - **A copy running from the build products has also been seen not to stop a
   run**, 539 passing beside one, so that rule is narrower than it reads. What
   holds is that `window-check.sh` cannot run beside another copy; address a
@@ -1983,8 +2004,11 @@ credentials, which is most of it.
 - **A locked screen looks exactly like an app that failed to launch**:
   System Events sees no windows and every menu item disabled, and the app in
   front still reports as frontmost. Check `CGSSessionScreenIsLocked` in
-  `ioreg` before a drive and before every key, and conclude nothing from
-  behind a lock. → [the lock](docs/notes/driving.md#the-lock)
+  `ioreg` before a drive and before every key — **inside `IOConsoleUsers`,
+  where a `-k` filter never reaches it**, so parse the plist as
+  `window-check.sh` does rather than matching a top-level key, which prints
+  nothing and reads as unlocked — and conclude nothing from behind a lock.
+  → [the lock](docs/notes/driving.md#the-lock)
 - **`screencapture -R` takes the screen at a rectangle, not a window**, so
   check the app is frontmost before and after; `-l` takes one window alone,
   given its `kCGWindowNumber`.
