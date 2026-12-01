@@ -546,21 +546,21 @@ credentials, which is most of it.
   (`SSHConfigFile.Route.namesKnownHosts`, `Resolved.configNamesKnownHosts`),
   its `UpdateHostKeys` with it, since ssh turns that off by itself for anyone
   writing that line. **The line the window shows and copies leaves it out**,
-  as it leaves out a run's `-F` and for a related reason: it is the same two
-  settings for every host, says nothing about this one, and carries an
-  absolute path off this Mac into every screenshot anybody shares — the
-  README's own picture included, taken under test, where it would be a scratch
-  path. A line pasted into a shell uses that shell's `known_hosts`, which is
-  the right file for a line run there; `SSHArgs.build`'s `ownKnownHosts`
-  defaults **on**, so a new way of connecting cannot quietly go back to
-  writing `~/.ssh`. The question's own card says a yes writes this app's file
-  and leaves yours alone. A run of the suite records keys in scratch
-  (`TestRun.knownHosts`) and seeds nothing, `~/.ssh` not being the suite's to
-  read. **Layering yours behind ours was the first design and is wrong**: ssh
-  reads every file in a list and adds a key to the first, which would have
-  cost no re-asking, but a named list turns rotation off and asking for it
-  back puts ssh's own rewriting of known_hosts files in play over a list
-  holding yours.
+  at the owner's word (2026-12-01), as it leaves out a run's `-F` and for a
+  related reason: it is the same two settings for every host, says nothing
+  about this one, and carries an absolute path off this Mac into every
+  screenshot anybody shares — the README's own picture included, taken under
+  test, where it would be a scratch path. A line pasted into a shell uses
+  that shell's `known_hosts`, which is the right file for a line run there;
+  `SSHArgs.build`'s `ownKnownHosts` defaults **on**, so a new way of
+  connecting cannot quietly go back to writing `~/.ssh`. The question's own
+  card says a yes writes this app's file and leaves yours alone. A run of
+  the suite records keys in scratch (`TestRun.knownHosts`) and seeds
+  nothing, `~/.ssh` not being the suite's to read. **Layering yours behind
+  ours was the first design and is wrong**: ssh reads every file in a list
+  and adds a key to the first, which would have cost no re-asking, but a
+  named list turns rotation off and asking for it back puts ssh's own
+  rewriting of known_hosts files in play over a list holding yours.
   → [its own known_hosts](docs/notes/engine.md#its-own-known_hosts)
 - **ssh's own config reaches the resolver**, from one walk of its blocks
   (`SSHConfigFile.route`): a host whose name is an entry for the same machine

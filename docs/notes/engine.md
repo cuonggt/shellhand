@@ -344,7 +344,9 @@ already names. So the shown line leaves both out, `SSHArgs.build`'s
 `ownKnownHosts` defaulting **on** so that a new way of connecting cannot
 quietly go back to writing `~/.ssh`. The cost is honest and small: a line
 pasted into a shell consults that shell's `known_hosts`, which is the right
-file for a line run there, and reaches the same machine the same way.
+file for a line run there, and reaches the same machine the same way. It was
+the one call here that went past the asking, so it was put to the owner rather
+than settled quietly: leave it out (2026-12-01).
 
 What no rule here can settle is which file a real `ssh` writes a key into, so
 `Tests/KnownHostsTests.swift` asks macOS's own `sshd`: a folder with a space
