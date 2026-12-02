@@ -44,6 +44,26 @@ struct TerminalOverSSHTests {
         return seen
     }
 
+    /// Waits for `text` to reach the screen, which a **state** does not
+    /// promise.
+    ///
+    /// `.connected` means `heardFromTheFarSide`, and an answered host-key
+    /// question leaves its own text on screen — which is exactly what takes
+    /// `.askingHostKey` to `.connected`, on purpose. So after a yes the
+    /// session reads as through before the far side has said a word, and
+    /// asking the screen in that instant asks too early. It held on loopback
+    /// here and failed on CI's runner, where the echo landed later: one test
+    /// of 976, read at first as the toolchain's and then as the known_hosts
+    /// change, and neither — the suite's own `isolation` pins
+    /// `UpdateHostKeys=no` and leads, so that change reaches none of these
+    /// connections.
+    private func screen(of session: TerminalSession, holds text: String) async -> Bool {
+        for _ in 0..<500 where !session.screen.contains(text) {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return session.screen.contains(text)
+    }
+
     private static func asking(_ state: TerminalSession.State) -> Bool {
         if case .askingHostKey = state { true } else { false }
     }
@@ -62,7 +82,9 @@ struct TerminalOverSSHTests {
         let seen = await states(of: session) { $0 == .connected }
         #expect(seen.first == .connecting)
         #expect(seen.last == .connected, "went through \(seen)")
-        #expect(session.screen.contains(Self.ready), "the far side never said it was ready")
+        #expect(
+            await screen(of: session, holds: Self.ready),
+            "the far side never said it was ready")
     }
 
     /// The watchdog's whole promise, against what it was for: a server that
@@ -112,7 +134,9 @@ struct TerminalOverSSHTests {
         session.answerHostKey(accept: true)
         let seen = await states(of: session) { $0 == .connected }
         #expect(seen.last == .connected, "after yes, went through \(seen)")
-        #expect(session.screen.contains(Self.ready))
+        #expect(
+            await screen(of: session, holds: Self.ready),
+            "after yes, the far side never said it was ready")
         let recorded = (try? String(contentsOfFile: known, encoding: .utf8)) ?? ""
         #expect(recorded.contains("[127.0.0.1]:\(server.port)"), "scratch known_hosts: \(recorded)")
         #expect(SSHTransportTests.fingerprint(mine) == before)

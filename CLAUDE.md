@@ -1639,6 +1639,17 @@ credentials, which is most of it.
   view. `ticks` tells a watchdog that ran from one that never did, and `looks`
   one that read the screen.
   → [the watchdog's shape](docs/notes/terminal.md#the-watchdogs-shape)
+- **A state is no promise about what is on the screen.** `.connected` means
+  `heardFromTheFarSide`, and an answered host-key question leaves its own
+  text there, which is what takes `.askingHostKey` to `.connected` — on
+  purpose. So after a yes the session reads as through before the far side
+  has said a word, and a test that asserts the far end's own words must
+  **wait** for them (`TerminalOverSSHTests.screen(of:holds:)`) rather than
+  read the screen at the transition. It held on loopback here and failed
+  once on CI's slower runner, 975 of 976 — read first as the toolchain's and
+  then as the known_hosts change, and neither: `LocalSSHD.isolation` pins
+  `UpdateHostKeys=no` and `UserKnownHostsFile` and **leads**, so that change
+  reaches no connection the suite makes.
 - **A session says what it is doing in words and a symbol, never a colour
   alone** (`SessionStatus`): connecting shows where, the way there and the
   time so far, with Stop Connecting on ⌘.; an ending says whether it never
