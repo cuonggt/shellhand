@@ -37,7 +37,8 @@ nonisolated struct SidebarRowsTests {
     @Test("groups come before hosts at every level, each indented one further")
     func order() {
         #expect(shape() == [
-            "0:label:groups",
+            "0:label:hosts",
+            "0:row:all-hosts",
             "0:group:prod",
             "1:group:eu",
             "2:host:h2",
@@ -51,7 +52,8 @@ nonisolated struct SidebarRowsTests {
     @Test("a folded group keeps its own row and loses everything beneath it")
     func folded() {
         #expect(shape(collapsed: ["prod"]) == [
-            "0:label:groups",
+            "0:label:hosts",
+            "0:row:all-hosts",
             "0:group:prod",
             "0:group:stg",
             "0:label:ungrouped",
@@ -62,7 +64,8 @@ nonisolated struct SidebarRowsTests {
     @Test("folding one level down leaves the level above intact")
     func foldedInner() {
         #expect(shape(collapsed: ["eu"]) == [
-            "0:label:groups",
+            "0:label:hosts",
+            "0:row:all-hosts",
             "0:group:prod",
             "1:group:eu",
             "1:host:h1",
@@ -91,14 +94,26 @@ nonisolated struct SidebarRowsTests {
         #expect(!rows.contains("label:ungrouped"))
     }
 
-    /// The groups' heading heads groups, as the pane's does: it said Hosts,
-    /// a peer of Ungrouped, so it read as the name of the groups beneath it.
-    @Test("the Groups heading appears only where there are groups")
-    func groupsLabel() {
-        #expect(shape().first == "0:label:groups")
+    /// **Hosts heads the whole tree, with All Hosts first under it and the
+    /// groups below that**, at the owner's word. It headed the same rows
+    /// Groups, because Hosts as a peer of Ungrouped read as the name of the
+    /// groups beneath it; All Hosts standing first under it is what answers
+    /// that, since the heading then heads the ways into the list rather than
+    /// the groups alone.
+    @Test("Hosts heads the tree, All Hosts comes first under it, then the groups")
+    func hostsHeading() {
+        #expect(Array(shape().prefix(3)) == ["0:label:hosts", "0:row:all-hosts", "0:group:prod"])
+        // And with nothing filed in a group, where there is no tree to head.
         let loose = Tree(Snapshot(groups: [], hosts: [Host(id: "h1", name: "web")]))
         #expect(SidebarRows.build(tree: loose, collapsed: [], matching: nil).map(\.id)
-            == ["label:ungrouped", "host:h1"])
+            == ["label:hosts", "row:all-hosts", "label:ungrouped", "host:h1"])
+    }
+
+    /// The row says how many, as the button above the list did.
+    @Test("All Hosts carries the whole list's count")
+    func allHostsCount() {
+        let rows = SidebarRows.build(tree: tree, collapsed: [], matching: nil)
+        #expect(rows.contains { $0.kind == .allHosts(count: 3) })
     }
 
     /// A header above nothing is worse than no header, and the empty case has
@@ -120,7 +135,7 @@ nonisolated struct SidebarRowsTests {
         // Reachable from no root, so nothing is drawn — and crucially it
         // returns at all.
         #expect(SidebarRows.build(tree: looped, collapsed: [], matching: nil).map(\.id)
-            == ["label:groups"])
+            == ["label:hosts", "row:all-hosts"])
     }
 
     // MARK: searching

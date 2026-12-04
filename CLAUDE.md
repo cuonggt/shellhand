@@ -620,13 +620,24 @@ credentials, which is most of it.
 - **The pane tells the truth about the list.** A group counts everything
   beneath it (`Browsing.summary`): "Production · 1 host" held seven. The
   whole list counts every group as it counts every host — "12 hosts, 2
-  groups" was said of four — and the sidebar heads the tree Groups, as the
-  pane does, where Hosts beside Ungrouped read as the groups' name. The
-  sidebar's All Hosts row and the pane's breadcrumb (`Tree.lineage`) lead
+  groups" was said of four. **The sidebar heads its tree Hosts, with All
+  Hosts the first row under it and the groups below that**, at the owner's
+  word (2026-12-04): it headed those rows Groups, because Hosts as a peer of
+  Ungrouped read as the name of Production and Staging, and All Hosts
+  standing first under it is what answers that — the heading heads the ways
+  into the list rather than the groups alone, which is why All Hosts is a
+  row (`SidebarRows`'s `allHosts`, `AllHostsRow`) where it was a button
+  above the list. The pane goes on heading its own section Groups, since
+  there it heads groups and nothing else. All Hosts
+  and the pane's breadcrumb (`Tree.lineage`) lead
   back to the whole list, which nothing did once a group was open; All Hosts
   says you are there by its weight, not a band, which was the grey of a
   selection without the keyboard, so a host picked made two rows read as
-  chosen. The search
+  chosen. It is still **not one more thing the selection could be** — the
+  row is `selectionDisabled` and the press is a button's own, so the
+  keyboard walks past it as it walks past the headings — and its mark stands
+  in the groups' folder column, the chevron's slot kept empty beside it, so
+  the names start together. The search
   text and the chosen tags belong to the window, and the pane narrows to the
   sidebar's own matches (`SidebarRows.matches`) and says so: they narrowed
   the sidebar alone, beside a pane still listing everything.

@@ -1,10 +1,12 @@
 import Foundation
 
-/// One row of the sidebar, whether it stands for a group, a host, or the label
-/// over a run of them.
+/// One row of the sidebar, whether it stands for a group, a host, the whole
+/// list, or the label over a run of them.
 nonisolated struct SidebarRow: Identifiable, Equatable {
     enum Kind: Equatable {
         case header(String)
+        /// The way back to the whole list, and how many hosts that is.
+        case allHosts(count: Int)
         case group(Group, expanded: Bool)
         case host(Host, showPath: Bool)
     }
@@ -41,13 +43,18 @@ nonisolated enum SidebarRows {
         }
 
         var out: [SidebarRow] = []
-        // The groups' heading, where there are groups, as the pane heads the
-        // same rows: it said Hosts, a peer of Ungrouped below it, so it read
-        // as the name of Production and Staging. A header above nothing is
+        // **Hosts, with All Hosts the first row under it and the groups
+        // below that**, at the owner's word (2026-12-04). It headed the same
+        // rows Groups, because Hosts as a peer of Ungrouped read as the name
+        // of Production and Staging; All Hosts standing first under it is
+        // what answers that — the heading now heads the ways into the list
+        // rather than the groups alone, which is why All Hosts moved in here
+        // from a button above the list. A header above nothing is still
         // worse than no header, and the empty case has its own panel.
-        if !tree.snapshot.groups.isEmpty {
-            out.append(SidebarRow(id: "label:groups", kind: .header("Groups"), depth: 0))
-        }
+        guard !tree.snapshot.hosts.isEmpty || !tree.snapshot.groups.isEmpty else { return [] }
+        out.append(SidebarRow(id: "label:hosts", kind: .header("Hosts"), depth: 0))
+        out.append(SidebarRow(
+            id: "row:all-hosts", kind: .allHosts(count: tree.snapshot.hosts.count), depth: 0))
         walk(tree: tree, under: "", depth: 0, seen: [], collapsed: collapsed, into: &out)
 
         let loose = tree.ungrouped

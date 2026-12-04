@@ -75,12 +75,9 @@ struct SidebarView: View {
         }
         .focused(focus, equals: .hosts)
         .onClickedRow(clicked(row:))
-        .safeAreaInset(edge: .top) {
-            VStack(spacing: 0) {
-                searchField
-                allHosts
-            }
-        }
+        // The search field alone: All Hosts is a row of the list now, under
+        // the Hosts heading and above the groups.
+        .safeAreaInset(edge: .top) { searchField }
         .safeAreaInset(edge: .bottom) { tagBar }
         // Folded away as the list arrives, once. `.task` would be too early
         // — the store is still loading and there are no groups to fold.
@@ -150,37 +147,6 @@ struct SidebarView: View {
     /// of the column, outside the list it belongs to. `.searchable` goes where
     /// it likes rather than where you put it, which is why a plain field is
     /// what works here.
-    /// The way back to the whole list, which there was none of: once a group
-    /// was open, nothing led to every host again short of picking one filed
-    /// nowhere. A button rather than a row of the list, so that it is not one
-    /// more thing the selection could be.
-    private var allHosts: some View {
-        Button(action: onBrowseAll) {
-            HStack(spacing: 6) {
-                Image(systemName: "square.stack.3d.up")
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                // Where you are by its weight, not a band: the band was the
-                // grey the list draws behind a selection it does not have the
-                // keyboard for, so with a host picked two rows read as chosen.
-                Text("All Hosts")
-                    .fontWeight(browsingAll ? .semibold : .regular)
-                Spacer()
-                Text("\(store.snapshot.hosts.count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 10)
-        .padding(.bottom, 4)
-        .accessibilityLabel("All Hosts, \(Browsing.counted(store.snapshot.hosts.count))")
-        .accessibilityAddTraits(browsingAll ? .isSelected : [])
-    }
-
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
@@ -299,6 +265,12 @@ struct SidebarView: View {
             } else {
                 header
             }
+        case let .allHosts(count):
+            // Not one more thing the selection could be, which is why it
+            // was a button above the list from 0.1.2: it is a row now, but
+            // one the list cannot select, and the press is the button's own.
+            AllHostsRow(count: count, here: browsingAll, open: onBrowseAll)
+                .selectionDisabled()
         case let .group(group, expanded):
             GroupRow(group: group, expanded: expanded) { toggle(group.id) }
                 .padding(.leading, indent(row.depth))
@@ -531,6 +503,50 @@ struct SidebarView: View {
             }
             Button("Delete \(name)…", role: .destructive) { deletingTag = name }
         }
+    }
+}
+
+/// The way back to the whole list, the first row under the Hosts heading and
+/// above the groups.
+///
+/// There was none of this once: with a group open nothing led to every host
+/// again short of picking one filed nowhere.
+struct AllHostsRow: View {
+    let count: Int
+    /// Whether the pane is showing the whole list, so the row can say so.
+    let here: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 4) {
+                // The groups' chevron slot, kept empty, so this row's mark
+                // stands in the column their folders do and the names start
+                // together.
+                SwiftUI.Color.clear
+                    .frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+                Label {
+                    // Where you are by its weight, not a band: the band was
+                    // the grey the list draws behind a selection it does not
+                    // have the keyboard for, so with a host picked two rows
+                    // read as chosen.
+                    Text("All Hosts")
+                        .fontWeight(here ? .semibold : .regular)
+                } icon: {
+                    Image(systemName: "square.stack.3d.up")
+                        .foregroundStyle(.tint)
+                }
+                Spacer(minLength: 6)
+                Text("\(count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("All Hosts, \(Browsing.counted(count))")
+        .accessibilityAddTraits(here ? .isSelected : [])
     }
 }
 
