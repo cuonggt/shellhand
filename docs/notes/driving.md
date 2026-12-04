@@ -383,6 +383,46 @@ window (a scroller's "increment arrow button") do report theirs, which is
 what makes the silence look like a bug rather than a blind spot.
 Accessibility Inspector or VoiceOver is the only way to see these.
 
+### A segmented picker's segments have no name there either
+
+The same blind spot, one step further, and it cost `window-check.sh` every
+reading of the editors' **Advanced** tab it has ever claimed to take. The
+host editor's General/Advanced picker is an `AXRadioGroup` of two
+`AXRadioButton`s, and the two ways of looking at it disagree — one sheet,
+read both ways in the same sitting (2026-12-04):
+
+    the Accessibility API, by pid:
+      AXRadioGroup
+        AXRadioButton  AXTitle "General"
+        AXRadioButton  AXTitle "Advanced"
+
+    System Events, the same sheet:
+      AXRadioGroup
+        seg: role=AXRadioButton name=missing value value=1 desc=General
+        seg: role=AXRadioButton name=missing value value=0 desc=Advanced
+
+So `name of seg starts with "Advanced"` can never fire through System
+Events, and the `try` a walk needs round that read swallows the failure: the
+segment search found nothing, the click was never made, and the step that
+followed measured **General twice** while printing a number under the word
+"Advanced". The 0.3.0 walk suspected it and left the question open with a
+loud `NO-ADVANCED-TAB`; this is the run that settles it — the click had
+never fired, in any run.
+
+Match on **`description`**, and read `value` back: it is 1 on the segment
+chosen and 0 on the others, so the click is confirmed rather than hoped for.
+With that, both editors measure for the first time, and both tabs fit —
+765pt for the host editor, 517 for the group editor, the heights they were
+tuned to by eye.
+
+**And raise the copy before every menu read, not once at the top.** Raised
+once and then driven for a minute — clicks, arrows, a picker opened and shut
+— it does not stay in front, and a menu read behind another app hands back
+the titles and enabled states for no key window. One run reported File ▸
+Identities… as greyed, which is `actions == nil`, which is "the host window
+is not in front"; the run before it, on the same build, passed that very
+assertion.
+
 ## Does it fit
 
 The test for "does it fit" is the form's scroll area — the `AXScrollArea`

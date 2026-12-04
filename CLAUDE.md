@@ -101,13 +101,18 @@ gains the **identities** table, that the inspector names the identity and
 credits **it** — not the group holding the pointer — for the user and key it
 fills in, that File ▸ Identities… is there and live, that **neither tab of
 either editor scrolls**, read off each form's own scroll area with the window
-made tall enough that the sheets are not capped — though **whether the Advanced
-tab has ever been read is still open**, the walk after 0.3.0's question: the
-segment is matched by name, and it is drawn "Advanced •" or "Advanced !"
-wherever anything over there is set or wrong, so a miss was a no-op that still
-printed a number under the word. It matches on the start and gives up loudly
-now, `NO-ADVANCED-TAB` or `NO-READING-ADVANCED`, so the next run on an unlocked
-screen settles it — and that Settings' **Sync** pane is reached by arrowing its
+made tall enough that the sheets are not capped — **both tabs, measured for
+the first time on 2026-12-04**, which settles the walk after 0.3.0's question:
+the Advanced segment had never been clicked in any run, because System Events
+gives a segmented picker's segments **no name at all** and puts their words in
+`description`, so a match on the name could not fire and the `try` round it
+swallowed the miss, leaving General measured twice under the word "Advanced".
+It matches on `description` now and reads the segment's `value` back to say
+the click landed, and it raises its copy before **every** menu read rather
+than once at the top, after a run read File ▸ Identities… as greyed — which is
+the host window not being in front — where the run before it passed that very
+line on the same build. The heights the editors were tuned to by eye hold:
+765pt and 517 — and that Settings' **Sync** pane is reached by arrowing its
 sidebar, comes up **off**, and says no password travels. Not that it fits: a
 Settings pane's height cannot be read this way, and why is below. It asks the
 app for nothing it does not already publish: `--db` is the whole of it.
@@ -1618,7 +1623,13 @@ credentials, which is most of it.
   across the views did not have one.
 - **Don't check an accessibility name through System Events**: it reads every
   SwiftUI button alike, named or not, and cannot read the attributed
-  description back. Accessibility Inspector or VoiceOver can.
+  description back. Accessibility Inspector or VoiceOver can. **A segmented
+  picker's segments have no name there either** — `name` comes back `missing
+  value` and the words are in `description`, where the Accessibility API by
+  pid gives them titles — which is why `window-check.sh` matches a segment on
+  its description and reads its `value` back, and why until 2026-12-04 it
+  measured the host editor's General tab twice while printing the number
+  under the word "Advanced".
   → [accessibility names](docs/notes/driving.md#accessibility-names)
 - **A selectable text whose words can change in place is made with
   `.selectable(words)`**, which keys it by them (`.id`): the inspector's

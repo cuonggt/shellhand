@@ -235,18 +235,29 @@ esac
 # Close Window", which reads exactly like the bug it exists to catch, against
 # a build that was perfectly correct. Raise it, and say so rather than
 # asserting into the dark.
-osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '"$window_pid"') to true' >/dev/null 2>&1
-sleep 1
-front=$(osascript -e 'tell application "System Events" to return name of first application process whose frontmost is true' 2>/dev/null)
-[ "$front" = "Shellhand" ] \
-    || fail "this copy could not be brought to the front (${front:-nothing} is), and a menu
+#
+# **Before every menu read, not once at the top.** Raised once and then
+# driven for a minute — clicks, arrows, a palette picker opened and shut —
+# this copy does not stay in front: a run that read Identities… as greyed,
+# which is `actions == nil`, which is "the host window is not in front",
+# passed the very same assertion in the run before it. A menu read behind
+# another app is a false negative that reads exactly like the bug it is
+# looking for, so each read raises first and says so if it cannot.
+raise() {
+    osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '"$window_pid"') to true' >/dev/null 2>&1
+    sleep 0.8
+    front=$(osascript -e 'tell application "System Events" to return name of first application process whose frontmost is true' 2>/dev/null)
+    [ "$front" = "Shellhand" ] \
+        || fail "this copy could not be brought to the front (${front:-nothing} is), and a menu
        read behind another app hands back the titles for no key window"
+}
 
 # ⌘W is Close Tab's, and nothing else in File holds it. Beside the system's
 # own Close, SwiftUI gave the key to that one from 0.1.3, and ⌘W closed the
 # whole window; the system's Close and Close All are replaced for it now.
 # Read into a variable first, as WALK is below: bash 3.2 cannot parse a
 # here-document holding an apostrophe inside $(…).
+raise
 read -r -d '' CLOSERS <<'APPLESCRIPT'
 tell application "System Events" to tell process "Shellhand"
 	set out to {}
@@ -481,6 +492,7 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
+raise
 picked=$(osascript -e "$PICK" 2>&1)
 case "$picked" in
     true) echo "window-check: arrowing the sidebar reached the app — Edit Host is live" ;;
@@ -635,6 +647,7 @@ tell application "System Events" to tell process "Shellhand"
 	return "missing"
 end tell
 APPLESCRIPT
+raise
 identities_item=$(osascript -e "$IDENTITIES_ITEM" 2>/dev/null)
 [ "$identities_item" = "true" ] \
     || fail "File ▸ Identities… is $identities_item, where it should be there and live"
@@ -659,20 +672,51 @@ osascript -e 'tell application "System Events" to tell process "Shellhand" to se
 sleep 0.8
 
 read -r -d '' FIT <<'APPLESCRIPT'
-on radios(el)
-	set out to {}
+-- Clicks the editor's segment whose words start with `wanted`, and says
+-- what that segment reads — `missing value` where there is none, and
+-- SEGMENT-NOT-TAKEN where the click did not land.
+--
+-- **A segment is matched on its `description`, never its `name`**, and that
+-- is the whole of the NO-ADVANCED-TAB the walk after 0.3.0 left open, now
+-- settled by reading one sheet both ways: the raw Accessibility API gives
+-- these radio buttons the titles "General" and "Advanced", while System
+-- Events — which is what this script drives through — hands back `name` as
+-- `missing value` and puts the words in `description`. So a match on `name`
+-- could never fire, the `try` round it swallowed the failure, and the click
+-- was never made in any run. It is the rule about accessibility names
+-- through System Events again, one step further: not merely that every
+-- SwiftUI button reads alike, but that a segment has no name there at all.
+--
+-- `value` is 1 on the segment chosen and 0 on the others, so the click is
+-- read back rather than hoped for — the miss this replaces was a no-op that
+-- still printed a number under the word "Advanced", with General measured
+-- twice.
+on clickSegment(sheetEl, wanted)
 	tell application "System Events"
-		try
-			if role of el is "AXRadioButton" then set end of out to el
-		end try
-		try
-			repeat with child in UI elements of el
-				set out to out & my radios(child)
-			end repeat
-		end try
+		repeat with top in UI elements of sheetEl
+			try
+				repeat with el in UI elements of top
+					if role of el is "AXRadioGroup" then
+						repeat with seg in UI elements of el
+							try
+								if (description of seg as text) starts with wanted then
+									set got to description of seg as text
+									click seg
+									delay 0.7
+									if (value of seg as integer) is not 1 then
+										return "SEGMENT-NOT-TAKEN"
+									end if
+									return got
+								end if
+							end try
+						end repeat
+					end if
+				end repeat
+			end try
+		end repeat
 	end tell
-	return out
-end radios
+	return missing value
+end clickSegment
 
 on sheetOf(w)
 	tell application "System Events"
@@ -732,17 +776,9 @@ tell application "System Events"
 		-- up loudly where there is none or where a tab reads nothing at
 		-- all. The walk after 0.3.0 asked whether this click has ever
 		-- fired; these three markers are what answer it.
-		set tabName to missing value
-		repeat with r in my radios(sheetEl)
-			try
-				if (name of r as text) starts with "Advanced" then
-					set tabName to name of r as text
-					click r
-					exit repeat
-				end if
-			end try
-		end repeat
+		set tabName to my clickSegment(sheetEl, "Advanced")
 		if tabName is missing value then return "NO-ADVANCED-TAB"
+		if tabName is "SEGMENT-NOT-TAKEN" then return "ADVANCED-NOT-TAKEN"
 		delay 0.9
 		set sheetEl to my sheetOf(front window)
 		if sheetEl is missing value then return "NO-SHEET-AFTER-TAB"
@@ -758,10 +794,12 @@ end tell
 APPLESCRIPT
 
 # A host is still the one the pane selected above.
+raise
 host_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Host…}" 2>&1)
 case "$host_fit" in
     NO-SHEET*) fail "the host editor did not open: $host_fit" ;;
-    NO-ADVANCED-TAB*) fail "the host editor has no segment whose name starts \"Advanced\" — so this tab has never been measured: $host_fit" ;;
+    NO-ADVANCED-TAB*) fail "the host editor has no segment reading \"Advanced\" — so this tab has never been measured: $host_fit" ;;
+    ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
     *SCROLLS*) fail "the host editor scrolls — it is too short for what it holds: $host_fit" ;;
     *fits*fits*) ;;
@@ -815,10 +853,12 @@ APPLESCRIPT
 picked=$(osascript -e "$PICK_GROUP" 2>&1)
 [ "$picked" = "a group" ] || fail "could not arrow to a group for the group editor: $picked"
 
+raise
 group_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Group…}" 2>&1)
 case "$group_fit" in
     NO-SHEET*) fail "the group editor did not open: $group_fit" ;;
-    NO-ADVANCED-TAB*) fail "the group editor has no segment whose name starts \"Advanced\" — so this tab has never been measured: $group_fit" ;;
+    NO-ADVANCED-TAB*) fail "the group editor has no segment reading \"Advanced\" — so this tab has never been measured: $group_fit" ;;
+    ADVANCED-NOT-TAKEN*) fail "the group editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the group editor's tabs gave no scroll area to read: $group_fit" ;;
     *SCROLLS*) fail "the group editor scrolls — it is too short for what it holds: $group_fit" ;;
     *fits*) ;;
