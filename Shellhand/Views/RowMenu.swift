@@ -16,7 +16,7 @@ import SwiftUI
 /// menu that is correct everywhere beats two that are each correct somewhere.
 struct RowMenu: View {
     /// What the menu was opened on. Nil is the empty space around the rows,
-    /// where the only sensible offers are the ones that make something.
+    /// and the root is All Hosts: both offer only what makes something.
     let item: Selection?
     let store: HostStore
     let actions: AppActions
@@ -69,7 +69,10 @@ struct RowMenu: View {
             guard let group = groups.first(where: { $0.id == id }) else { return [] }
             return [.newHostIn(group), .newGroupIn(group), .divider,
                     .editGroup(group), .deleteGroup(group)]
-        case nil:
+        // The root holds everything, so there is nothing there to edit or
+        // delete: what is left is the pair that makes something, the same
+        // two the empty space offers.
+        case .allHosts, nil:
             return [.newHost, .newGroup]
         }
     }

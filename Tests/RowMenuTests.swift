@@ -41,6 +41,14 @@ struct RowMenuTests {
         #expect(lines(nil) == [.newHost, .newGroup])
     }
 
+    /// The root holds everything, so there is nothing there to edit or
+    /// delete — and nothing "inside" to name, since what it makes lands at
+    /// the top of the list.
+    @Test("All Hosts offers what the empty space offers")
+    func root() {
+        #expect(lines(.allHosts) == [.newHost, .newGroup])
+    }
+
     @Test("a row whose record has gone offers nothing")
     func goneRecord() {
         #expect(lines(.group("gone")).isEmpty)

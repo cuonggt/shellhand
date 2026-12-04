@@ -1,9 +1,58 @@
 import SwiftUI
 
-/// What the inspector says about the things that are not a listed host: a
-/// group picked in the list, a terminal on this Mac, and a machine typed into
-/// ⌘K. It said "Nothing selected" for all three — `Panes.inspected` decides
-/// which of these is in front.
+/// What the inspector says about the things that are not a listed host: the
+/// whole list, a group picked in the list, a terminal on this Mac, and a
+/// machine typed into ⌘K. It said "Nothing selected" for all of them —
+/// `Panes.inspected` decides which is in front.
+
+/// The whole list, which the sidebar's root row selects.
+///
+/// It says what a group's inspector says of itself — its name, what it holds
+/// counted the way the pane counts it (`Browsing.whole`), and the pair that
+/// makes something inside it — and nothing about inheriting, since nothing is
+/// above the root. Before the root could be selected at all this was "Nothing
+/// selected", which with its row drawn as selected said the opposite of what
+/// the window showed.
+struct AllHostsInspector: View {
+    let store: HostStore
+    let onNewHost: () -> Void
+    let onNewGroup: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("All Hosts").font(.title2).bold()
+                    Text(Browsing.whole(
+                        hosts: store.snapshot.hosts.count,
+                        groups: store.snapshot.groups.count))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                // Side by side where the inspector is wide enough, one above
+                // the other where not, both then at the widest's width — the
+                // group inspector's rule, since these are the same two
+                // buttons one line out.
+                ViewThatFits(in: .horizontal) {
+                    HStack { newHost(stacked: false); newGroup(stacked: false) }
+                    VStack(alignment: .leading) { newHost(stacked: true); newGroup(stacked: true) }
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func newHost(stacked: Bool) -> some View {
+        Button(action: onNewHost) { Text("New Host…").stackedButtonLabel(stacked) }
+    }
+
+    private func newGroup(stacked: Bool) -> some View {
+        Button(action: onNewGroup) { Text("New Group…").stackedButtonLabel(stacked) }
+    }
+}
 
 /// A group: what it holds, and what it passes down to everything inside.
 ///

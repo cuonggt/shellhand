@@ -181,6 +181,8 @@ nonisolated enum Panes {
         /// A listed host, by id, looked up live so an edit shows at once.
         case host(String)
         case group(String)
+        /// The whole list, the sidebar's root row.
+        case allHosts
         /// A machine typed into ⌘K, carried whole: it is in no list.
         case unsaved(Host)
         case localShell
@@ -192,8 +194,13 @@ nonisolated enum Panes {
     /// is picked. It said "Nothing selected" beside a group picked in the list
     /// — with Edit Group live in the menu — beside a terminal on this Mac,
     /// and beside a machine typed into ⌘K that there was then no way to save.
+    /// `selectedAll` is the sidebar's root row being the one picked, which
+    /// is neither a host nor a group: without it the inspector said "Nothing
+    /// selected" beside a row drawn as selected, which is the same lie this
+    /// rule was written to end.
     static func inspected(
         inFront: Opening?, selectedHost: String?, selectedGroup: String?,
+        selectedAll: Bool = false,
         isListed: (String) -> Bool
     ) -> Inspected {
         switch inFront {
@@ -203,7 +210,7 @@ nonisolated enum Panes {
         case nil:
             if let id = selectedHost, isListed(id) { return .host(id) }
             if let id = selectedGroup { return .group(id) }
-            return .nothing
+            return selectedAll ? .allHosts : .nothing
         }
     }
 

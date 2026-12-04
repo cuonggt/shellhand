@@ -179,7 +179,9 @@ struct HostsPane: View {
             onConnect(host)
         case let .group(id):
             onBrowse(id)
-        case nil:
+        // The pane tags no row with the root, so this is unreachable from
+        // here; it is the sidebar's row.
+        case .allHosts, nil:
             return .ignored
         }
         return .handled
@@ -390,12 +392,7 @@ struct HostsPane: View {
                 shown: hosts.count, of: store.snapshot.hosts.count, search: search, tags: tags)
         }
         guard let group else {
-            // The whole list, its groups counted as its hosts are, every one:
-            // it said "12 hosts, 2 groups" of a list holding four.
-            var said = Browsing.counted(hosts.count)
-            let all = store.snapshot.groups.count
-            if all > 0 { said += all == 1 ? ", 1 group" : ", \(all) groups" }
-            return said
+            return Browsing.whole(hosts: hosts.count, groups: store.snapshot.groups.count)
         }
         return Browsing.summary(
             inAll: store.tree.hostsBeneath(group.id).count, here: hosts.count,

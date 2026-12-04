@@ -46,6 +46,16 @@ nonisolated struct BrowsingTests {
         #expect(Browsing.scope(after: .host("h-web"), from: "g-prod", pickedInPane: true) == "g-prod")
     }
 
+    /// **The root is a place too**, at the owner's word: the sidebar's All
+    /// Hosts row is selected like a group, and picking it goes to the whole
+    /// list from wherever the pane was — which is what the button it
+    /// replaced did.
+    @Test("picking All Hosts goes to the whole list")
+    func rootMoves() {
+        #expect(Browsing.scope(after: .allHosts, from: "g-prod") == "")
+        #expect(Browsing.scope(after: .allHosts, from: "") == "")
+    }
+
     // MARK: a host is a thing
 
     /// The whole point of the split. Without it the pane took `selectedGroup`,
@@ -135,6 +145,17 @@ nonisolated struct BrowsingTests {
         #expect(Browsing.summary(inAll: 1, here: 0, groups: 1) == "1 host in 1 group")
         #expect(Browsing.counted(1) == "1 host")
         #expect(Browsing.counted(0) == "0 hosts")
+    }
+
+    /// The whole list counts its groups as it counts its hosts, every one:
+    /// it said "12 hosts, 2 groups" of a list holding four. Said once here,
+    /// since the pane's heading and the root's inspector both say it.
+    @Test("the whole list counts every group as it counts every host")
+    func countsTheWholeList() {
+        #expect(Browsing.whole(hosts: 9, groups: 4) == "9 hosts, 4 groups")
+        #expect(Browsing.whole(hosts: 1, groups: 1) == "1 host, 1 group")
+        #expect(Browsing.whole(hosts: 3, groups: 0) == "3 hosts")
+        #expect(Browsing.whole(hosts: 0, groups: 0) == "0 hosts")
     }
 
     /// The search field and the tag bar narrowed the sidebar alone, so the

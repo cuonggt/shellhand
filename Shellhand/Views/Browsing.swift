@@ -39,6 +39,10 @@ nonisolated enum Browsing {
         pickedInPane: Bool = false
     ) -> String {
         switch selection {
+        // The root is a place like any other, so picking it goes there: the
+        // whole list, which is what the button it replaced did.
+        case .allHosts:
+            return ""
         case let .group(id):
             return pickedInPane ? scope : id
         case .host:
@@ -68,6 +72,15 @@ nonisolated enum Browsing {
 
     /// A count of hosts, in words.
     static func counted(_ n: Int) -> String { n == 1 ? "1 host" : "\(n) hosts" }
+
+    /// What the whole list holds: **its groups counted as its hosts are,
+    /// every one** — it said "12 hosts, 2 groups" of a list holding four.
+    /// The pane's heading and the root's inspector both say it, so it is
+    /// said here once.
+    static func whole(hosts: Int, groups: Int) -> String {
+        guard groups > 0 else { return counted(hosts) }
+        return counted(hosts) + (groups == 1 ? ", 1 group" : ", \(groups) groups")
+    }
 
     /// What a group holds, counted as **everything beneath it**. Production
     /// read "1 host" with seven in it, counting only the one filed directly

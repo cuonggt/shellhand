@@ -6,6 +6,14 @@ import UniformTypeIdentifiers
 enum Selection: Hashable {
     case host(String)
     case group(String)
+    /// The whole list, which is a **place** like a group: the sidebar's root
+    /// row, with every group inside it.
+    ///
+    /// It was a button above the list until 2026-12-04, deliberately — one
+    /// fewer thing the selection could be — and it is a row the list selects
+    /// now at the owner's word, which is why every switch over this enum has
+    /// a third case to answer for.
+    case allHosts
 }
 
 /// What the detail pane is showing: the host side of the app, or one of the
@@ -131,8 +139,7 @@ struct ContentView: View {
                     selection = now
                     pane = .hosts
                 },
-                browsingAll: browsedGroup == nil && pane == .hosts,
-                onBrowseAll: { browse(to: "") })
+                browsingAll: browsedGroup == nil && pane == .hosts)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 280)
                 .toolbar { listToolbar }
         } detail: {
@@ -500,6 +507,7 @@ struct ContentView: View {
         Panes.inspected(
             inFront: frontSession.map { Panes.Opening.of($0.host) },
             selectedHost: selectedHost?.id, selectedGroup: selectedGroup?.id,
+            selectedAll: selection == .allHosts,
             isListed: isListed)
     }
 
@@ -538,6 +546,11 @@ struct ContentView: View {
                 inFront: frontSession?.id,
                 onShowSession: { pick(tab: .session($0)) },
                 onSave: { editing = $0 })
+        case .allHosts:
+            AllHostsInspector(
+                store: store,
+                onNewHost: { editing = Host() },
+                onNewGroup: { editingGroup = Group() })
         case .localShell:
             LocalShellInspector(
                 sessions: sessions, inFront: frontSession?.id,

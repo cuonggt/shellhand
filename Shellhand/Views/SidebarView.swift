@@ -40,8 +40,8 @@ struct SidebarView: View {
     /// was already selected — the one way back once a tab has taken the pane.
     let onBrowse: (Selection) -> Void
     /// Whether the pane is showing the whole list, so its row can say so.
+    /// Not whether that row is selected: the list draws the highlight.
     let browsingAll: Bool
-    let onBrowseAll: () -> Void
     /// The groups folded away. Absent means open, so a group that arrives
     /// while the window is up shows what is in it — and so that the fold
     /// state of a group nobody has touched is one fact, not two.
@@ -118,7 +118,9 @@ struct SidebarView: View {
                 }
             case let .group(id):
                 toggle(id)
-            case nil:
+            // Two clicks on the root do nothing: there is no fold on it and
+            // no machine behind it, and one click has already gone there.
+            case .allHosts, nil:
                 break
             }
         }
@@ -225,8 +227,14 @@ struct SidebarView: View {
         // word is typed into the search field. `filtering`, `matches` and
         // `store` all read through live storage, so asking again is current.
         let rows = rows(matching: filtering ? matches : [])
-        guard index < rows.count, case let .group(group, _) = rows[index].kind else { return }
-        onBrowse(.group(group.id))
+        guard index < rows.count else { return }
+        switch rows[index].kind {
+        case let .group(group, _): onBrowse(.group(group.id))
+        // The root is a place too, and clicking the row already selected is
+        // how you ask for the whole list back once a tab has taken the pane.
+        case .allHosts: onBrowse(.allHosts)
+        case .header, .host: break
+        }
     }
 
     /// The groups that have to be open for something to be visible: the one
@@ -239,7 +247,8 @@ struct SidebarView: View {
         switch selection {
         case let .host(id): store.tree.ancestry(ofHost: id)
         case let .group(id): store.tree.ancestry(ofGroup: id)
-        case nil: []
+        // The root is always drawn, so nothing has to be opened to reach it.
+        case .allHosts, nil: []
         }
     }
 
@@ -270,11 +279,12 @@ struct SidebarView: View {
                 header
             }
         case let .allHosts(count):
-            // Not one more thing the selection could be, which is why it
-            // was a button above the list from 0.1.2: it is a row now, but
-            // one the list cannot select, and the press is the button's own.
-            AllHostsRow(count: count, here: browsingAll, open: onBrowseAll)
-                .selectionDisabled()
+            // Selected like a group or a host, at the owner's word: the root
+            // of the tree is a place, and a place you can go to is a place
+            // the list can highlight. It was a button above the list from
+            // 0.1.2 to keep the selection to hosts and groups alone.
+            AllHostsRow(count: count, here: browsingAll)
+                .tag(Selection.allHosts)
         case let .group(group, expanded):
             GroupRow(group: group, expanded: expanded) { toggle(group.id) }
                 .padding(.leading, indent(row.depth))
@@ -515,42 +525,39 @@ struct SidebarView: View {
 ///
 /// There was none of this once: with a group open nothing led to every host
 /// again short of picking one filed nowhere.
+///
+/// Plain content rather than a button, as `GroupRow` and `HostRow` are: the
+/// `List` draws the row, carries the highlight and takes the click, and the
+/// row it selects is `Selection.allHosts`.
 struct AllHostsRow: View {
     let count: Int
-    /// Whether the pane is showing the whole list, so the row can say so.
+    /// Whether the pane is showing the whole list. **Not the same as being
+    /// selected**: Escape clears the selection without moving the pane, and
+    /// the breadcrumb's All Hosts goes to the whole list while a host stays
+    /// selected and inspected. So the band says what is picked and the
+    /// weight says where the pane is looking.
     let here: Bool
-    let open: () -> Void
 
     var body: some View {
-        Button(action: open) {
-            HStack(spacing: 4) {
-                // The groups' chevron slot, kept empty: the groups are a
-                // level in from here, so this row's mark stands out to the
-                // left of their folders, where a parent's does.
-                SwiftUI.Color.clear
-                    .frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
-                Label {
-                    // Where you are by its weight, not a band: the band was
-                    // the grey the list draws behind a selection it does not
-                    // have the keyboard for, so with a host picked two rows
-                    // read as chosen.
-                    Text("All Hosts")
-                        .fontWeight(here ? .semibold : .regular)
-                } icon: {
-                    Image(systemName: "square.stack.3d.up")
-                        .foregroundStyle(.tint)
-                }
-                Spacer(minLength: 6)
-                Text("\(count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            // The groups' chevron slot, kept empty: the groups are a level
+            // in from here, so this row's mark stands out to the left of
+            // their folders, where a parent's does.
+            SwiftUI.Color.clear
+                .frame(width: 12, height: 12)
+                .accessibilityHidden(true)
+            Label {
+                Text("All Hosts")
+                    .fontWeight(here ? .semibold : .regular)
+            } icon: {
+                Image(systemName: "square.stack.3d.up")
+                    .foregroundStyle(.tint)
             }
-            .contentShape(.rect)
+            Spacer(minLength: 6)
+            Text("\(count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("All Hosts, \(Browsing.counted(count))")
-        .accessibilityAddTraits(here ? .isSelected : [])
     }
 }
 

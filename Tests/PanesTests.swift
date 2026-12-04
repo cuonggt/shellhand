@@ -250,6 +250,17 @@ nonisolated struct PanesTests {
                                 isListed: listed) == .nothing)
     }
 
+    /// The root is selectable now, and an inspector saying "Nothing
+    /// selected" beside a row drawn as selected is the lie this rule exists
+    /// to end. A session in front still wins, as it does over a group.
+    @Test("with All Hosts picked, the inspector describes the whole list")
+    func inspectsTheRoot() {
+        #expect(Panes.inspected(inFront: nil, selectedHost: nil, selectedGroup: nil,
+                                selectedAll: true, isListed: listed) == .allHosts)
+        #expect(Panes.inspected(inFront: .localShell, selectedHost: nil, selectedGroup: nil,
+                                selectedAll: true, isListed: listed) == .localShell)
+    }
+
     /// Save as Host… opens New Host on the machine as typed, named by its
     /// address rather than by the whole of `user@host:port`.
     @Test("a machine from ⌘K is saved as typed, named by its address")

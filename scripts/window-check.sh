@@ -372,15 +372,18 @@ echo "$rows" | sed 's/^/    /'
 for want in Production Ungrouped unfiled-1; do
     echo "$rows" | grep -q "$want" || fail "the folded sidebar is missing $want"
 done
-# **Hosts heads the sidebar**, with All Hosts the first row under it and the
-# groups below that. The All Hosts row itself is one `AXButton` carrying its
-# own accessibility name, so this walk — which collects static texts — passes
-# straight over it, and System Events reads a SwiftUI button's name alike
-# whether it has one or not. So the heading is what is checked here, and the
-# row is checked by eye.
+# **Hosts heads the sidebar, All Hosts is the row under it, and the groups
+# are inside All Hosts.** The row is ordinary content now rather than a
+# button — the list selects it — so its own words are in this walk, where a
+# SwiftUI button's name would not have been readable here at all.
 first_row=$(echo "$rows" | head -1)
 [ "$first_row" = "Hosts" ] \
     || fail "the sidebar opens on '$first_row', not the Hosts heading"
+second_row=$(echo "$rows" | sed -n 2p)
+case "$second_row" in
+    "All Hosts"*) ;;
+    *) fail "the row under the Hosts heading is '$second_row', not All Hosts" ;;
+esac
 for unwanted in EU web-1 edge-1; do
     echo "$rows" | grep -q "$unwanted" && fail "$unwanted is drawn while Production is folded"
 done

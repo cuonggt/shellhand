@@ -639,9 +639,24 @@ credentials, which is most of it.
   back to the whole list, which nothing did once a group was open; All Hosts
   says you are there by its weight, not a band, which was the grey of a
   selection without the keyboard, so a host picked made two rows read as
-  chosen. It is still **not one more thing the selection could be** — the
-  row is `selectionDisabled` and the press is a button's own, so the
-  keyboard walks past it as it walks past the headings — and it keeps the
+  chosen. **It is selected like a group or a host** (`Selection.allHosts`),
+  at the owner's word (2026-12-04), where it was a button from 0.1.2 so that
+  the selection could only ever be a host or a group — a place you can go to
+  is a place the list can highlight. That third case is answered everywhere
+  the enum is switched on, and each answer is a decision: the pane goes to
+  the whole list (`Browsing.scope`), the inspector describes it
+  (`Panes.inspected`'s `selectedAll`, `AllHostsInspector` — "Nothing
+  selected" beside a row drawn as selected is the lie that rule exists to
+  end), its row menu offers New Host… and New Group… alone, since the root
+  holds everything and there is nothing there to edit or delete, two clicks
+  do nothing, and the pane tags no row with it. **A click on the row already
+  selected still asks for the list** (`clicked(row:)`), as a group's does,
+  since writing an unchanged value through a `List` binding fires nothing.
+  **The breadcrumb's All Hosts does not select it**: `browse(to: "")` clears
+  a group selection and leaves a host selected, so going back to the whole
+  list keeps the host being inspected — which is what the README's picture
+  is. So the band says what is picked and the weight says where the pane is
+  looking, and the two are not the same thing. It keeps the
   groups' chevron slot empty beside its mark, so it stands a level out from
   the folders beneath it rather than in their column. The search
   text and the chosen tags belong to the window, and the pane narrows to the
@@ -689,7 +704,10 @@ credentials, which is most of it.
   mark's slot, so the names start together: at its own 17.5pt, a group's
   name stood 1.5pt right of the hosts' under it.
 - **The inspector describes whatever the tab in front is about**
-  (`Panes.inspected`): a listed host; a group, with what it passes down
+  (`Panes.inspected`): a listed host; the whole list, where the sidebar's
+  root row is picked, with what it holds counted as the pane counts it
+  (`Browsing.whole`, said once for both) and the two offers that make
+  something in it; a group, with what it passes down
   (its own, the identity it picks, then `FromAbove`) — its ssh options too, and every group's above with whose
   they are, since they add up (`FromAbove.sshOptions`), where they showed
   nowhere but the editor — and what is inside, in one grid with it, where
