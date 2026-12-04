@@ -39,13 +39,13 @@ nonisolated struct SidebarRowsTests {
         #expect(shape() == [
             "0:label:hosts",
             "0:row:all-hosts",
-            "0:group:prod",
-            "1:group:eu",
-            "2:host:h2",
-            "1:host:h1",
-            "0:group:stg",
-            "0:label:ungrouped",
-            "0:host:h3",
+            "1:group:prod",
+            "2:group:eu",
+            "3:host:h2",
+            "2:host:h1",
+            "1:group:stg",
+            "1:label:ungrouped",
+            "1:host:h3",
         ])
     }
 
@@ -54,10 +54,10 @@ nonisolated struct SidebarRowsTests {
         #expect(shape(collapsed: ["prod"]) == [
             "0:label:hosts",
             "0:row:all-hosts",
-            "0:group:prod",
-            "0:group:stg",
-            "0:label:ungrouped",
-            "0:host:h3",
+            "1:group:prod",
+            "1:group:stg",
+            "1:label:ungrouped",
+            "1:host:h3",
         ])
     }
 
@@ -66,12 +66,12 @@ nonisolated struct SidebarRowsTests {
         #expect(shape(collapsed: ["eu"]) == [
             "0:label:hosts",
             "0:row:all-hosts",
-            "0:group:prod",
-            "1:group:eu",
-            "1:host:h1",
-            "0:group:stg",
-            "0:label:ungrouped",
-            "0:host:h3",
+            "1:group:prod",
+            "2:group:eu",
+            "2:host:h1",
+            "1:group:stg",
+            "1:label:ungrouped",
+            "1:host:h3",
         ])
     }
 
@@ -86,7 +86,8 @@ nonisolated struct SidebarRowsTests {
 
     @Test("the Ungrouped label appears only where something is unfiled")
     func ungroupedLabel() {
-        #expect(shape().contains("0:label:ungrouped"))
+        // Inside All Hosts, beside the groups.
+        #expect(shape().contains("1:label:ungrouped"))
         let filed = Tree(Snapshot(
             groups: [Group(id: "prod", name: "Production")],
             hosts: [Host(id: "h1", name: "web", groupId: "prod")]))
@@ -94,19 +95,21 @@ nonisolated struct SidebarRowsTests {
         #expect(!rows.contains("label:ungrouped"))
     }
 
-    /// **Hosts heads the whole tree, with All Hosts first under it and the
-    /// groups below that**, at the owner's word. It headed the same rows
+    /// **Hosts heads the tree, All Hosts is the row under it, and the groups
+    /// are inside All Hosts**, at the owner's word. It headed these rows
     /// Groups, because Hosts as a peer of Ungrouped read as the name of the
-    /// groups beneath it; All Hosts standing first under it is what answers
-    /// that, since the heading then heads the ways into the list rather than
-    /// the groups alone.
-    @Test("Hosts heads the tree, All Hosts comes first under it, then the groups")
+    /// groups beneath it; All Hosts standing over them is what answers that,
+    /// since the heading then heads the ways into the list rather than the
+    /// groups alone.
+    @Test("Hosts heads the tree, and the groups are one level inside All Hosts")
     func hostsHeading() {
-        #expect(Array(shape().prefix(3)) == ["0:label:hosts", "0:row:all-hosts", "0:group:prod"])
-        // And with nothing filed in a group, where there is no tree to head.
+        #expect(Array(shape().prefix(3)) == ["0:label:hosts", "0:row:all-hosts", "1:group:prod"])
+        // And with nothing filed in a group, where there is no tree to head:
+        // Ungrouped is inside All Hosts too, beside where the groups would be.
         let loose = Tree(Snapshot(groups: [], hosts: [Host(id: "h1", name: "web")]))
-        #expect(SidebarRows.build(tree: loose, collapsed: [], matching: nil).map(\.id)
-            == ["label:hosts", "row:all-hosts", "label:ungrouped", "host:h1"])
+        #expect(SidebarRows.build(tree: loose, collapsed: [], matching: nil)
+            .map { "\($0.depth):\($0.id)" }
+            == ["0:label:hosts", "0:row:all-hosts", "1:label:ungrouped", "1:host:h1"])
     }
 
     /// The row says how many, as the button above the list did.

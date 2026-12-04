@@ -247,9 +247,13 @@ struct SidebarView: View {
     private func view(of row: Row) -> some View {
         switch row.kind {
         case let .header(title):
+            // Indented like any other row: Ungrouped stands inside All Hosts
+            // beside the groups, where at depth 0 it sat out to their left
+            // and read as heading the lot of them again.
             let header = Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .padding(.leading, indent(row.depth))
                 .selectionDisabled()
             // "Ungrouped" is a place a host can be put, so it takes a drop
             // and is how a host is taken out of a group by hand. "Matching"
@@ -506,8 +510,8 @@ struct SidebarView: View {
     }
 }
 
-/// The way back to the whole list, the first row under the Hosts heading and
-/// above the groups.
+/// The way back to the whole list: the row under the Hosts heading, with
+/// everything the list holds — the groups, and Ungrouped — inside it.
 ///
 /// There was none of this once: with a group open nothing led to every host
 /// again short of picking one filed nowhere.
@@ -520,9 +524,9 @@ struct AllHostsRow: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 4) {
-                // The groups' chevron slot, kept empty, so this row's mark
-                // stands in the column their folders do and the names start
-                // together.
+                // The groups' chevron slot, kept empty: the groups are a
+                // level in from here, so this row's mark stands out to the
+                // left of their folders, where a parent's does.
                 SwiftUI.Color.clear
                     .frame(width: 12, height: 12)
                     .accessibilityHidden(true)

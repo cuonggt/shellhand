@@ -43,25 +43,30 @@ nonisolated enum SidebarRows {
         }
 
         var out: [SidebarRow] = []
-        // **Hosts, with All Hosts the first row under it and the groups
-        // below that**, at the owner's word (2026-12-04). It headed the same
-        // rows Groups, because Hosts as a peer of Ungrouped read as the name
-        // of Production and Staging; All Hosts standing first under it is
-        // what answers that — the heading now heads the ways into the list
-        // rather than the groups alone, which is why All Hosts moved in here
-        // from a button above the list. A header above nothing is still
-        // worse than no header, and the empty case has its own panel.
+        // **Hosts heads the tree, All Hosts is the row under it, and
+        // everything the list holds is inside All Hosts**, at the owner's
+        // word (2026-12-04). It headed these rows Groups, because Hosts as a
+        // peer of Ungrouped read as the name of Production and Staging; All
+        // Hosts standing over them is what answers that — the heading heads
+        // the ways into the list rather than the groups alone, which is why
+        // All Hosts moved in here from a button above the list. The groups
+        // and Ungrouped are **one level in** from it, as a group's own hosts
+        // are one level in from the group: All Hosts is where the tree
+        // starts, not the first of its branches. A header above nothing is
+        // still worse than no header, and the empty case has its own panel.
         guard !tree.snapshot.hosts.isEmpty || !tree.snapshot.groups.isEmpty else { return [] }
         out.append(SidebarRow(id: "label:hosts", kind: .header("Hosts"), depth: 0))
         out.append(SidebarRow(
             id: "row:all-hosts", kind: .allHosts(count: tree.snapshot.hosts.count), depth: 0))
-        walk(tree: tree, under: "", depth: 0, seen: [], collapsed: collapsed, into: &out)
+        walk(tree: tree, under: "", depth: 1, seen: [], collapsed: collapsed, into: &out)
 
+        // Ungrouped is a place a host can be put, so it stands beside the
+        // groups rather than above them: inside All Hosts, at their depth.
         let loose = tree.ungrouped
         if !loose.isEmpty {
-            out.append(SidebarRow(id: "label:ungrouped", kind: .header("Ungrouped"), depth: 0))
+            out.append(SidebarRow(id: "label:ungrouped", kind: .header("Ungrouped"), depth: 1))
             out += loose.map {
-                SidebarRow(id: "host:\($0.id)", kind: .host($0, showPath: false), depth: 0)
+                SidebarRow(id: "host:\($0.id)", kind: .host($0, showPath: false), depth: 1)
             }
         }
         return out
