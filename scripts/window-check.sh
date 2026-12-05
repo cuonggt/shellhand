@@ -133,8 +133,14 @@ db="$scratch/shellhand.sqlite"
 # at the second.
 "$binary" --db "$db" -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
 first=$!
+# **Waited on the last migration's table, not the first's.** `hosts` is v1 and
+# `identities` is v11, so a poll that lands between them breaks the loop and
+# kills the app with the migrations half run — and the check below then
+# reports the schema as broken, which is what a run here did against a store
+# that was perfectly fine a second later. Waiting on `identities` costs
+# nothing when the migrations are quick, which they are.
 for _ in $(seq 1 50); do
-    [ -f "$db" ] && sqlite3 "$db" '.tables' 2>/dev/null | grep -q hosts && break
+    [ -f "$db" ] && sqlite3 "$db" '.tables' 2>/dev/null | grep -q identities && break
     sleep 0.2
 done
 kill "$first" 2>/dev/null
