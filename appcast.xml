@@ -3,226 +3,83 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.4.0</title>
+            <pubDate>Sat, 05 Dec 2026 23:30:18 +0700</pubDate>
+            <sparkle:version>23</sparkle:version>
+            <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Shellhand keeps its own record of host keys.** Trusting a machine here used
+to write the very `~/.ssh/known_hosts` your shell reads, so a server that
+rotated its key was the same warning in two places, each waiting for the other
+to be put right. Shellhand now keeps that record beside its own list, seeded
+once from yours the first time it runs — so every machine your shell already
+trusts is trusted here too and you are not asked again, and from then on the
+two go their own ways. Nothing of yours is read or written after that one
+copy. A key that changes is still noticed, every hop of a jump chain records
+the machine it reaches, and the ssh line the window shows and copies leaves
+the setting out: pasted into a shell it uses that shell's file, which is the
+right one to use there, and a screenshot you share carries no path off your
+Mac.
+
+**The sidebar starts at All Hosts.** Hosts heads the tree, All Hosts is the
+row under it, and the groups and Ungrouped sit inside All Hosts — one level
+in, as a group's own hosts are one level in from the group. All Hosts is a row
+you can select now, so the inspector describes the whole list and offers the
+two things that put something in it; picking it used to leave the inspector
+saying "Nothing selected" beside a row drawn as chosen.
+
+**Every group shows at All Hosts.** The pane listed the top-level ones alone
+while the heading over them counted every one — "4 hosts, 4 groups" above a
+Groups section holding one — though the Hosts section beside it listed every
+host however deep. All of them are listed now, each named by its path, since a
+group and the groups inside it stand side by side there.
+
+**A group in the sidebar says how many hosts are beneath it**, the way All
+Hosts says its own and the way the pane counts a group, its subgroups' hosts
+included. The sidebar put a number on All Hosts alone, so a group stood bare
+beside a pane that said "3 hosts" of it one click away. Dragging a group to
+file it now starts on its folder and name rather than anywhere along the row.
+
+**A chosen tag reads on every accent colour.** Its words were always white,
+which measures 2.08:1 against a yellow accent — far below what text that size
+needs. They are picked from the colour behind them now. Blue is the one accent
+white was never wrong on, which is why this took so long to see.
+
+**⌘K says why it has nothing to offer.** Type something ssh could not be
+handed — a space in it, a slash, a port that is not a number — and the palette
+was an empty panel: Return did nothing and not a word said why. It now names
+what matched nothing and says it cannot be read as a host or `user@host:port`.
+
+**Wording.** The inspector no longer asks you to pick a group "to see what it
+connects with": a group connects to nothing, it passes things down, and now
+says so. Settings ▸ Sync no longer points at a Sync Now button that is not on
+screen while sync is off, its first section is headed rather than being an
+alternative to nothing, and it no longer says a password stays in a host's
+"own Mac's keychain".
+
+Nothing else here is visible from the outside. The suite is at 988 checks, up
+from 958. A walk over the whole interface ran after 0.3.0 and what it found is
+in this release; `scripts/window-check.sh` now says which bundle it drove and
+what version that bundle thinks it is, and it reads both tabs of both editors
+rather than measuring one of them twice.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.4.0/Shellhand-0.4.0.dmg" length="16004243" type="application/octet-stream" sparkle:edSignature="QhDyQBdWcjen7SmXq8d7OflUEoaERJfZPzAPjGej/sfQJ+SKtFyGEI6cwGu299h691oB48qzmifzXxL89/trBw=="/>
+        </item>
+        <item>
             <title>0.3.0</title>
-            <pubDate>Mon, 30 Nov 2026 11:39:32 +0700</pubDate>
+            <pubDate>Sat, 05 Dec 2026 23:28:48 +0700</pubDate>
             <sparkle:version>22</sparkle:version>
             <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**Your host list can follow you between Macs.** Settings ▸ Sync points at a
-folder both machines can see — iCloud Drive, Dropbox, Syncthing, the
-repository your dotfiles live in — and Shellhand keeps a file there, folding
-changes back in as they arrive. Or keep that file on one of your own hosts
-instead, over SFTP, which involves nobody else at all. There is no server and
-no account; a host renamed or deleted on one Mac is renamed or deleted on the
-other rather than duplicated, and the first time two lists meet, Shellhand
-shows you what it would do and names anything this Mac would lose before
-doing it. No password travels, nor even the fact that there is one, so type
-each in once per Mac.
-
-**An identity is a login written once.** A named user and key that hosts and
-groups point at, so rotating a key is one edit rather than one per host. It
-sits in the same walk everything else inherits — your own first, then whatever
-you point at, then each group above — and a value it supplies is credited to
-the identity rather than to the group holding the pointer. File ▸ Identities…
-keeps them.
-
-**A host, a group or an identity can keep a password**, in this Mac's
-keychain, inherited the way the user is. A terminal tab types it once at ssh's
-own prompt while connecting, each jump host getting its own; a code from an
-authenticator, a prompt worded otherwise and `sudo` inside a session are left
-to you, because a password typed into the wrong question is a password given
-away. Asked a second time, nothing more is typed and the tab says so.
-
-**SFTP can reach a host that takes only a password.** The file browser could
-not log in to one at all. It can now, and each hop of a jump chain is told how
-to log in from its own key and password, so a bastion that takes a key is no
-longer told to try a password instead. A host whose key this Mac has never
-seen still has to be opened in a tab once first, whatever it logs in with:
-there is nowhere to show you a fingerprint in a window with no terminal.
-
-**The user has a line of its own in both editors**, above the key, typed or an
-identity picked from the menu at its end. It was the middle of
-`user@host:port`, which left nowhere to say where an inherited user came from.
-An inherited one now says "from Production", or "from the deploy identity",
-beside the field as the key does.
-
-**A connection left alone no longer gets dropped.** Nothing crossed the link
-while nobody typed, and something on the way would close it — "client_loop:
-send disconnect: Broken pipe" on a Mac that had not slept. Every connection
-now sends a keepalive after thirty seconds of quiet, and a host's own setting,
-its groups', or one written for that machine in your ssh config still wins.
-
-**The group inspector reads its own identity.** A group pointing at an
-identity showed no user and no key, beside an editor showing both.
-
-Nothing else here is visible from the outside. The suite went from 806 checks
-to 958, and `scripts/window-check.sh` now drives Settings as well as the
-window. No walk through the whole interface ran in this cycle; this release is
-the features rather than a walk's findings.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.3.0/Shellhand-0.3.0.dmg" length="15973144" type="application/octet-stream" sparkle:edSignature="IWKLjoZi+yeGyHcF4NZ7AFAOURwQiJEZSqLZHyq3zflVYy37bm1GEV3BGvP6XYU2VO0qeovpy8nbBmp8WiPpCw=="/>
         </item>
         <item>
             <title>0.2.0</title>
-            <pubDate>Mon, 02 Nov 2026 23:49:03 +0700</pubDate>
+            <pubDate>Sat, 05 Dec 2026 23:28:52 +0700</pubDate>
             <sparkle:version>21</sparkle:version>
             <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**The window no longer crashes at its narrowest.** Dragged as narrow as it
-goes, the host window aborted on the first group picked in the sidebar — 0.1.7
-and every release before it. The middle column held no width of its own, so
-what it showed moved its minimum, and picking a group asked a window already
-at its narrowest to widen in the middle of a layout pass, which AppKit ends by
-throwing. The column now holds one width whatever it shows, so no selection
-can move it. You reached it by dragging the window right in; the window as it
-opens was never there.
-
-**Sheets fit the window they open over.** At the default window size, 0.1.7's
-host editor hung below the bottom edge with Save under it. The editors and the
-import are now no taller than the room under the toolbar, and where that is
-less than they want, the host editor's command box gives way first — but only
-by what the form can spare, read off the form as drawn, so the rows keep their
-room. Settings opens as tall as its tallest pane, where General's last section
-and Terminal's Keyboard sat wholly below the edge, and the palette picker fits
-the window it opens over wherever a palette is chosen.
-
-**The host list survives a narrow pane.** Every row now drops the same thing at
-the same width — its tags first, then its group — where each row chose for
-itself, so one host kept a tag beside the next host losing the same tag. The
-name column is as wide as the longest name in the list rather than a fixed 240,
-which at the default size stood mostly empty while every row gave up its tags;
-cards are 210pt at their narrowest, so two fit across the pane as it opens,
-where one column of wide cards left their words in the left quarter; and a card
-keeps its line of group and tags whether or not anything is on it, so a row of
-cards stands one height.
-
-**A group picked in the host pane is selected, not opened.** Arrowing onto one
-replaced the list under the highlight, so ↓ could never get past the first
-group. It is selected now, and two clicks or ⏎ open it. The pane and the
-sidebar also agree about what they are counting: the sidebar heads its tree
-Groups, as the pane does, and the whole list counts every group as it counts
-every host, where "12 hosts, 2 groups" was said of four.
-
-**The tab strip shares its room by what each name needs.** Short names give
-their spare width to long ones, down to a floor, before the strip scrolls —
-shared evenly, "This Mac — ~" was cut to "This…c — ~" with 65pt of the strip
-standing empty. A name too long for its share is cut in the middle and at its
-dots, never beside one, where "root@127.0.0.1:2" read "root@….0.1:2" and
-"127.0.0.1:2" read "127….1:2"; a second tab's number stays whole after it; an
-edge with tabs past it fades, where the first tab was shown sheared with
-nothing to say the strip scrolled; the tab in front scrolls back into view
-whenever the strip's width changes; and a tab's tooltip is its whole name,
-where it was the shell's own title. A local shell's tab says This Mac, as the
-inspector and SFTP call it, and the title bar says what the tab says.
-
-**The inspector describes a machine typed into ⌘K, and a local shell.** It said
-"Nothing selected" for both, so a machine reached through Quick Connect could
-not be saved from anywhere in the window. A typed machine now has its address
-written as a listed host's, port and all, What will run, Open now listing the
-tabs on that same machine, and Save as Host…; a local shell has Open now with
-the shells on this Mac and which of them is in front. A host's Open now marks
-each tab as the strip does, where a tab that never connected was listed as open
-as a live one, and says In front on the one already there.
-
-**A host SFTP cannot open says what it means and what to do.** The refusal is
-drawn as the terminal's card for the same failure — the headline red with its
-mark, ssh's own line boxed and first, the way on leading — where it was plain
-text with the retry last, so one failure looked like two different things in two
-windows. Every failure now offers Edit Host… as a terminal tab does, and Try
-Again reads the host from the list afresh, where it went again with the copy
-the side was pointed at and a host renamed in Edit Host… kept its old name.
-
-**An SFTP side with nothing in it asks for a host.** While the right side was
-still waiting to be pointed somewhere it said "0 items", which reads as an
-empty folder, and drew an empty striped table under a sortable header. It asks
-for a host now, alone on the table's ground, and the other side's button says
-Copy rather than "Copy to Choose a host". A side re-pointed while it is still
-connecting opens where it points now, and what the first connection brings back
-is closed on arrival.
-
-**Controls that were live and did nothing are greyed out.** In the SFTP window:
-a side's path field and its "…" menu while it lists nothing, ↑ at "/", Edit ▸
-Delete with nothing selected, and New Folder's Create and Rename's button for a
-name they would refuse — they took one, closed the question and did nothing.
-New Folder also says where the folder goes, since ⇧⌘N acts on whichever side
-last had the keyboard. With SFTP in front the menu bar names its own keys:
-File's New Folder… and View's Refresh, with Reconnect giving ⌘R up.
-
-**One setting has one name, and an inherited value reads value first.** Settings
-called the terminal's palette Palette under a header saying Colours, which is
-where an inspector's "System from Settings" sent you; it is Colours everywhere
-now. Agent forwarding reads "Carried from Production", or "Not carried by
-default" where nothing says, in both editors and both inspectors — the host
-inspector had no row for it at all — where it read "From Production — carried".
-A palette is chosen by looking at it everywhere one is chosen, through the same
-swatch and picker, where three places offered a menu of names. And no field's
-example names a host, group, user, key or tag that is in your list, where
-"bastion" in Production's Jump host read as Production going through it.
-
-**The import says one thing about your SSH config.** What the file holds was
-said three ways in three places, two of them at once, and a config naming no
-machine was reported as no file at all. The path typed in has its `~` expanded,
-where the field's own example found nothing; the file is spelled "SSH config"
-wherever the app names it; and each tab is headed by the name and the line the
-welcome gives that source. Export… greys out with nothing to export and says a
-save the disk refuses, where it wrote an empty file and dropped every refusal
-without a word.
-
-**Every deletion question ends the same way.** Delete Group… left out "This
-cannot be undone.", which every other one says, and said all of a group's hosts
-move to the top of the list — they land in Ungrouped, at its foot, and the
-groups inside it each become a group of its own, which is what the sidebar and
-the editors call those places.
-
-Nothing else here is visible from the outside: Settings' own layout, the
-session cards drawn as one shape on the window's own ground, the palette
-swatch, the editors' captions standing in one column, and a long tail of
-alignment. Two walks through the whole window after 0.1.7 found all of it. The
-suite went from 759 checks to 806.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.2.0/Shellhand-0.2.0.dmg" length="15082651" type="application/octet-stream" sparkle:edSignature="rlHobGpBj/TMAqBngbg4GsyMgqeO6tgkhBRZVSywlv0soHWgI/ptW+s0QTme24DluAGaKikFPT3Dhxacc5RJCw=="/>
-        </item>
-        <item>
-            <title>0.1.7</title>
-            <pubDate>Sat, 31 Oct 2026 19:49:18 +0700</pubDate>
-            <sparkle:version>20</sparkle:version>
-            <sparkle:shortVersionString>0.1.7</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**The host editor shows its command the way the inspector does**, one
-argument a line, with a long one wrapping under itself. It was the line you
-would paste into a shell, cut to two lines, so a host behind a jump host
-showed a run of quote marks with its middle missing. A long command scrolls in
-a box of its own, and the editor is a little taller to make room for it.
-
-**New Host says why Add is greyed out.** It said nothing until something was
-typed, while New Group warned that a group needs a name before anything had
-been typed at all. Both now say what is missing from the start, quietly, and
-warn only once you have begun.
-
-**The import's "Put new hosts in" looks like a field.** It sat against the
-right edge of its row, where "optional group" read like a group already
-chosen. It is a box beside its label now, like every other field.
-
-**The SFTP window no longer counts what is not there.** While its right side
-was still asking which host to show, that side said "0 items", which reads as
-an empty folder, and This Mac's button said "Copy to Choose a host". The side
-with nothing in it counts nothing now, and the button says Copy.
-
-**Quick Connect knows a host you have saved.** Typing the address of a host
-already in your list showed the typed row as "Not in your list", right under
-that host. It now says "As typed, without web's settings" — web being the
-saved host — since connecting as typed leaves that host's key, jump host and
-options behind.
-
-**Hide Beside says what it does.** With a tab shown beside the one in front,
-the Terminal menu's ⌘D item still said Show Beside, though pressing it closed
-the split. It says Hide Beside then.
-
-Nothing else here is visible from the outside. The suite went from 756 checks
-to 759. With these, everything the walk through the whole window after 0.1.4
-found is fixed.
-]]></description>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.1.7/Shellhand-0.1.7.dmg" length="14831817" type="application/octet-stream" sparkle:edSignature="MQCg15YNyTP0c7VmuhszqeXC0D95Iucfv+pMjt5KeEGVUCVgp8V9dnGHcGkljcK+/5vTEbZQ7DKHTR5DvzwKBA=="/>
         </item>
     </channel>
 </rss>
