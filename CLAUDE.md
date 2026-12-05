@@ -2304,8 +2304,15 @@ costs. What is left is the host list, the editor, tabs on real `ssh`, files
 over SFTP, and import and export — and that is what to finish before anything
 is added back.
 
-**Syncing between Macs is the newest of it** (2026-11-30), at the owner's
-word, and it is a **file in a folder they choose** rather than a server:
+**The newest of it is that host keys are this app's own** (2026-12-01): they
+are recorded beside the list rather than in the `~/.ssh/known_hosts` your own
+shell reads, seeded once from yours so nothing you already trust is asked
+about again. It went out in 0.4.0 with the sidebar starting at All Hosts
+(2026-12-04), and the convention above says what ssh had to be told by name
+for a rotation to still be noticed.
+
+**Syncing between Macs came before it** (2026-11-30), at the owner's word,
+and it is a **file in a folder they choose** rather than a server:
 `shellhand-sync.yml`, written when the list changes and folded back in when
 the file does, with iCloud Drive, Dropbox, Syncthing or a dotfiles repository
 doing the carrying. It is the first feature that puts the list in two places
@@ -2380,12 +2387,21 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.2.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.4.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
-fast-forward it before copying a cask in. The notarytool profile `Shellhand`
-is stored, the EdDSA key is backed up off this disk, and release notes live
-at `docs/release-notes/<version>.md` — write one per version or the update
+fast-forward it before copying a cask in — it was two versions behind when
+0.4.0 went out, and copying over it would have clobbered 0.3.0's commit.
+**Check both release credentials before a release rather than reading a line
+here saying they are there**: each has gone missing from this Mac's login
+keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notarytool
+profile `Shellhand` before 0.4.0, where it stopped the run at notarization
+after the build, the signing and the checks had all passed. Neither is
+visible until the step that needs it. Only the key is irrecoverable —
+without it every shipped app is stranded, so it is also backed up off this
+disk — while the profile is re-stored with an Apple ID and an app-specific
+password, which the owner must do themselves. Release notes live at
+`docs/release-notes/<version>.md` — write one per version or the update
 window comes up blank. **Updating is proven end to end**, the dialog a new
 user meets included. Every release is checked the same way before and after
 publishing: hash a download as it streams, compare a release page's notes

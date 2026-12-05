@@ -683,6 +683,94 @@ rule, through a real folder with a real watcher, and through macOS's own
 service leaves while it lands a new copy, are theory. `Syncing.fold` says a
 broken file rather than dropping it, and that is the path to watch first.
 
+**0.4.0 keeps its own record of host keys, and closes the walk after 0.3.0**,
+published at `ed40872` and live on release, feed, cask and tap. Seventeen
+commits of its own, past the two that closed 0.3.0 out.
+
+The one thing in it that is not the walk's is that record: host keys go in a
+file of this app's own beside the store, seeded once from
+`~/.ssh/known_hosts` so a machine your shell already trusts is not asked
+about again, and after that one copy nothing of yours is read or written.
+Trusting a host here used to write the file your own shell reads, which made
+a rotated key the same warning in two places, each waiting for the other to
+be put right. The quoting, asking for `UpdateHostKeys` by name, and giving
+every hop its own were all found rather than designed —
+[its own known_hosts](engine.md#its-own-known_hosts) has them — and the line
+the window shows and copies leaves the setting out, at the owner's word,
+since it says nothing about the host and would carry an absolute path off
+this Mac into every screenshot anybody shares.
+
+The sidebar is the rest of what a user sees, all of it at the owner's word:
+Hosts heads the tree, All Hosts is the row under it, and the groups and
+Ungrouped are inside All Hosts, one level in as a group's own hosts are.
+**All Hosts is a row the list selects**, where it had been a button since
+0.1.2 precisely so that the selection could only ever be a host or a group —
+so the third case had to be answered everywhere `Selection` is switched on,
+and each answer was a decision. Each group's row says how many hosts are
+beneath it, as All Hosts says its own. And the pane lists **every** group at
+All Hosts, named by its path, which is the walk's first named-and-left
+finding fixed.
+
+**The suite went 958 → 988**, and five of this cycle's commits are
+`window-check` guards rather than features. It settled the walk's open
+question — whether either editor's Advanced tab has ever been read — by
+finding that it had **not**: System Events gives a segmented picker's
+segments no name at all, so the match could not fire, the `try` round it
+swallowed the miss, and "Advanced fits" had been General measured twice for
+as long as that line existed. It says which bundle it is driving and what
+version that bundle thinks it is, after a run against a stale **0.2.0**
+build was read as Settings having lost its Sync pane. It raises its own copy
+before **every** menu read rather than once at the top. And it waits on the
+**last** migration table when seeding rather than the first, where the app
+was killed mid-migration and the run reported the schema as broken against a
+build that was correct — read first as this cycle's own change and then
+probed, which found every table there inside a second. CI passed at
+`2c6526d`, the tagged commit's code with the feed and cask on top, the run
+for `ed40872` itself cancelled by that push — the same shape as 0.2.0's.
+
+**The release run stopped at notarization**: *"No Keychain password item
+found for profile: Shellhand"*. The profile was simply gone — the login
+keychain was unlocked and held no notarytool saved-creds item at all. That
+is the **second** of the two release credentials to vanish from this Mac,
+after the Sparkle key between 0.2.0 and 0.3.0, and the line in this
+repository saying so asserted both were in place. **Check them before a
+release rather than reading that line** — it says to check now. Re-stored by
+the owner, who is the only one who can since it asks for an app-specific
+password, the run went straight through, both notarizations first time.
+
+**Verified after it went out**, every link against GitHub rather than a
+local exit code: the tag fetched back resolves to `ed40872f0213…`, which is
+the release's target; the DMG hashed to `fb2a4626…` as it streamed from the
+release, matching both what was built and what the cask carries;
+`appcast.xml` and the cask compared on `main` by blob sha through the API
+against `git rev-parse HEAD:<path>`, which is what sidesteps the CDN; and
+the feed's own URL answered 302 then 200 at 16,004,243 bytes, the asset's
+own length. The published notes differ from `docs/release-notes/0.4.0.md` by
+one trailing blank line GitHub added. The DMG grew 30KB, +0.19%, against
+1,962 lines added and 313 removed across 52 files — proportionate, so there
+was nothing to mount and compare.
+
+**The tap's clone was two versions behind**, at 0.2.0 while the remote
+already had 0.3.0. Fast-forwarding `e1a2566..926b5fe` before copying the
+cask in is what kept 0.3.0's commit from being clobbered, and the diff that
+then went in was exactly two lines, the version and the digest moving
+together.
+
+**Named and left**, each real and below the threshold:
+
+- **Ungrouped carries no count** where every group now has one. Its row is a
+  `header`, the case shared with "Hosts" and "Matching", so giving it one
+  means an optional count on a case that mostly should not carry one.
+- **`window-check` reads two scroll areas per tab in the host editor** —
+  "General fits fits, Advanced fits fits", against the group editor's one
+  each — and `*SCROLLS*` is tested before `*fits*fits*`. Nothing is wrong
+  with the build it reads, but the host editor's command box is **meant** to
+  scroll past six lines, so a seeded host whose command ran to seven would
+  fail a correct build with "the host editor scrolls". Which of the two areas
+  is the box has not been established.
+
+**A walk opens after this release** and closes with 0.5.0.
+
 ## The walk after 0.3.0
 
 Driven on a copy built apart in `build/walk`: fifteen states photographed —
