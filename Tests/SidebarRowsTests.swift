@@ -78,10 +78,42 @@ nonisolated struct SidebarRowsTests {
     @Test("a group says whether it is open, so its row can draw the triangle")
     func expandedFlag() {
         let open = SidebarRows.build(tree: tree, collapsed: [], matching: nil)
-        #expect(open.contains { $0.kind == .group(Group(id: "prod", name: "Production"), expanded: true) })
+        #expect(open.contains {
+            $0.kind == .group(Group(id: "prod", name: "Production"), expanded: true, count: 2)
+        })
 
         let shut = SidebarRows.build(tree: tree, collapsed: ["prod"], matching: nil)
-        #expect(shut.contains { $0.kind == .group(Group(id: "prod", name: "Production"), expanded: false) })
+        #expect(shut.contains {
+            $0.kind == .group(Group(id: "prod", name: "Production"), expanded: false, count: 2)
+        })
+    }
+
+    /// **Every way into the list says what it holds.** The sidebar put a
+    /// count on All Hosts alone, so Production stood bare beside a pane that
+    /// said "3 hosts" of it one click away. A group counts everything
+    /// beneath it, its own groups' hosts included, as the pane counts it:
+    /// Production holds one host itself and one more inside EU.
+    @Test("a group says how many hosts are beneath it, nested ones included")
+    func groupCounts() {
+        let counts = SidebarRows.build(tree: tree, collapsed: [], matching: nil)
+            .compactMap { row -> (String, Int)? in
+                guard case let .group(group, _, count) = row.kind else { return nil }
+                return (group.name, count)
+            }
+        #expect(counts.map(\.0) == ["Production", "EU", "Staging"])
+        #expect(counts.map(\.1) == [2, 1, 0])
+    }
+
+    /// Folding a group hides its hosts; it does not change how many it has.
+    @Test("a folded group counts what it holds all the same")
+    func foldedStillCounts() {
+        let shut = SidebarRows.build(tree: tree, collapsed: ["prod"], matching: nil)
+            .compactMap { row -> Int? in
+                guard case let .group(group, _, count) = row.kind, group.id == "prod"
+                else { return nil }
+                return count
+            }
+        #expect(shut == [2])
     }
 
     @Test("the Ungrouped label appears only where something is unfiled")

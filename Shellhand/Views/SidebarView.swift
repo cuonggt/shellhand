@@ -229,7 +229,7 @@ struct SidebarView: View {
         let rows = rows(matching: filtering ? matches : [])
         guard index < rows.count else { return }
         switch rows[index].kind {
-        case let .group(group, _): onBrowse(.group(group.id))
+        case let .group(group, _, _): onBrowse(.group(group.id))
         // The root is a place too, and clicking the row already selected is
         // how you ask for the whole list back once a tab has taken the pane.
         case .allHosts: onBrowse(.allHosts)
@@ -285,12 +285,20 @@ struct SidebarView: View {
             // 0.1.2 to keep the selection to hosts and groups alone.
             AllHostsRow(count: count, here: browsingAll)
                 .tag(Selection.allHosts)
-        case let .group(group, expanded):
-            GroupRow(group: group, expanded: expanded) { toggle(group.id) }
+        case let .group(group, expanded, count):
+            // **The drag is on the folder and name, not the whole row.**
+            // `.draggable` proposes an unbounded width to what it wraps, so
+            // the row's `Spacer` grew without limit and carried the count
+            // off the sidebar's edge — drawn, findable in the accessibility
+            // tree, and nowhere on screen. Dragging a group by its name is
+            // what dragging a file by its name is; the drop target is still
+            // the whole row.
+            GroupRow(group: group, expanded: expanded, count: count, drag: ListItem(kind: .group, id: group.id)) {
+                toggle(group.id)
+            }
                 .padding(.leading, indent(row.depth))
                 .tag(Selection.group(group.id))
                 .background(highlight(group.id))
-                .draggable(ListItem(kind: .group, id: group.id))
                 .dropDestination(for: ListItem.self) { items, _ in
                     accept(items, into: group.id)
                 } isTargeted: { over(group.id, $0) }
@@ -567,6 +575,13 @@ struct AllHostsRow: View {
 struct GroupRow: View {
     let group: Group
     let expanded: Bool
+    /// Everything beneath it, as the pane counts a group and as All Hosts
+    /// counts the list — drawn where All Hosts draws its own, so the numbers
+    /// stand in one column down the sidebar.
+    let count: Int
+    /// What dragging this row carries. Held by the folder and the name
+    /// rather than the row, for the reason given where the row is built.
+    let drag: ListItem
     let toggle: () -> Void
 
     var body: some View {
@@ -596,6 +611,11 @@ struct GroupRow: View {
             } icon: {
                 Image(systemName: "folder")
             }
+            .draggable(drag)
+            Spacer(minLength: 6)
+            Text("\(count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

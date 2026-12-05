@@ -7,7 +7,11 @@ nonisolated struct SidebarRow: Identifiable, Equatable {
         case header(String)
         /// The way back to the whole list, and how many hosts that is.
         case allHosts(count: Int)
-        case group(Group, expanded: Bool)
+        /// A group, how it is folded, and **how many hosts are beneath it,
+        /// counted as the pane counts them** — its own groups' hosts
+        /// included. The sidebar said nothing here while the pane, one click
+        /// away, said "Production · 3 hosts" of the very same group.
+        case group(Group, expanded: Bool, count: Int)
         case host(Host, showPath: Bool)
     }
     let id: String
@@ -102,7 +106,9 @@ nonisolated enum SidebarRows {
         for group in tree.children(of: parent) where !seen.contains(group.id) {
             let open = !collapsed.contains(group.id)
             out.append(SidebarRow(
-                id: "group:\(group.id)", kind: .group(group, expanded: open), depth: depth))
+                id: "group:\(group.id)",
+                kind: .group(group, expanded: open, count: tree.hostsBeneath(group.id).count),
+                depth: depth))
             guard open else { continue }
             walk(
                 tree: tree, under: group.id, depth: depth + 1,
