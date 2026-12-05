@@ -56,6 +56,30 @@ nonisolated struct Tree {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// The groups the host pane lists where it is looking: **every** group
+    /// at the whole list, ordered by its path so a group's own groups follow
+    /// it, and the children of the group it is in otherwise.
+    ///
+    /// At the root it listed the top-level groups alone, while the hosts
+    /// section beside it listed every host however deep and the heading
+    /// counted every group — "4 hosts, 2 groups" over a Groups section
+    /// holding one. All Hosts is the whole list, so its groups are all of
+    /// them, as its hosts always were. Inside a group both sections are its
+    /// own children, which is what they already were.
+    ///
+    /// The path is taken once per group rather than inside the comparator,
+    /// which would climb the tree afresh for every comparison.
+    func listed(in scope: String) -> [Group] {
+        guard scope.isEmpty else {
+            return children(of: scope)
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+        return snapshot.groups
+            .map { (group: $0, path: path(of: $0)) }
+            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+            .map(\.group)
+    }
+
     // MARK: walking up
 
     /// The name a group shows in a path, "Production / EU".

@@ -158,6 +158,22 @@ nonisolated struct BrowsingTests {
         #expect(Browsing.whole(hosts: 0, groups: 0) == "0 hosts")
     }
 
+    /// All Hosts lists every group, so a group's row there has to say where
+    /// it sits: EU and US stand beside the Production they are inside, and
+    /// two groups of one name under different parents would draw one row
+    /// twice. Inside a group the breadcrumb already names the place.
+    @Test("a group's row is named by its path at the whole list, by its name inside one")
+    func labelsAGroup() {
+        #expect(Browsing.groupLabel(
+            name: "EU", path: "Production / EU", scope: "") == "Production / EU")
+        #expect(Browsing.groupLabel(
+            name: "EU", path: "Production / EU", scope: "g-prod") == "EU")
+        // A top-level group's path is its name, so the root reads the same
+        // for it either way.
+        #expect(Browsing.groupLabel(
+            name: "Production", path: "Production", scope: "") == "Production")
+    }
+
     /// The search field and the tag bar narrowed the sidebar alone, so the
     /// pane listed all twelve beside the sidebar's three.
     @Test("a narrowed list says what narrowed it")

@@ -392,7 +392,10 @@ struct HostsPane: View {
                 shown: hosts.count, of: store.snapshot.hosts.count, search: search, tags: tags)
         }
         guard let group else {
-            return Browsing.whole(hosts: hosts.count, groups: store.snapshot.groups.count)
+            // Counted off the very list it heads, so the two cannot drift
+            // apart again: at the root `groups` is every group, which is
+            // what this always counted.
+            return Browsing.whole(hosts: hosts.count, groups: groups.count)
         }
         return Browsing.summary(
             inAll: store.tree.hostsBeneath(group.id).count, here: hosts.count,
@@ -414,13 +417,19 @@ struct HostsPane: View {
                 .scaledToFit()
                 .foregroundStyle(.tint)
                 .frame(width: Browsing.rowMark, height: Browsing.rowMark)
-            Text(folder.name)
+            // Cut as every other row's words are, and for a reason the name
+            // alone never had: a path is as long as the tree is deep, and
+            // without a limit it wrapped to a second line, standing a group's
+            // row taller than the host rows under it.
+            Text(label(for: folder))
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer(minLength: 12)
             Text(counted(folder)).font(.caption).foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel("\(folder.name), \(counted(folder))")
+        .accessibilityLabel("\(label(for: folder)), \(counted(folder))")
     }
 
     /// A host's row in the list's `shape`, the one every row takes: as much as
@@ -517,7 +526,7 @@ struct HostsPane: View {
                     .scaledToFit()
                     .foregroundStyle(.tint)
                     .frame(width: 22, height: 22)
-                Text(folder.name).lineLimit(1).truncationMode(.middle)
+                Text(label(for: folder)).lineLimit(1).truncationMode(.middle)
                 Text(counted(folder)).font(.caption).foregroundStyle(.secondary)
             }
             .padding(12)
@@ -530,7 +539,7 @@ struct HostsPane: View {
         }
         .buttonStyle(.plain)
         .contextMenu { rowMenu(for: .group(folder.id)) }
-        .accessibilityLabel("\(folder.name), \(counted(folder))")
+        .accessibilityLabel("\(label(for: folder)), \(counted(folder))")
     }
 
     private func card(for host: Host) -> some View {
@@ -615,13 +624,23 @@ struct HostsPane: View {
 
     // MARK: what is shown
 
-    /// Top-level groups with nothing picked, the children of the one picked
-    /// otherwise.
+    /// Every group with nothing picked, the children of the one picked
+    /// otherwise — `Tree.listed`, which is where the walk and the ordering
+    /// are held and tested.
     private var groups: [Group] {
         guard !narrowing else { return [] }
-        return store.snapshot.groups
-            .filter { $0.parentId == (group?.id ?? "") }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return store.tree.listed(in: scope)
+    }
+
+    /// The group the pane is looking at, as `Tree` and `Browsing` take it:
+    /// empty for the whole list.
+    private var scope: String { group?.id ?? "" }
+
+    /// What a group's row and card call it: its path at the whole list, its
+    /// own name inside a group.
+    private func label(for folder: Group) -> String {
+        Browsing.groupLabel(
+            name: folder.name, path: store.tree.path(of: folder), scope: scope)
     }
 
     /// Every host with nothing picked — the point of this pane is the whole

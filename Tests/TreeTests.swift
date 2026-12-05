@@ -83,6 +83,33 @@ nonisolated struct TreeTests {
         #expect(looped.hostsBeneath("eu").map(\.name) == ["edge"])
     }
 
+    /// **The pane's Groups section and the heading over it must hold the same
+    /// groups.** At the root it listed the top-level ones alone while the
+    /// heading counted every one — "4 hosts, 2 groups" over a section holding
+    /// Production, with EU and Dublin counted and nowhere to be seen, though
+    /// the Hosts section beside it listed every host however deep.
+    @Test("the whole list lists every group, a group lists its own")
+    func listed() {
+        // Ordered by path, so a group's own groups follow it rather than
+        // sorting away from it by name: Dublin would otherwise lead.
+        #expect(tree.listed(in: "").map(\.name) == ["Production", "EU", "Dublin", "Staging"])
+        #expect(tree.listed(in: "").count == Self.snapshot.groups.count)
+        #expect(tree.listed(in: "prod").map(\.name) == ["EU"])
+        #expect(tree.listed(in: "eu").map(\.name) == ["Dublin"])
+        #expect(tree.listed(in: "stg").isEmpty)
+        #expect(tree.listed(in: "gone").isEmpty)
+    }
+
+    @Test("a loop in the tree does not hang the listing")
+    func listedLoop() {
+        let looped = Tree(Snapshot(groups: [
+            Group(id: "a", name: "A", parentId: "b"),
+            Group(id: "b", name: "B", parentId: "a"),
+        ]))
+        #expect(looped.listed(in: "").count == 2)
+        #expect(looped.listed(in: "a").map(\.name) == ["B"])
+    }
+
     // MARK: walking up
 
     /// What a breadcrumb names: every group from the top down to this one,

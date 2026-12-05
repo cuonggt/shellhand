@@ -93,6 +93,19 @@ nonisolated enum Browsing {
         return "\(counted(inAll)): \(here) here, \(inAll - here) in \(inside)"
     }
 
+    /// What a group's row calls itself: its **path** where the pane is
+    /// looking at the whole list, and its own name inside a group.
+    ///
+    /// All Hosts lists every group, so EU and US stand there beside the
+    /// Production they are inside with nothing else to say so — and two
+    /// groups of one name under different parents would draw the same row
+    /// twice. Inside a group the breadcrumb above already names the place,
+    /// where a path would say it again on every row. A group's path is what
+    /// New Group… and the host editor already name one by.
+    static func groupLabel(name: String, path: String, scope: String) -> String {
+        scope.isEmpty ? path : name
+    }
+
     /// What a list narrowed by the search field or the tag bar says it shows.
     /// They narrowed the sidebar alone, so the pane beside it went on listing
     /// all twelve hosts next to the sidebar's three.
