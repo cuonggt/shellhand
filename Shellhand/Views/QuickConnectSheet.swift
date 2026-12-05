@@ -24,27 +24,16 @@ struct QuickConnectSheet: View {
 
             Divider()
 
-            // A reader around it so the highlight can be kept on screen:
-            // fifty matches do not fit, and an arrow key that moves a
-            // highlight out of view is worse than one that does nothing.
-            ScrollViewReader { reader in
-                // The highlight drawn here rather than as the list's own
-                // selection, which is greyed while the keyboard is in the
-                // field above — where it always is: the row Return takes
-                // stood in grey, as a list does that is not in use.
-                List(rows) { row in
-                    let lit = row.id == highlighted
-                    line(row, lit: lit)
-                        .foregroundStyle(lit ? AnyShapeStyle(Self.litWords) : AnyShapeStyle(.primary))
-                        .contentShape(Rectangle())
-                        .onTapGesture { connect(row) }
-                        .listRowBackground(lit ? Self.lit : nil)
-                        .accessibilityAddTraits(lit ? .isSelected : [])
-                }
-                .listStyle(.inset)
-                .onChange(of: highlighted) { _, now in
-                    if let now { reader.scrollTo(now) }
-                }
+            // **Why there is nothing, rather than nothing.** What is typed
+            // here is handed to ssh as it stands, so a space, a slash, a port
+            // that is not a number or a leading `-` leaves no typed row — and
+            // where no saved host matches either, the palette drew its field
+            // over an empty panel, with Return doing nothing and not a word
+            // said.
+            if rows.isEmpty, let nothing = QuickConnect.nothingToOffer(for: text) {
+                saying(nothing)
+            } else {
+                matches
             }
         }
         .frame(width: 520, height: 380)
@@ -64,6 +53,46 @@ struct QuickConnectSheet: View {
         // A palette has no footer, so nothing here binds `.cancelAction` and
         // nothing answers Escape. This does.
         .onExitCommand { dismiss() }
+    }
+
+    /// The rows, with a reader around them so the highlight can be kept on
+    /// screen: fifty matches do not fit, and an arrow key that moves a
+    /// highlight out of view is worse than one that does nothing.
+    private var matches: some View {
+        ScrollViewReader { reader in
+            // The highlight drawn here rather than as the list's own
+            // selection, which is greyed while the keyboard is in the field
+            // above — where it always is: the row Return takes stood in grey,
+            // as a list does that is not in use.
+            List(rows) { row in
+                let lit = row.id == highlighted
+                line(row, lit: lit)
+                    .foregroundStyle(lit ? AnyShapeStyle(Self.litWords) : AnyShapeStyle(.primary))
+                    .contentShape(Rectangle())
+                    .onTapGesture { connect(row) }
+                    .listRowBackground(lit ? Self.lit : nil)
+                    .accessibilityAddTraits(lit ? .isSelected : [])
+            }
+            .listStyle(.inset)
+            .onChange(of: highlighted) { _, now in
+                if let now { reader.scrollTo(now) }
+            }
+        }
+    }
+
+    /// Said in the rows' place, centred, where there are none to draw.
+    private func saying(_ nothing: QuickConnect.NothingToOffer) -> some View {
+        VStack(spacing: 4) {
+            Text(nothing.headline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Text(nothing.detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// The highlighted row's ground and words: a list's own selection where

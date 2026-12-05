@@ -768,9 +768,32 @@ keeping:
   for one of them. The walk's own probe could not tell "no tabs found" from
   "no tab of that name", so this is a question, not a finding. **Settle it
   before trusting that line again.**
-- **Quick Connect was not reviewed.** The drive opened it from the File menu,
-  where it is not — it is in Host — so the capture was the plain window, and
-  a reader caught that from the close button being live rather than greyed.
+- **Quick Connect was not reviewed** when the walk ran, and has been since
+  (2026-12-05). The drive had opened it from the File menu, where it is not —
+  it is in Host, on ⌘K — so the capture was the plain window, and a reader
+  caught that from the close button being live rather than greyed. Driven
+  since on a scratch list with every host at `127.0.0.1` port 1, which is how
+  this repository drives ⌘K so that a stray Return reaches nothing: typing
+  nothing lists the whole list by name, each row with its destination and its
+  group; a bare word puts the saved hosts first and the typed row last; a
+  machine not in the list is offered alone under "Not in your list"; and a
+  saved host's own address is offered as typed under "As typed, without
+  db-01's settings". Four of the five states driven are as written.
+
+  **The fifth says nothing at all, and that is a finding.** Where what is
+  typed cannot be a destination — a space in it, a slash, a port that is not
+  a number, anything starting with `-` — `QuickConnect.destination` refuses
+  it and no saved host matches it either, so `rows` is empty: the palette
+  draws its field over an empty panel, Return does nothing (`connect(nil)`
+  returns without dismissing), and not a word says why. A space is all it
+  takes, which is what pasting `ssh web-1` or a URL leaves in the field. It
+  is above the threshold — it is what the app says, and it is visible without
+  measuring — so it is **fixed**: the palette now says `Nothing matches “web
+  server”` over `It cannot be read as a host, or user@host:port.`, worded in
+  `QuickConnect.nothingToOffer` where the rest of ⌘K's rules are and tested
+  there. Nothing is said where nothing has been typed, which is empty only on
+  a list holding no hosts: the field's own placeholder already says what to
+  type, and only the welcome says there are no hosts yet.
 
 ## The walks
 

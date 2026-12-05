@@ -106,6 +106,34 @@ nonisolated enum QuickConnect {
         return "As typed, without \(saved.name)'s settings"
     }
 
+    /// What the palette says when it has nothing to offer at all.
+    nonisolated struct NothingToOffer: Equatable {
+        var headline: String
+        var detail: String
+    }
+
+    /// Why the palette is empty, where what has been typed leaves it nothing:
+    /// no saved host matches it, and `destination` refuses it too, so there is
+    /// not even a row to connect as typed.
+    ///
+    /// **It drew an empty panel and said neither.** A space is all it takes —
+    /// what pasting `ssh web-1` or a URL leaves in the field — and a slash, a
+    /// port that is not a number and anything starting with `-` do the same,
+    /// since what is typed here is handed to ssh as it stands. Return does
+    /// nothing in that state, so without a word the palette looks broken
+    /// rather than particular.
+    ///
+    /// **Nil where nothing has been typed**, which is empty only on a list
+    /// with no hosts in it: the field's own placeholder already says what to
+    /// type, and only the welcome says there are no hosts yet.
+    static func nothingToOffer(for typed: String) -> NothingToOffer? {
+        let text = typed.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return nil }
+        return NothingToOffer(
+            headline: "Nothing matches “\(text)”",
+            detail: "It cannot be read as a host, or user@host:port.")
+    }
+
     /// A machine typed into ⌘K rather than picked from the list:
     /// `user@host:port`, with anything but the host left out.
     nonisolated struct Destination: Equatable {

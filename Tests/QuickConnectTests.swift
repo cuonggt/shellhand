@@ -213,6 +213,35 @@ nonisolated struct QuickConnectTests {
         #expect(!ids("web prod", among: hosts).contains { $0.hasPrefix("typed:") })
     }
 
+    /// **An empty palette has to say why it is empty.** What is typed here
+    /// is handed to ssh as it stands, so a space, a slash, a port that is
+    /// not a number or a leading `-` leaves no typed row — and where no
+    /// saved host matches either, the palette drew its field over an empty
+    /// panel, Return did nothing, and nothing said why.
+    @Test("a palette with no rows says what was typed and why it is no good")
+    func saysWhyItIsEmpty() {
+        let said = QuickConnect.nothingToOffer(for: "web server")
+        #expect(said?.headline == "Nothing matches “web server”")
+        #expect(said?.detail == "It cannot be read as a host, or user@host:port.")
+        // Every one of these leaves `rows` empty against this list.
+        for typed in ["web server", "https://example.com", "nas:ssh", "-oProxyCommand=x"] {
+            #expect(ids(typed, among: hosts).isEmpty, "\(typed) should offer nothing")
+            #expect(QuickConnect.nothingToOffer(for: typed) != nil, "\(typed) should say why")
+        }
+    }
+
+    /// Nothing typed is empty only on a list with no hosts, where the field's
+    /// own placeholder already says what to type — and only the welcome says
+    /// there are no hosts yet.
+    @Test("nothing typed says nothing, and the surrounding whitespace is the same")
+    func nothingTypedSaysNothing() {
+        #expect(QuickConnect.nothingToOffer(for: "") == nil)
+        #expect(QuickConnect.nothingToOffer(for: "   ") == nil)
+        // What is quoted back is what was typed, trimmed.
+        #expect(QuickConnect.nothingToOffer(for: "  web server  ")?.headline
+            == "Nothing matches “web server”")
+    }
+
     /// A bare word is a search first, as ⌘K always was: `web` is
     /// `web-staging` before it is a machine called `web`.
     @Test("a bare word lists the saved hosts first and itself last")
