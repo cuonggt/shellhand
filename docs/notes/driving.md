@@ -423,6 +423,52 @@ Identities… as greyed, which is `actions == nil`, which is "the host window
 is not in front"; the run before it, on the same build, passed that very
 assertion.
 
+## Passing on silence
+
+Asked, after the scroll areas above, which other check could be passing for
+free, and this is what the sweep found: of every assertion in
+`window-check.sh`, exactly one passed on the **empty string**.
+
+```
+tabbing=$(osascript -e "$TABBING" 2>/dev/null)
+[ -z "$tabbing" ] || fail "macOS's own window tabs are on: $tabbing"
+```
+
+It asked the View and Window menus for four names — "Show Tab Bar", "Show
+All Tabs", "Merge All Windows", "Move Tab to New Window" — and objected to
+finding any. But empty is also what you get when the process is not found,
+when the menu bar is not built yet, when the copy is behind another app, and
+when `osascript` fails with its stderr sent to `/dev/null`. The helper could
+not tell "read both menus, found none of the four" from "read nothing at
+all", and the shell asked it for nothing.
+
+**The control was its neighbour.** `IDENTITIES_ITEM`, forty lines down,
+reads a menu item the same way and ends `[ "$identities_item" = "true" ]`.
+Point both at a process that does not exist and the difference is the whole
+finding:
+
+```
+TABBING         -> []   then: PASSES ("macOS's own window tabs are off")
+IDENTITIES_ITEM -> []   then: FAILS, correctly
+```
+
+Same substitution, opposite outcomes, and nothing between them but what the
+shell asked for. `IDENTITIES_ITEM` also returns `"missing"` of its own
+accord when the loop finds no such item — a word it chose, rather than the
+absence of one.
+
+So `TABBING` returns one of three words now: `OFF` with the tally it read
+them from, `ON` with what it found, `UNREAD` with the menu it could not read
+at all. Pointed at the nonexistent process it answers `UNREAD View` and the
+check fails. Keeping stderr (`2>&1`) puts an osascript error in the variable
+where the case statement says it rather than reading it as agreement.
+
+The general rule, which is the third time it has been paid for here — after
+the Advanced segment that was never clicked and the scroll areas that could
+not have reported a bar: **ask what would have to be true for this assertion
+to fail, and then make that happen.** A check nobody has seen fail is a
+check nobody has seen.
+
 ## Does it fit
 
 The test for "does it fit" is the form's scroll area — the `AXScrollArea`

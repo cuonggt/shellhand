@@ -283,24 +283,57 @@ echo "window-check: ⌘W is Close Tab's alone"
 # macOS's own window tabs are off: sessions are a strip inside the one window,
 # and left on, View and Window offered tab bars and merging, and a second Show
 # Next Tab on the strip's own key.
+#
+# **It says how many items it read, and that is the point.** This asked for
+# four names and objected to finding any, so it passed on the empty string —
+# and the empty string is what *every* way of failing hands back: the
+# process not found, the menu bar not built, the copy behind another app,
+# `osascript` erroring with its stderr sent to `/dev/null`. Proven
+# 2026-12-06 by pointing this very helper at a process that does not exist:
+# it printed nothing and the check said the tabs were off. `IDENTITIES_ITEM`
+# below survived the same substitution, because it asks for "true" rather
+# than for silence — which is the difference, and the shape to copy.
+#
+# So it returns one of three words. OFF carries the tally it read them from,
+# ON the items it found, UNREAD the menu it could not read at all; and
+# stderr is kept, so an error lands in the variable and is said rather than
+# read as agreement.
 read -r -d '' TABBING <<'APPLESCRIPT'
 tell application "System Events" to tell process "Shellhand"
-	set out to {}
+	set found to {}
+	set tally to ""
 	repeat with barName in {"View", "Window"}
-		repeat with i in (every menu item of menu 1 of menu bar item (barName as text) of menu bar 1)
-			try
-				set n to name of i as text
-				if n is in {"Show Tab Bar", "Show All Tabs", "Merge All Windows", "Move Tab to New Window"} then set end of out to n
-			end try
-		end repeat
+		set howMany to 0
+		try
+			repeat with i in (every menu item of menu 1 of menu bar item (barName as text) of menu bar 1)
+				set howMany to howMany + 1
+				try
+					set n to name of i as text
+					if n is in {"Show Tab Bar", "Show All Tabs", "Merge All Windows", "Move Tab to New Window"} then set end of found to n
+				end try
+			end repeat
+		end try
+		if howMany is 0 then return "UNREAD " & (barName as text)
+		set tally to tally & " " & (barName as text) & "=" & howMany
 	end repeat
-	set AppleScript's text item delimiters to "|"
-	return out as text
+	if (count of found) > 0 then
+		set AppleScript's text item delimiters to "|"
+		return "ON " & (found as text)
+	end if
+	return "OFF" & tally
 end tell
 APPLESCRIPT
-tabbing=$(osascript -e "$TABBING" 2>/dev/null)
-[ -z "$tabbing" ] || fail "macOS's own window tabs are on: $tabbing"
-echo "window-check: macOS's own window tabs are off"
+raise
+tabbing=$(osascript -e "$TABBING" 2>&1)
+case "$tabbing" in
+    "OFF "*View=*Window=*) ;;
+    "ON "*) fail "macOS's own window tabs are on: ${tabbing#ON }" ;;
+    UNREAD*) fail "the ${tabbing#UNREAD } menu read back no items at all, so nothing here
+       was measured — and until 2026-12-06 that is exactly what this check
+       passed on" ;;
+    *) fail "could not tell whether macOS's own window tabs are on: ${tabbing:-nothing}" ;;
+esac
+echo "window-check: macOS's own window tabs are off — $tabbing"
 
 # Walk with `UI elements` and `role of`, never System Events' own class names:
 # `outlines of x` and `rows of x` return 0 at levels where `UI elements of x`

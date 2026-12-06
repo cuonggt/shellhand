@@ -1150,6 +1150,21 @@ credentials, which is most of it.
   setting a property of the process and `set bottom to …` as assigning a
   constant, and **`osacompile` passes both** — the first dies only at run
   time, the second at compile. Compiling is necessary and not sufficient.
+- **An assertion that passes on the empty string is passing on silence**,
+  and silence is what every way of failing to read hands back: the process
+  not found, the menu bar not built, the copy behind another app,
+  `osascript` erroring with its stderr sent to `/dev/null`. So a helper
+  returns a word of its own choosing — `OFF View=12 Window=9`, `true`,
+  `"missing"` — and the shell asks for **that word**, never for nothing;
+  and `2>&1` keeps an error in the variable, where a case statement says it
+  instead of reading it as agreement. The window-tabs check asked for four
+  menu item names and objected to finding any, so it passed with no app
+  running at all, while `IDENTITIES_ITEM` beside it survived the same
+  substitution for asking "true". Proven 2026-12-06 by pointing each helper
+  at a process that does not exist. It is the shape the Advanced segment and
+  the editors' scroll areas each had: **ask what would have to be true for
+  this to fail, and then make that happen.**
+  → [passing on silence](docs/notes/driving.md#passing-on-silence)
 - **Measure the toolbar, do not trust the placement names.** Its buttons
   publish `AXHelp`, so walking the window's `AXToolbar` and printing each
   button's x against the window's width says where they really are — and it
