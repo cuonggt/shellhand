@@ -5,6 +5,41 @@ three and links to the story it came from. They stand in the order they stood
 there, so "above" and "below" mean in this file, unless a story names a rule
 that stayed in `CLAUDE.md`.
 
+## Driving a SwiftUI form
+
+Three things cost a go each, driving the Identities window on 2026-12-06.
+
+**Setting `AXValue` on a SwiftUI `TextField` does not fire the binding.** It
+writes the `NSTextField`'s string and nothing else: the model keeps the old
+value, so the list row beside the field goes on showing what was there before.
+A first attempt at proving that closing the window flushes a half-typed name
+set the value this way, saw the name in the window, closed it, found nothing in
+the store, and read as a bug in the flush. It was a bug in the test. **Type
+with `CGEvent`s** — `keyboardSetUnicodeString` per character, posted to
+`.cghidEventTap`, with the field focused through `AXFocused` first — and the
+row updates, which is the premise to pin before reading anything else.
+
+The check that passed wrongly is worth keeping as a shape: it searched the
+whole window for the typed string. The text field itself answers to that. **Ask
+the element that is drawn from the model** — here the outline's rows — and
+nothing else.
+
+**`entire contents` does not resolve `role of`.** `every text field of entire
+contents of window "Identities"` is not a specifier at all ("Can't make ... into
+type specifier"), and walking `entire contents` and asking each item's role
+inside a `try` finds nothing, silently — the same shape as `size` not resolving
+through a recursive walk. Walk with `UI elements` a level at a time, or use the
+Accessibility API by pid, which resolves everything.
+
+**`open` is shadowed in this shell.** A bare `open -n ...` exits **127** and
+prints nothing, which reads exactly like a launch that failed; `/usr/bin/open`
+works. Name it by path, as `sed` and `paste` already have to be.
+
+Doing it in **one process** is what made the flush provable: focus, type and
+press the close button from a single binary, so the gap between the last
+keystroke and the close is microseconds and the 500ms debounce cannot have
+fired. Anything reaching the store after that came from `windowWillClose`.
+
 ## Preferences
 
 **`@AppStorage` is keyed by the bundle id, not by `--db`.** A run against a

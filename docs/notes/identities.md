@@ -46,6 +46,23 @@ the decisions testable without a view.
 Done at the bottom right is a dialog artefact; `+` and `-` keep the bottom left
 and the right-hand end is empty, as a Finder-shaped list editor's is.
 
+**Driven on 2026-12-06**, on a scratch store, with the preferences borrowed and
+given back byte for byte. What it showed: the window comes up titled, 820x552
+with the title bar, and the host window reports **0 sheets** beside it; both
+footer buttons measure **40x24**, which is what the offscreen rig predicted;
+`-` reads "Delete this identity" over a saved row and **"Discard this
+identity"** over a draft, and pressing it there drops the draft and writes
+nothing; asking for Identities twice leaves **one** window; and the one key the
+run added to the user's own preferences was `NSWindow Frame IdentitiesWindow`,
+which is `setFrameAutosaveName` working.
+
+And the thing worth the whole drive: **closing writes a half-typed name.** A
+draft was given a name with real key events, the row in the list changed to
+prove the binding had fired, and the window's close button was pressed from the
+same process microseconds later, well inside the 500ms debounce. The store had
+it. That is `windowWillClose` -> `IdentitiesModel.close()` -> `flush()`, which
+is the path the model exists for and the one the suite cannot reach.
+
 ## "Logs in with" is a segmented control
 
 A pop-up menu of two is a click to open and a click to choose, for a setting
@@ -58,8 +75,17 @@ so the column read ragged.
 
 Segmented, "A key on disk" and "A password" measure 209pt together, which the
 241.5pt column holds with 32 to spare, so the labels did not have to be
-shortened to fit. Filled to the column's width it lines both edges up with the
-fields above it.
+shortened to fit.
+
+**A segmented control will not stretch, and `maxWidth: .infinity` centres it.**
+That was only found by driving the window: given the column's width the control
+keeps its own 209 and sits in the middle of what is left, which read off the
+window put it at **x=1019.0** against the fields' 1002.5 — lined up with
+nothing, where the menu it replaced at least shared their right-hand edge. So
+it is `.frame(maxWidth: .infinity, alignment: .leading)`: told where to sit in
+the room it does not use, it starts at **1002.5**, where Name, User and Key all
+start. The right-hand edges still differ, 1211.5 against 1244, and that is the
+control's own width rather than a choice.
 
 ## The footer's buttons
 

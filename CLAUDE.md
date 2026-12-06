@@ -420,7 +420,16 @@ credentials, which is most of it.
   two for a setting with two named answers — the shape agent forwarding was
   given up for — and the one control in the form that did not start where
   the fields start: 118pt at the right-hand end of a 241.5pt column. The
-  two labels measure 209 segmented, so neither had to be shortened.
+  two labels measure 209 segmented, so neither had to be shortened — and
+  it takes `alignment: .leading`, since **a segmented control will not
+  stretch** and `maxWidth: .infinity` alone centres it, which the window
+  drew at x=1019 against the fields' 1002.5, lined up with nothing.
+  **Driven 2026-12-06** on a scratch store, preferences borrowed and given
+  back: both footer buttons 40×24 as predicted, the host window reporting
+  0 sheets beside it, asking twice giving one window, `−` discarding a
+  draft and writing nothing — and **closing writing a half-typed name**,
+  typed with real key events and closed from the same process inside the
+  debounce, which is the path only a drive can reach.
   → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
@@ -1573,6 +1582,23 @@ credentials, which is most of it.
   after itself, came up in the last run's window with the tree open and
   failed its first look, whichever build — the failure noted as unexplained.
   → [the window left behind](docs/notes/window.md#the-window-left-behind)
+- **A SwiftUI form is driven with key events, never by setting `AXValue`**:
+  setting it writes the `NSTextField`'s string and does **not** fire the
+  binding, so the model keeps the old value — a check that read the typed
+  name back out of the window and called the flush broken was reading the
+  field it had just written. Type with `CGEvent`s
+  (`keyboardSetUnicodeString`, the field focused through `AXFocused` first)
+  and pin the premise on **the element drawn from the model**, which here
+  is the list row, never "somewhere in the window". **`entire contents`
+  does not resolve `role of`** — `every text field of entire contents` is
+  not a specifier at all, and walking it inside a `try` finds nothing in
+  silence, as `size` does — so walk `UI elements` a level at a time or use
+  the Accessibility API by pid. And **`open` is shadowed in this shell**: a
+  bare `open -n` exits 127 printing nothing, which reads like a launch that
+  failed, so name `/usr/bin/open` by path as `sed` and `paste` are. Focus,
+  type and close from **one process** where the point is what a close
+  writes, or the 500ms debounce beats you to it.
+  → [driving a SwiftUI form](docs/notes/driving.md#driving-a-swiftui-form)
 - **Driving Quick Connect against a real host list connects to a real
   machine**: synthetic keys get dropped and arrive late. Drive a scratch store
   with a host at `127.0.0.1:1`, which fails at once and reaches nothing.

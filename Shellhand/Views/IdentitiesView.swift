@@ -220,7 +220,7 @@ struct IdentityDetail: View {
                         .multilineTextAlignment(.leading)
                     }
                     LabeledContent("Logs in with") {
-                        // **Segmented, and the width of the fields above it.**
+                        // **Segmented, and starting where the fields start.**
                         // A pop-up menu of two is a click to open and a click
                         // to choose, for a setting with two named answers —
                         // the shape agent forwarding was given up for in
@@ -229,8 +229,7 @@ struct IdentityDetail: View {
                         // start: 118pt wide at the right-hand end of a 241.5pt
                         // column, so the value column read ragged. Segmented
                         // these two labels measure 209, which the column holds
-                        // with 32 to spare, and filling it lines both edges up
-                        // with the Name and User fields.
+                        // with 32 to spare, so neither had to be shortened.
                         Picker("", selection: $identity.kind) {
                             ForEach(Identity.Kind.allCases, id: \.self) { kind in
                                 Text(kind.title).tag(kind)
@@ -238,7 +237,15 @@ struct IdentityDetail: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        .frame(maxWidth: .infinity)
+                        // **`alignment: .leading`, because a segmented control
+                        // will not stretch.** Given the column's width it keeps
+                        // its own 209 and centres in what is left, which read
+                        // off the window put it at x=1019.0 against the fields'
+                        // 1002.5 — lined up with nothing, where the menu it
+                        // replaced at least shared their right-hand edge. Told
+                        // where to sit in the room it does not use, it starts
+                        // where every field starts.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if identity.kind == .key {
                         LabeledContent("Key") {
