@@ -348,6 +348,21 @@ nonisolated struct Identity: Codable, Sendable, Identifiable, Hashable {
             && keyPath.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// The key path this identity **gives**, which is nothing where it logs
+    /// in with a password.
+    ///
+    /// The field keeps whatever was typed in it, so that switching the kind
+    /// back restores it — what changes is only what reaches a host. Every
+    /// other place already had this and the resolver did not: the sheet
+    /// hides the Key row for a password identity, `saysNothing` ignores the
+    /// path, and `Validation.deletionWarning` says such a host loses "the
+    /// user and the password" and never the key. So type a path, switch the
+    /// kind to a password, and the key went on being inherited with nothing
+    /// on screen showing it, while the warning understated what deleting it
+    /// cost. Read by `Resolver.take(identity:)`, by the group walk, and by
+    /// the group editor's Key row, which said the same thing.
+    var keyGiven: String { kind == .key ? keyPath : "" }
+
     /// How a row names where a value came from: "from the deploy identity".
     ///
     /// A phrase rather than the bare name, because every other source in this

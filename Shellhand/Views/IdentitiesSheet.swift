@@ -21,6 +21,18 @@ struct IdentitiesSheet: View {
     @State private var editing: Identity?
     @State private var pendingSave: Task<Void, Never>?
     @State private var confirmingDelete = false
+    /// A password typed into the form and not yet Set.
+    ///
+    /// **Held here rather than in the form**, because what has to be known
+    /// about it is when the row under it goes — and the sheet is what knows
+    /// that. Kept in the form's own state it was wiped by
+    /// `.task(id: identity.id)`, which fires on the `"" -> id` change a
+    /// draft makes the moment its name first saves: picking "A password",
+    /// typing one and then typing the name lost the password with nothing
+    /// said, and what goes wrong next is a connection refused with
+    /// "Permission denied", which reads as a wrong password rather than as
+    /// no password at all.
+    @State private var password = ""
     @Environment(\.dismiss) private var dismiss
 
     init(store: HostStore, room: SheetRoom = SheetRoom()) {
@@ -50,13 +62,13 @@ struct IdentitiesSheet: View {
 
             Divider()
             HStack {
-                Button { add() } label: { Image(systemName: "plus") }
+                Button { add() } label: { glyph("plus") }
                     .accessibilityLabel("New identity")
                     .help("New identity")
-                Button { confirmingDelete = true } label: { Image(systemName: "minus") }
-                    .accessibilityLabel("Delete this identity")
-                    .help("Delete this identity")
-                    .disabled(editing == nil || isDraft)
+                Button { less() } label: { glyph("minus") }
+                    .accessibilityLabel(lessTitle)
+                    .help(lessTitle)
+                    .disabled(editing == nil)
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
@@ -76,6 +88,34 @@ struct IdentitiesSheet: View {
             if let editing { Text(store.deletionWarning(for: editing)) }
         }
         .onDisappear { flush() }
+        // The one dialog here with no keyboard way out: every other sheet
+        // binds Cancel to `.cancelAction`, and the palette picker, which has
+        // a Done and no Cancel as this does, answers Escape through this.
+        // Escape is Done here rather than a cancel, and says so: there is
+        // nothing to undo, since every field is written as it is typed.
+        .onExitCommand { dismiss() }
+    }
+
+    /// Both glyphs held to one box, so `+` and `−` come out one size and
+    /// stand at Done's height.
+    ///
+    /// `minus` is a bar 4pt tall where `plus` is 13, and a bordered button
+    /// is as tall as its label, so the two were never a pair: read off the
+    /// window itself they measured 37.5×20.5 and 37.5×11.5 — the `−` nine
+    /// points shorter than the `+` beside it and floating in the middle of
+    /// its height, beside a Done of 24. Three heights in one footer, and an
+    /// eleven-point hit area on the button that deletes things. Held to
+    /// 16pt both measure 40×24, which is Done's own.
+    private func glyph(_ name: String) -> some View {
+        Image(systemName: name).frame(width: 16, height: 16)
+    }
+
+    private var lessTitle: String { Self.lessTitle(draft: isDraft) }
+
+    /// What `−` would do, which is not the same thing twice: a draft is
+    /// discarded and a saved identity is deleted, and the button says which.
+    nonisolated static func lessTitle(draft: Bool) -> String {
+        draft ? "Discard this identity" : "Delete this identity"
     }
 
     // MARK: the list
@@ -92,6 +132,9 @@ struct IdentitiesSheet: View {
             }
         }
         .listStyle(.inset)
+        // ⌫ on the list does what `−` does, and is handed nil with nothing
+        // picked, as the SFTP window's Delete is.
+        .onDeleteCommand(perform: editing == nil ? nil : { less() })
         .overlay {
             if store.snapshot.identities.isEmpty, editing == nil { empty }
         }
@@ -149,6 +192,7 @@ struct IdentitiesSheet: View {
                         editing = now
                         save(now)
                     }),
+                password: $password,
                 problem: problem)
         } else {
             ContentUnavailableView(
@@ -166,7 +210,14 @@ struct IdentitiesSheet: View {
 
     /// Moves to another row, writing anything still waiting first: switching
     /// away should not be how the last few characters are lost.
+    ///
+    /// **A click on the row already selected is not a move.** A draft's own
+    /// tag is the empty string, so flushing there dropped a password typed
+    /// on a draft nobody was leaving — and on a saved row it wrote the
+    /// record and then read `editing` back from a snapshot the write had not
+    /// reached yet, putting the field back as it was.
     private func choose(_ id: String?) {
+        guard id != editing?.id else { return }
         flush()
         guard let id, !id.isEmpty else {
             if id == nil { editing = nil }
@@ -180,14 +231,54 @@ struct IdentitiesSheet: View {
         editing = Identity()
     }
 
+    /// What `−` does, and what ⌫ on the list does.
+    ///
+    /// **A draft is discarded here**, where the button was greyed out for
+    /// one: pressing `+` and changing your mind left a row called "New
+    /// identity" that could only be got rid of by picking another — and on
+    /// an empty list there is no other row, so the only way out of a draft
+    /// nobody wanted was Done. Nothing is written for it, so there is
+    /// nothing to ask about. A saved identity asks first, below.
+    private func less() {
+        guard let now = editing else { return }
+        guard !now.id.isEmpty else {
+            pendingSave?.cancel()
+            // Nothing was written for it, so a password typed on it has
+            // nowhere to go either.
+            password = ""
+            editing = nil
+            return
+        }
+        confirmingDelete = true
+    }
+
     private func remove() {
         guard let identity = editing, !identity.id.isEmpty else { return }
         pendingSave?.cancel()
-        editing = nil
-        // The password goes with it: a keychain item filed under an identity
-        // nothing names any more is one nobody can ever reach again.
+        // The password goes with it, and one being typed is dropped rather
+        // than written: a keychain item filed under an identity nothing
+        // names any more is one nobody can ever reach again.
+        password = ""
+        // Read before the delete lands, so the row going is still in the
+        // list to count from.
+        editing = Self.next(after: identity.id, in: store.identitiesByName)
         try? Keychain.remove(identity.id)
         Task { await store.delete(identity) }
+    }
+
+    /// Which row takes a deleted one's place: the one under it, or the one
+    /// above it where it was last. Nothing, where it was the only one.
+    ///
+    /// The detail pane flipped to "Nothing selected" after every delete,
+    /// which over a list that still has rows reads as the selection having
+    /// been lost rather than as one row having gone — and left the next
+    /// delete needing a click first.
+    nonisolated static func next(after id: String, in rows: [Identity]) -> Identity? {
+        guard let at = rows.firstIndex(where: { $0.id == id }) else { return nil }
+        var left = rows
+        left.remove(at: at)
+        guard !left.isEmpty else { return nil }
+        return left[min(at, left.count - 1)]
     }
 
     /// Holds the write back a moment, and replaces one still waiting.
@@ -213,12 +304,45 @@ struct IdentitiesSheet: View {
     }
 
     /// Writes whatever is waiting, now. The sheet closing is the last chance.
+    ///
+    /// The password goes first, and outside the record's own guard: an
+    /// identity whose name has just been cleared is not written, and the
+    /// password typed on it still belongs under the id it already has.
     private func flush() {
+        flushPassword()
         pendingSave?.cancel()
         guard let now = editing,
               Validation.problem(with: now, among: store.snapshot.identities) == nil
         else { return }
         Task { await store.save(now) }
+    }
+
+    /// A password typed into the form but not Set, written under the row it
+    /// was typed on — as the record beside it is flushed on the way out,
+    /// and for the same reason: typed and not Set was typed and lost.
+    ///
+    /// What it is **not** is written on the `"" -> id` change a draft makes
+    /// when its name first saves. That is the same row gaining an id, not
+    /// somebody picking another identity, so nothing is flushed there and
+    /// the password stays in the field with Set now live.
+    private func flushPassword() {
+        defer { password = "" }
+        guard !password.isEmpty, let id = Self.filedUnder(editing) else { return }
+        // There is nowhere left to report a keychain that refuses it: the
+        // row is being left, and the form that would show the complaint is
+        // going with it. The record's own flush drops its result the same
+        // way.
+        try? Keychain.save(password, for: id)
+    }
+
+    /// Which id a password typed into the form is filed under, and whether
+    /// there is one at all: a draft has no id yet — the keychain files one
+    /// under the id a record only gets when it is written — and a record
+    /// that logs in with a key keeps no password, so one typed before the
+    /// kind was changed is not filed against it.
+    nonisolated static func filedUnder(_ identity: Identity?) -> String? {
+        guard let identity, !identity.id.isEmpty, identity.kind == .password else { return nil }
+        return identity.id
     }
 
     /// The name field's example, never an identity already here and never a
@@ -236,12 +360,15 @@ struct IdentitiesSheet: View {
 struct IdentityDetail: View {
     let store: HostStore
     @Binding var identity: Identity
-    let problem: String?
-
     /// Empty means "leave the keychain alone", which is why the field says
     /// *unchanged* rather than showing anything: a password is not read back
     /// to be displayed.
-    @State private var password = ""
+    ///
+    /// The sheet holds it, since the sheet is what knows when the row under
+    /// it goes — see `IdentitiesSheet.password`.
+    @Binding var password: String
+    let problem: String?
+
     @State private var trouble: String?
     @State private var note: String?
     /// Whether one is stored, read when the row changes rather than on every
@@ -389,7 +516,7 @@ struct IdentityDetail: View {
             Text("Kept in this Mac's keychain, never in the host list or its export."
                 + (identity.id.isEmpty
                     ? " Give it a name first — the keychain files it under the id it "
-                        + "gets when it is saved."
+                        + "gets when it is saved. What is typed here is held until then."
                     : ""))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -399,19 +526,18 @@ struct IdentityDetail: View {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
         }
+        // **Not `password = ""` here.** This fires on the `"" -> id` change
+        // a draft makes the moment its name first saves, which is the same
+        // row gaining an id — and clearing it there is how a password typed
+        // before the name was lost without a word. The sheet empties it
+        // when a row is really left, having written it first
+        // (`IdentitiesSheet.flushPassword`); by the time this runs for
+        // another row it is already empty.
         .task(id: identity.id) {
             stored = !identity.id.isEmpty && Keychain.has(identity.id)
-            password = ""
             note = nil
             trouble = nil
         }
-        // **Typed and not Set was typed and lost**, in silence — and the
-        // thing that goes wrong next is a connection refused with
-        // "Permission denied", which reads as a wrong password rather than
-        // as no password at all. Saving on the way out is not the same as
-        // saving per keystroke, which is what the button is there to avoid:
-        // the record beside it flushes on disappear for the same reason.
-        .onDisappear { if !password.isEmpty { set() } }
     }
 
     private func set() {

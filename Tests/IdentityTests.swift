@@ -291,18 +291,119 @@ nonisolated struct IdentityTests {
         #expect(deploy.summary == "deploy · ~/.ssh/id_ed25519")
     }
 
-    @Test("a password identity fills in the user and leaves the key alone")
+    @Test("a password identity fills in the user, and gives no key where it holds none")
     func passwordFillsTheUser() {
         let switches = Identity(id: "i4", name: "switches", kind: .password, user: "root")
         let host = Shellhand.Host(id: "h", name: "sw-1", addr: "10.0.9.2", identityId: "i4")
         let out = resolver(hosts: [host], identities: [switches]).resolve(host)
         #expect(out.user == "root")
         #expect(out.userFrom == "the switches identity")
+        // **What this holds over**: an identity carrying no key path, which
+        // is the premise and not the kind. This read "leaves the key alone"
+        // and asserted the same empty string over an identity that had no
+        // key to give — an absence over nothing. What `kind` keeps out is
+        // `passwordGivesNoKey`, which pins the path.
+        #expect(switches.keyPath == "")
         #expect(out.keyPath == "")
         // And nothing of it reaches the command line yet: wiring a password
         // into a connection is the phase after this one.
         #expect(SSHArgs.build(out) == KnownHosts.options
             + ["-o", "ServerAliveInterval=30", "root@10.0.9.2"])
+    }
+
+    @Test("a password identity hands no key down, however much is left in its field")
+    func passwordGivesNoKey() {
+        // **The premise, said out loud**: it really does carry a key path,
+        // so the absence below holds over something. Written the other way,
+        // over an identity with no path at all, this passed while the
+        // resolver handed the key down — and the sheet hid the Key row for
+        // one, `saysNothing` ignored the path and the deletion warning
+        // never named it, so nothing on screen said the key was in play.
+        let switches = Identity(
+            id: "i4", name: "switches", kind: .password, user: "root",
+            keyPath: "~/.ssh/left-over")
+        #expect(switches.keyPath == "~/.ssh/left-over")
+        #expect(switches.keyGiven == "")
+
+        let host = Shellhand.Host(id: "h", name: "sw-1", addr: "10.0.9.2", identityId: "i4")
+        let out = resolver(hosts: [host], identities: [switches]).resolve(host)
+        #expect(out.user == "root")
+        #expect(out.keyPath == "")
+        #expect(out.keyPathFrom == "")
+        // And none of it reaches the command line, which is the point of
+        // the field being inert rather than merely hidden.
+        #expect(!SSHArgs.build(out).contains("-i"))
+        // What deleting it costs, which is what said the key was not in
+        // play while it was.
+        var reached = host
+        reached.effective = Effective(identity: "switches")
+        #expect(
+            Validation.deletionWarning(for: switches, hosts: [reached])
+                .contains("the user and the password"))
+
+        // **The control**: the same path on a key identity does reach, so
+        // it is the kind that keeps it out and not the path being unusable
+        // or the resolver having stopped carrying keys at all.
+        var asAKey = switches
+        asAKey.kind = .key
+        let through = resolver(hosts: [host], identities: [asAKey]).resolve(host)
+        #expect(through.keyPath == "~/.ssh/left-over")
+        #expect(through.keyPathFrom == "the switches identity")
+        #expect(SSHArgs.build(through).contains("-i"))
+    }
+
+    @Test("a group's password identity hands no key to the hosts beneath it either")
+    func passwordGivesNoKeyThroughAGroup() {
+        // The walk up the groups is a second copy of the rule and had the
+        // same hole, and the group editor's own Key row a third.
+        let switches = Identity(
+            id: "i4", name: "switches", kind: .password, user: "root",
+            keyPath: "~/.ssh/left-over")
+        let production = Group(id: "g0", name: "Production", identityId: "i4")
+        let edge = Group(id: "g1", name: "Edge", parentId: "g0")
+        let host = Shellhand.Host(id: "h", name: "sw-1", addr: "10.0.9.2", groupId: "g1")
+        let out = resolver(
+            groups: [production, edge], hosts: [host], identities: [switches]
+        ).resolve(host)
+        // The premise: the walk really did reach the identity, since it
+        // took the user off it.
+        #expect(out.user == "root")
+        #expect(out.userFrom == "the switches identity")
+        #expect(out.keyPath == "")
+
+        let above = FromAbove(of: edge, among: [production, edge], identities: [switches])
+        #expect(above.user == "root")
+        #expect(above.keyPath == "")
+        // And the group editor's Key row itself, which read the path
+        // straight off the identity and so promised its hosts a key they
+        // never log in with. **Pinned to the value, not only to the
+        // resolver**: `key.value == out.keyPath` holds the two to each
+        // other, as `passedPassword` is meant to, and under the defect both
+        // were wrong together and agreed.
+        let key = GroupEditorSheet.passedKey(picked: switches, above: above)
+        #expect(key.value == "")
+        #expect(key.from == "")
+        #expect(key.value == out.keyPath)
+        #expect(key.from == out.keyPathFrom)
+        // The control again: as a key identity the row says the path, so
+        // the row is reading the identity and not simply saying nothing.
+        var asAKey = switches
+        asAKey.kind = .key
+        let through = FromAbove(of: edge, among: [production, edge], identities: [asAKey])
+        #expect(GroupEditorSheet.passedKey(picked: asAKey, above: through).value
+            == "~/.ssh/left-over")
+    }
+
+    @Test("what an identity gives is its path for a key and nothing for a password")
+    func keyGiven() {
+        #expect(deploy.keyGiven == "~/.ssh/id_ed25519")
+        #expect(Identity(name: "x", kind: .password, keyPath: "~/.ssh/k").keyGiven == "")
+        // The field keeps what was typed, so switching the kind back
+        // restores it: what changes is only what reaches a host.
+        var back = Identity(name: "x", kind: .password, keyPath: "~/.ssh/k")
+        #expect(back.keyPath == "~/.ssh/k")
+        back.kind = .key
+        #expect(back.keyGiven == "~/.ssh/k")
     }
 
     // MARK: the host editor's User row
@@ -397,5 +498,49 @@ nonisolated struct IdentityTests {
             above: above.user, aboveFrom: above.userFrom)
         #expect(user.value == out.user)
         #expect(user.from == out.userFrom)
+    }
+
+    // MARK: the Identities sheet's own decisions
+
+    @Test("deleting a row leaves the one under it selected, or the one above it where it was last")
+    func nextAfterDeleting() {
+        let rows = [deploy, operatorID, empty]
+        // The one under it, so the detail pane goes on describing something
+        // and the next delete needs no click first.
+        #expect(IdentitiesSheet.next(after: "i1", in: rows)?.id == "i2")
+        #expect(IdentitiesSheet.next(after: "i2", in: rows)?.id == "i3")
+        // Last in the list: the one above it, there being nothing under.
+        #expect(IdentitiesSheet.next(after: "i3", in: rows)?.id == "i2")
+        // The only one, and an id the list does not hold: nothing, which is
+        // the one case that should leave the pane saying so.
+        #expect(IdentitiesSheet.next(after: "i1", in: [deploy]) == nil)
+        #expect(IdentitiesSheet.next(after: "i9", in: rows) == nil)
+        #expect(IdentitiesSheet.next(after: "i1", in: []) == nil)
+    }
+
+    @Test("a password typed into the form is filed under the row it was typed on")
+    func whereATypedPasswordIsFiled() {
+        // A saved password identity: its own id, which is what the keychain
+        // files one under.
+        let switches = Identity(id: "i4", name: "switches", kind: .password)
+        #expect(IdentitiesSheet.filedUnder(switches) == "i4")
+        // A draft has no id yet — a record gets one when it is written — so
+        // there is nowhere to file it and nothing is written. The form keeps
+        // it in the field instead, where it used to empty itself the moment
+        // the name first saved.
+        #expect(IdentitiesSheet.filedUnder(Identity(name: "switches", kind: .password)) == nil)
+        // And a record that logs in with a key keeps no password, so one
+        // typed before the kind was changed is not filed against it.
+        #expect(IdentitiesSheet.filedUnder(deploy) == nil)
+        #expect(IdentitiesSheet.filedUnder(nil) == nil)
+    }
+
+    @Test("the `−` button says which of the two things it would do")
+    func lessSaysWhich() {
+        // A draft is discarded and a saved identity is deleted, and the
+        // button was greyed out for the first, so a draft nobody wanted
+        // could only be got rid of by picking another row.
+        #expect(IdentitiesSheet.lessTitle(draft: true) == "Discard this identity")
+        #expect(IdentitiesSheet.lessTitle(draft: false) == "Delete this identity")
     }
 }

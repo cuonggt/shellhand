@@ -383,8 +383,23 @@ struct GroupEditorSheet: View {
 
     /// What a key left empty here gives the hosts beneath, and where from.
     private func passedKey(_ above: FromAbove) -> (value: String, from: String) {
-        Self.passedDown(
-            picked: picked?.keyPath ?? "", pickedFrom: picked?.source ?? "",
+        Self.passedKey(picked: picked, above: above)
+    }
+
+    /// The same, apart from the view, so that a test can hold it to reading
+    /// `keyGiven` — as `passedPassword` beside it takes only a password
+    /// identity's password.
+    ///
+    /// A group picking a password identity that still carried a key path
+    /// showed that path as what it passes down, promising its hosts a key
+    /// they never log in with. Told only to agree with the resolver, this
+    /// row would have gone on agreeing while both were wrong, so the test
+    /// pins the value too.
+    nonisolated static func passedKey(
+        picked: Identity?, above: FromAbove
+    ) -> (value: String, from: String) {
+        passedDown(
+            picked: picked?.keyGiven ?? "", pickedFrom: picked?.source ?? "",
             above: above.keyPath, aboveFrom: above.keyPathFrom)
     }
 

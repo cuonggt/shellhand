@@ -232,8 +232,8 @@ nonisolated struct FromAbove: Sendable, Equatable {
                     // would send somebody to the wrong editor.
                     userFrom = named.source
                 }
-                if keyPath.isEmpty, !named.keyPath.isEmpty {
-                    keyPath = named.keyPath
+                if keyPath.isEmpty, !named.keyGiven.isEmpty {
+                    keyPath = named.keyGiven
                     keyPathFrom = named.source
                 }
             }
@@ -418,8 +418,10 @@ nonisolated struct Resolver: Sendable {
             out.user = identity.user
             out.userFrom = identity.source
         }
-        if out.keyPath.isEmpty, !identity.keyPath.isEmpty {
-            out.keyPath = identity.keyPath
+        // `keyGiven`, not `keyPath`: a password identity hands no key down,
+        // however much is left in its field.
+        if out.keyPath.isEmpty, !identity.keyGiven.isEmpty {
+            out.keyPath = identity.keyGiven
             out.keyPathFrom = identity.source
         }
         // A password identity's password, filed under its own id, credited

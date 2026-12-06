@@ -795,6 +795,59 @@ the `NSWindow`. A window made in code is released when it closes, which
 would leave the controller holding a freed one, so it sets
 `isReleasedWhenClosed = false`.
 
+## The Identities footer
+
+The sheet's `+` and `-` were never a pair, and the measurement is the whole
+story. `minus` is a bar four points tall where `plus` is thirteen, and a
+bordered button is as tall as its label -- so read off the window itself, with
+the sheet open and the Accessibility API by pid, they came back
+
+    +      x=466.0   y=801.0   w=37.5  h=20.5
+    -      x=511.5   y=805.5   w=37.5  h=11.5
+    Done   x=1206.0  y=799.0   w=56.0  h=24.0
+
+Three heights in one footer. The `-` is nine points shorter than the `+` it
+stands beside and floats in the middle of its height, its top edge 4.5pt
+lower; and eleven and a half points is a small target for the button that
+deletes things. Holding each glyph to a 16pt box makes both buttons 40x24,
+which is Done's own height, so the footer is one row of controls rather than
+three sizes.
+
+The offscreen rig that chose 16 runs about half a point over what the window
+draws -- `plus` measured 21.0 in an `NSHostingView` against the window's
+20.5 -- so the candidates were picked on agreeing with **Done**, which does
+not drift: 24.0 both places. An `NSHostingView` of the footer has no
+`NSButton` subviews to walk, so each button was measured as the `fittingSize`
+of a hosting view holding it alone.
+
+**`-` now discards a draft.** It was `.disabled(editing == nil || isDraft)`,
+so pressing `+` and changing your mind left a row called "New identity" that
+could only be got rid of by picking another row -- and on a list with no other
+row, which is where somebody meets this sheet for the first time, the only way
+out of a draft nobody wanted was Done. Nothing is written for a draft, so
+there is nothing to ask about; a saved identity still asks, since deleting one
+takes the user and the key off everything pointing at it. The button says
+which of the two it would do (`IdentitiesSheet.lessTitle`), because "Delete
+this identity" over a row that was never saved claims more than happens.
+
+**Deleting leaves something selected.** The pane flipped to "Nothing selected"
+after every delete, which over a list that still has rows reads as the
+selection having been lost rather than as one row having gone -- and left the
+next delete needing a click first. `IdentitiesSheet.next(after:in:)` takes the
+row under the one going, or the one above it where it was last, and nothing
+where it was the only one, which is the one case that should leave the pane
+saying so. It is read before the delete lands, so the row going is still in
+the list to count from.
+
+**Escape leaves the sheet.** This was the one dialog in the app with no
+keyboard way out: the host editor, the group editor, the import sheet and the
+terminal's card all bind Cancel to `.cancelAction`, and the palette picker,
+which has a Done and no Cancel as this does, answers Escape through
+`onExitCommand`. Identities had neither. Escape here is Done rather than a
+cancel, which is honest -- every field is written as it is typed, so there is
+nothing to undo. `⌫` on the list does what `-` does, and is handed nil with
+nothing picked, as the SFTP window's Delete is.
+
 ## Dialog widths
 
 **Dialogs come in three widths**, in `Views/DialogSize.swift`: 460 for one

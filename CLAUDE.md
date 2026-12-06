@@ -380,9 +380,50 @@ credentials, which is most of it.
   nothing. Deleting one clears every pointer in the same transaction and says
   what loses what (`Validation.deletionWarning`); an editor's inherit row
   reads `FromAbove`, never the preview, which has the record's own choice in
-  it. It is **File ▸ Identities…**, the documented list-beside-detail sheet at
+  it. **A password identity hands no key down** (`Identity.keyGiven`): the
+  field keeps whatever was typed in it, so switching the kind back restores
+  it, but nothing reaches a host — the resolver, the walk up the groups and
+  the group editor's Key row all read `keyGiven`, where they read `keyPath`
+  and so handed on a path the sheet hides, `saysNothing` ignores, `summary`
+  leaves out and `Validation.deletionWarning` says such a host does not
+  lose. **The one test that would have caught it held over nothing**: it
+  asserted `out.keyPath == ""` of a password identity carrying no path at
+  all, while its name claimed the kind was what kept the key out. Proved by
+  pinning the path and watching it fail before anything was changed, and
+  each of the three now has a key identity beside it as the control.
+  → [no key from a password identity](docs/notes/identities.md#a-password-identity-hands-no-key-down)
+  **A password typed into the form belongs to the sheet**
+  (`IdentitiesSheet.password`, `flushPassword`, `filedUnder`), not to the
+  form: held in the form's own state it was wiped by
+  `.task(id: identity.id)` on the `"" → id` change a draft makes when its
+  name first saves, so picking "A password", typing one and then typing the
+  name lost it in silence — and `.onDisappear`'s guard against exactly that
+  never fired, the view not having disappeared. It is written under the row
+  it was typed on, before the record's own guard can return early, and
+  dropped rather than written where that row was deleted or the draft
+  discarded; the `"" → id` change writes nothing and leaves it in the field
+  with Set live. The wiring is not driven, only the decision.
+  → [the pending password](docs/notes/identities.md#the-pending-passwords-owner)
+  It is **File ▸ Identities…**, the documented list-beside-detail sheet at
   `DialogSize.large`, written on a debounce and flushed on disappear, since
   a save resolves every host and crashes the table view drawing the list.
+  **Its footer is one row of controls**: `+` and `−` were a pair in name
+  only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
+  button is as tall as its label — read off the window, 37.5×20.5 against
+  37.5×11.5, the `−` floating in the middle of the `+`'s height beside a
+  Done of 24, so three heights and an 11.5pt target on the button that
+  deletes things — and each glyph is held to a 16pt box, which makes both
+  40×24, Done's own. **`−` discards a draft**, where it was greyed for one
+  and a draft could only be shed by picking another row, of which a list
+  somebody meets for the first time has none; it says which of the two it
+  would do (`lessTitle`), since "Delete this identity" over a row never
+  saved claims more than happens, and a saved identity still asks. Deleting
+  leaves the row under it selected (`next(after:in:)`, read before the
+  delete lands), where the pane said "Nothing selected" after every one.
+  **Escape leaves**, through `onExitCommand` as the palette picker's does —
+  this was the one dialog here with no keyboard way out, every other sheet
+  binding Cancel to `.cancelAction` — and ⌫ on the list does what `−` does.
+  → [the Identities footer](docs/notes/window.md#the-identities-footer)
   **In both editors an identity is picked in the User row**
   (`UserField`), at the owner's word (2026-11-08) and where Termius puts
   it: the user has a line of its own above the key, typed or an identity

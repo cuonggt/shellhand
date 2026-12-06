@@ -108,6 +108,19 @@ nonisolated struct ValidationTests {
         #expect(GroupEditorSheet.nameExample(avoiding: ["production", "Staging"]) == "Lab")
     }
 
+    /// The third of these, and the one that had no test: the Identities
+    /// sheet avoids the identities **and** the groups, since "deploy" over a
+    /// list holding a deploy identity reads as the one already there, and
+    /// "Production" reads as the group.
+    @Test("an identity name's example is never an identity or a group in the list")
+    func identityNameExample() {
+        #expect(IdentitiesSheet.nameExample(avoiding: []) == "deploy")
+        #expect(IdentitiesSheet.nameExample(avoiding: [" Deploy ", "Production"]) == "operator")
+        #expect(IdentitiesSheet.nameExample(avoiding: ["deploy", "operator"]) == "readonly")
+        #expect(
+            IdentitiesSheet.nameExample(avoiding: ["deploy", "operator", "readonly"]) == "login")
+    }
+
     @Test("a group needs a name of its own, and cannot be inside itself")
     func groups() {
         let groups = [Group(id: "g", name: "Production")]
