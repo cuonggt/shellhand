@@ -92,7 +92,20 @@ the **Host** menu read back to prove the selection reached the app rather than
 only the outline. It also holds what no unit test can: that the app's own store
 gains the **identities** table, that the inspector names the identity and
 credits **it** — not the group holding the pointer — for the user and key it
-fills in, that File ▸ Identities… is there and live, that **neither tab of
+fills in, that File ▸ Identities… is there and live **and opens a window** —
+two windows with a sheet on neither, which is the "window, not a sheet" rule
+with each count the other's premise, the footer's `+` and `−` both 40×24, the
+item still live with that window in front (`isOpen`), asking again giving one
+window and not two, and closing it leaving the host window alone and the app
+alive; **driven both ways on 2026-12-07**, since with the glyphs' 16pt box
+taken off and the app rebuilt the same run reads `plus=37x20 minus=37x11` and
+fails on the difference. The size is a floor rather than an equality, so a
+macOS that pads a bordered button differently does not fail it while one that
+shrinks the target does; and **the host window is found by elimination, never
+by title**, which this asked for first and failed against a correct build —
+with a host picked that window is `Hosts – web-1 · Production`, not the bare
+"Hosts" the Window menu lists. The `−`'s two titles and the flush on close
+are still the drive by hand. It also holds that **neither tab of
 either editor scrolls**, read off each form's own scroll area with the window
 made tall enough that the sheets are not capped — **both tabs, measured for
 the first time on 2026-12-04**, which settles the walk after 0.3.0's question:
@@ -104,7 +117,16 @@ It matches on `description` now and reads the segment's `value` back to say
 the click landed, and it raises its copy before **every** menu read rather
 than once at the top, after a run read File ▸ Identities… as greyed — which is
 the host window not being in front — where the run before it passed that very
-line on the same build. **Each tab's form is told from the command's box by
+line on the same build. **Two reads still did not, found 2026-12-07** by
+auditing every `osascript` in the script for a `raise` since the last one:
+the arrow walk to a group before the group editor, and the one at the
+narrowest window. Both read the Host menu after every key press, and behind
+another app both halves fail together — `AppActions` is nil with no key
+window, so every `Edit Group…` reads as disabled, while the keys go to
+whatever *is* in front and the selection never moves — so the first answers
+"no group", word for word what a sidebar with no groups would answer. It
+did, against a build whose sidebar had drawn Production and EU twenty lines
+above. **Each tab's form is told from the command's box by
 height**, measured 2026-12-06 at two window heights: the host editor's sheet
 has two scroll areas as direct children, the form 560×553 and the box
 528×59 under it, where the group editor, drawing no command, has the form
@@ -429,7 +451,10 @@ credentials, which is most of it.
   0 sheets beside it, asking twice giving one window, `−` discarding a
   draft and writing nothing — and **closing writing a half-typed name**,
   typed with real key events and closed from the same process inside the
-  debounce, which is the path only a drive can reach.
+  debounce, which is the path only a drive can reach. **All of that but the
+  last two runs on every `window-check.sh` since 2026-12-07**: the `−`'s
+  two titles need a draft made and the flush needs real keys inside the
+  debounce, so those stay the drive by hand.
   → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
@@ -1190,9 +1215,18 @@ credentials, which is most of it.
   itself a list ("Can't make item 1 of size of item 1 of every UI element
   of … into type specifier"), or, inside a `try`, answering nothing at all —
   which read as a pane ending 872pt above the foot of a 757pt window, a
-  check passing for the wrong reason. The editors get away with `size of b`
-  because `b` is one level down. **A Settings pane's height is read by
-  photographing it**, `screencapture -l` on a real window number; the Sync
+  check passing for the wrong reason. **Depth was only half of it: `size`
+  must evaluate before it is indexed** — `size of b as text` answers two
+  levels down where `item 1 of (size of b)` beside it dies, `item 1 of …`
+  making the whole thing one specifier to resolve rather than a list to
+  index, so `set {bw, bh} to size of b` is the shape that works at any depth,
+  as the editors' own `set {sw, sh} to size of sheetEl` already did. **And a
+  handler is the other half**: passed into one of its own, under a `tell
+  application` of its own, `size of el` errors for *every* element including
+  the window, while `role`, `description` and `AXHelp` all answer — so a
+  tree-printer written that way reports `size=ERR` down the whole walk, which
+  reads as this rule when it is only the handler.
+  **A Settings pane's height is read by photographing it**, `screencapture -l` on a real window number; the Sync
   pane was before it was taken out, and ended about 300pt above the foot,
   which is what every pane but the tallest has.
   → [does it fit](docs/notes/driving.md#does-it-fit)
@@ -1202,11 +1236,15 @@ credentials, which is most of it.
   suite that turns it on owes every path being absolute and under
   `TestScratch` — the rule `SFTPRealServerTests` already keeps, met from the
   writing side.
-- **`titled` and `bottom` are kept words too**, beside `middle`, `items`,
-  `times`, `buttons`, `row`, `th` and `my`: `set titled to …` is read as
-  setting a property of the process and `set bottom to …` as assigning a
-  constant, and **`osacompile` passes both** — the first dies only at run
-  time, the second at compile. Compiling is necessary and not sufficient.
+- **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
+  `middle`, `items`, `times`, `buttons`, `row`, `th` and `my`: `set titled
+  to …` is read as setting a property of the process and `set bottom to …`
+  as assigning a constant, and **`osacompile` passes both** — the first dies
+  only at run time, the second at compile. `beside` is a parameter name
+  ("Expected expression but found parameter name") and `named` a property or
+  key form, both at compile; this project's own words are full of the two
+  (`shownBeside`, Show Beside, named by), so they are easy to reach for.
+  Compiling is necessary and not sufficient.
 - **An assertion that passes on the empty string is passing on silence**,
   and silence is what every way of failing to read hands back: the process
   not found, the menu bar not built, the copy behind another app,

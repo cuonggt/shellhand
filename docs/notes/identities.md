@@ -63,6 +63,39 @@ same process microseconds later, well inside the 500ms debounce. The store had
 it. That is `windowWillClose` -> `IdentitiesModel.close()` -> `flush()`, which
 is the path the model exists for and the one the suite cannot reach.
 
+**Most of it is checked on every run since 2026-12-07**, in
+`window-check.sh`, which until then asked only that File ▸ Identities… was
+there and live -- satisfied by an item that opens nothing at all. It presses
+it now and reads, off one look: that the process has **two windows**, one of
+them titled Identities, and that **no window has a sheet** -- the two counts
+are each other's premise, since as a sheet this would be one window with one
+sheet on it, so a failed read gives `windows=0` and fails the first rather
+than passing on the silence that "no sheet" would otherwise be; that both
+footer buttons are **40x24**; that the menu item **stays live with Identities
+in front**, which is `isOpen`, and that asking again gives one window, not
+two; and that closing it leaves the host window alone and the app alive. The
+line is printed on a pass as well as a failure:
+
+    Identities — FOOTER windows=2 identities=1 sheets=0 plus=40x24 minus=40x24
+      minusSays=[Delete this identity] seen=[Identities sheets=0][Hosts – web-1 · Production sheets=0]
+    Identities — AGAIN identities=1 afterClose=0 left=1 front=[Hosts – web-1 · Production]
+
+**It was driven both ways.** With the glyphs' 16pt box taken off and the app
+rebuilt, the same run read `plus=37x20 minus=37x11` and failed on the
+difference -- the defect's own shape, which is the point of a check written
+after the fix. The size floor is `>= 40x24` rather than an equality with it,
+so a macOS that pads a bordered button differently does not fail this while
+one that shrinks the target does, and its comparison was driven on its own
+over 40x23, 39x24 and 40.5x24.5.
+
+Two things it does **not** hold: the `-` button's two titles over a draft,
+which needs a draft made, and the flush on close, which needs real key events
+inside the debounce. Both are the drive above, by hand. And the host window is
+found by elimination rather than by name: asking it for its sheets **by
+title** is what the check did first, and it failed against a build that was
+perfectly correct, because with a host picked that window is
+`Hosts – web-1 · Production` and not the bare "Hosts" the Window menu lists.
+
 ## "Logs in with" is a segmented control
 
 A pop-up menu of two is a click to open and a click to choose, for a setting

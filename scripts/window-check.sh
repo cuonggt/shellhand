@@ -799,6 +799,184 @@ identities_item=$(osascript -e "$IDENTITIES_ITEM" 2>/dev/null)
     || fail "File ▸ Identities… is $identities_item, where it should be there and live"
 echo "window-check: File ▸ Identities… is there and live"
 
+# --- Identities is a window of its own ------------------------------------
+#
+# **It became a window on 2026-12-06, and nothing automated had ever opened
+# it.** The check above asks only that the menu item is there and live, which
+# an item that opens nothing at all satisfies — so the window, its footer and
+# the one-at-a-time rule were held by one drive by hand and a note. This
+# opens it.
+#
+# **Two windows and no sheet** is the "window, not a sheet" rule, and the two
+# counts are each other's premise: as a sheet this process would have one
+# window with one sheet on it, so a failed read gives `windows=0` and fails
+# the first of them rather than passing on the silence that "no sheet" would
+# otherwise be. The sheets are counted over every window and each window's
+# own tally is printed, so the number is read off something named. Asking the
+# host window for its sheets **by title** is what this did first, and it
+# failed against a build that was perfectly correct: with a host picked that
+# window is not the bare "Hosts" the Window menu lists it as.
+#
+# **Both footer buttons at one size** is the defect that footer had. `minus`
+# is a bar four points tall where `plus` is thirteen, and a bordered button
+# is as tall as its label, so read off the window they came back 37.5x20.5
+# and 37.5x11.5 — three heights in one footer with Done's 24 beside them, and
+# an 11.5pt target on the button that deletes things. Each glyph is held to a
+# 16pt box now, which makes both 40x24. The floor is that rather than an
+# equality with it, so a macOS that pads a bordered button differently does
+# not fail this while one that shrinks the target does; and the numbers are
+# printed on a pass, since an assertion whose evidence appears only when it
+# fails cannot be audited from a passing run.
+#
+# **`size` is destructured, never indexed where it stands.** `item 1 of (size
+# of b)` builds a specifier System Events will not resolve — "Can't make item
+# 1 of size of «class butT» 1 of … into type text" — which is the recursive-
+# walk trap one step along: let `size` evaluate first, as `set {bw, bh} to
+# size of b` does, and two levels down is fine. A handler is the other half
+# of that trap: `size of el` for an element passed into one, under a `tell
+# application` of its own, is ERR for every element including the window.
+# **`beside` and `named` are kept words** here too, beside `titled`, `bottom`
+# and `middle` — both die at compile time, which is the cheap half.
+read -r -d '' IDENTITIES_WINDOW <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	click menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1
+	set howMany to 0
+	repeat 12 times
+		delay 0.25
+		set howMany to count of (every window whose title is "Identities")
+		if howMany > 0 then exit repeat
+	end repeat
+	if howMany is 0 then return "NO-WINDOW"
+	set g to UI element 1 of (first window whose title is "Identities")
+	set plusBox to ""
+	set lessBox to ""
+	set lessSays to ""
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		if (role of b as text) is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says is "New identity" or says ends with "this identity" then
+				set {bw, bh} to size of b
+				if says is "New identity" then
+					set plusBox to (bw as text) & "x" & (bh as text)
+				else
+					set lessBox to (bw as text) & "x" & (bh as text)
+					set lessSays to says
+				end if
+			end if
+		end if
+	end repeat
+	if plusBox is "" or lessBox is "" then return "NO-FOOTER plus=[" & plusBox & "] minus=[" & lessBox & "]"
+	set sheeted to 0
+	set seen to ""
+	repeat with other in windows
+		set n to count of sheets of other
+		set sheeted to sheeted + n
+		set seen to seen & "[" & (title of other as text) & " sheets=" & n & "]"
+	end repeat
+	return "FOOTER windows=" & (count of windows) & " identities=" & howMany & " sheets=" & sheeted & " plus=" & plusBox & " minus=" & lessBox & " minusSays=[" & lessSays & "] seen=" & seen
+end tell
+APPLESCRIPT
+raise
+ident_window=$(osascript -e "$IDENTITIES_WINDOW" 2>&1)
+case "$ident_window" in
+    FOOTER*) ;;
+    NO-WINDOW) fail "File ▸ Identities… is live and opened no window" ;;
+    NO-FOOTER*) fail "the Identities window has no + and − pair in its footer: $ident_window" ;;
+    *) fail "the Identities window could not be read at all: ${ident_window:-nothing}" ;;
+esac
+echo "window-check: Identities — $ident_window"
+case "$ident_window" in
+    *"windows=2 identities=1 "*) ;;
+    *) fail "Identities is not one window beside the host window: $ident_window" ;;
+esac
+case "$ident_window" in
+    *" sheets=0 "*) ;;
+    *) fail "Identities put a sheet on the host window, where it is meant to be a window
+       of its own: $ident_window" ;;
+esac
+plus_box=${ident_window#*plus=}
+plus_box=${plus_box%% *}
+minus_box=${ident_window#*minus=}
+minus_box=${minus_box%% *}
+[ "$plus_box" = "$minus_box" ] \
+    || fail "the Identities footer's + is $plus_box and its − is $minus_box — a bordered
+       button is as tall as its label, and the glyphs are meant to be held to
+       one box so that both come out the same"
+awk -v box="$plus_box" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 40 && d[2] >= 24) }' \
+    || fail "the Identities footer's buttons are $plus_box, under the 40x24 a 16pt glyph
+       box gives them — which is the size of the Done they were measured against"
+echo "window-check: the Identities footer's + and − are both $plus_box"
+
+# Asked again it comes forward rather than opening a second one, and the menu
+# item stays live while it is the window in front — `front()` needs no store,
+# where `AppActions` is nil whenever the host window is not key, this window
+# included. That liveness is the premise for the click below landing at all:
+# greyed, it would do nothing and one window would be the right answer for
+# the wrong reason.
+#
+# Then it is closed, because everything after this reads `front window` and
+# would otherwise measure this one — the editors' block resizes it to
+# 1220x1000 first of all.
+read -r -d '' IDENTITIES_AGAIN <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	set live to "?"
+	try
+		set live to enabled of menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1 as text
+	end try
+	if live is not "true" then return "ITEM-DEAD " & live
+	click menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1
+	delay 1.2
+	set again to count of (every window whose title is "Identities")
+	-- the host window's own title is read back below rather than asserted:
+	-- with a host picked it is not the bare "Hosts" the Window menu lists
+	-- it as, and a check that named it failed here against a correct build.
+	set shut to "NO-CLOSE-BUTTON"
+	set w to first window whose title is "Identities"
+	repeat with i from 1 to (count of UI elements of w)
+		set b to UI element i of w
+		try
+			if (description of b as text) is "close button" then
+				click b
+				delay 1.2
+				set shut to (count of (every window whose title is "Identities")) as text
+				exit repeat
+			end if
+		end try
+	end repeat
+	return "AGAIN identities=" & again & " afterClose=" & shut & " left=" & (count of windows) & " front=[" & (title of front window as text) & "]"
+end tell
+APPLESCRIPT
+# Raised again, as every menu read here is: this one reads File with
+# **Identities** key, which is the state the assertion is about, and `raise`
+# fronts the process without changing which of its windows that is.
+raise
+ident_again=$(osascript -e "$IDENTITIES_AGAIN" 2>&1)
+case "$ident_again" in
+    AGAIN*) ;;
+    ITEM-DEAD*) fail "File ▸ Identities… greyed out while Identities was the window in front,
+       so nothing below was asked: $ident_again" ;;
+    *) fail "asking for Identities a second time could not be read: ${ident_again:-nothing}" ;;
+esac
+echo "window-check: Identities — $ident_again"
+case "$ident_again" in
+    *"identities=1 "*) ;;
+    *) fail "asking for Identities twice gave more than one window: $ident_again" ;;
+esac
+case "$ident_again" in
+    *"afterClose=0 left=1 "*) ;;
+    *) fail "closing Identities did not leave the host window alone: $ident_again" ;;
+esac
+case "$ident_again" in
+    *"front=[Identities]") fail "closing Identities left it in front: $ident_again" ;;
+esac
+kill -0 "$window_pid" 2>/dev/null \
+    || fail "the app died opening or closing Identities: $ident_window / $ident_again"
+echo "window-check: Identities opens once, and closing it leaves the host window in front"
+
 # --- neither editor's tab scrolls -----------------------------------------
 #
 # **The rule is that neither tab of either editor ever scrolls**, and until
@@ -1055,6 +1233,16 @@ tell application "System Events"
 	end tell
 end tell
 APPLESCRIPT
+# **Raised, which it was not until 2026-12-07.** This reads the Host menu
+# twenty times and presses a key between the reads, and behind another app
+# both go wrong together: `AppActions` is nil with no key window, so every
+# `Edit Group…` reads as disabled, while the keys go to whatever *is* in
+# front and the selection never moves — so it answers "no group", which is
+# word for word what a sidebar with no groups in it would answer. It did,
+# against a build whose sidebar drew Production and EU twenty lines above.
+# The audit that found it found one more, before `NARROWEST`; nothing else
+# here reads a menu without raising first.
+raise
 picked=$(osascript -e "$PICK_GROUP" 2>&1)
 [ "$picked" = "a group" ] || fail "could not arrow to a group for the group editor: $picked"
 
@@ -1280,6 +1468,11 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
+# Raised, for the reason given at PICK_GROUP: this reads the Host menu after
+# every one of its sixteen presses, and behind another app they would all
+# read disabled — which is `offGroup=16 onGroup=0`, and the "never reached a
+# group" the case below fails on.
+raise
 narrowest=$(osascript -e "$NARROWEST" 2>&1)
 kill -0 "$window_pid" 2>/dev/null \
     || fail "the window crashed at its narrowest, arrowing through the sidebar: $narrowest"

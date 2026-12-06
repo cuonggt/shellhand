@@ -563,6 +563,43 @@ not have reported a bar: **ask what would have to be true for this assertion
 to fail, and then make that happen.** A check nobody has seen fail is a
 check nobody has seen.
 
+### Two menu reads that were never raised
+
+A fourth of the same family, found on 2026-12-07 by auditing every
+`osascript -e` in `window-check.sh` for a `raise` since the last read: the
+arrow walk to a group before the group editor had none, and neither did the
+one at the narrowest window. Both of them read the **Host** menu after every
+key press, and behind another app the two halves fail together — `AppActions`
+is nil with no key window, so every `Edit Group…` reads as disabled, while
+the keys go to whatever is in front and the selection never moves. So the
+first answers
+
+    could not arrow to a group for the group editor: no group
+
+which is word for word what a sidebar with no groups in it would say. It did
+exactly that against a build whose sidebar had drawn Production and EU twenty
+lines above, the run having been started with iTerm2 in front; with a `raise`
+in front of each, the same run on the same build passes. This is not the
+empty-string shape — the answer is a word of the helper's own choosing, as
+the rule asks — but it is the same defect one level up: **a word that is
+right for the wrong reason.** The reader has to be unable to be wrong about
+its own premise, and "the app is in front" is a premise, so `raise` either
+holds it or fails saying so.
+
+`PICK_GROUP` had gone without one since it was written, in every version of
+the script. Checked rather than remembered, over all 27 commits that touch
+the file: the nearest `raise` above that line is 56 lines away in the
+earliest version that has it and 64 in the newest, and both times it is the
+one belonging to the host editor's fit check before it. `fb0f5f0` — the
+commit whose own message is "raise before every menu read" — added five, four
+of them on the line immediately above a read, and this one was the menu read
+it walked past. The other, at the narrowest window, read no menu at all then;
+it gained its `Edit Group…` poll a release later, in `5baf250`, and went in
+without one.
+
+That is exactly why nothing showed: a step that only passes when the step
+before it happened to leave the app in front looks like a step that passes.
+
 ## Does it fit
 
 The test for "does it fit" is the form's scroll area — the `AXScrollArea`
@@ -632,12 +669,38 @@ from the sheet. A first attempt that measured through a walk found nothing,
 reported `0`, and so claimed a pane ended 872pt above the foot of a 757pt
 window — **and passed**. Make a helper that finds nothing fail.
 
+**Depth was only half of it: `size` must evaluate before it is indexed.**
+Measuring the Identities footer, two levels down, `size of b as text` came
+back fine — "4024", the list run together — while `item 1 of (size of b)`
+beside it died with
+
+    Can't make item 1 of size of «class butT» 1 of «class sgrp» 1 of
+    window "Identities" of «class pcap» "Shellhand" into type text
+
+because `item 1 of …` makes the whole thing one specifier for System Events
+to resolve rather than a list to index. `set {bw, bh} to size of b` is the
+shape that works — which is what the editors' fit check already does, as
+`set {sw, sh} to size of sheetEl`, so the idiom was there to copy and the
+rule above read as being about depth alone. It is about both: **destructure
+it, at whatever depth.**
+
+**A handler is the other half.** Passed into one of its own —
+`on describe(el, depth)` wrapping a `tell application "System Events"` —
+`size of el` is an error for *every* element, the window included, while
+`role`, `description` and `AXHelp` all answer. A tree-printing helper
+written that way reported `size=ERR` down the whole walk, which reads as
+the rule above when it is only the handler. Read geometry where the
+reference was made.
+
 **`titled` and `bottom` join the kept words** — `middle`, `items`, `times`,
-`buttons`, `row`, `th`, `my`. `set titled to …` is read as setting a property
-of the process ("Can't set titled of process") and gets through
-`osacompile`, failing only at run time; `set bottom to …` is an assignment to
-a constant and fails at compile. Compiling first is necessary and not
-sufficient.
+`buttons`, `row`, `th`, `my` — **and so do `beside` and `named`**. `set
+titled to …` is read as setting a property of the process ("Can't set titled
+of process") and gets through `osacompile`, failing only at run time; `set
+bottom to …` is an assignment to a constant and fails at compile. `beside`
+is a parameter name — "Expected expression but found parameter name" — and
+`named` a property or key form, both at compile. This project's own
+vocabulary is full of both (`shownBeside`, `Show Beside`, "named by"), so
+they are easy to reach for; compiling first is necessary and not sufficient.
 
 ## Arrowing
 
