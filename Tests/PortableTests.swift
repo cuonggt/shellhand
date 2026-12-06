@@ -400,6 +400,67 @@ nonisolated struct PortableTests {
         #expect(try Portable.parse(text).version < Portable.syncFrom)
     }
 
+    /// **A sync file still imports, and nothing writes one.** Syncing between
+    /// Macs was taken out on 2026-12-06, which leaves `shellhand-sync.yml`
+    /// sitting in a folder on the Macs of anybody who used it in 0.3.0 or
+    /// 0.4.0 — their list, in a file this app no longer has any other way to
+    /// read. The parser refuses a key it cannot account for, so dropping
+    /// version 6 from it would turn that whole list away at File ▸ Import….
+    ///
+    /// Written out by hand here, since there is no writer left to make one:
+    /// that is the point of the test, and a fixture is what an old file is.
+    /// The ids and stamps land in columns nothing reads, the tombstones are
+    /// dropped, and the records match by **name**, as every import does.
+    @Test("a version 6 sync file still imports")
+    func readsASyncFile() throws {
+        let document = try Portable.parse("""
+            version: 6
+            identities:
+              - id: i1
+                revised: 1764000000
+                name: deploy
+                user: deploy
+                key: ~/.ssh/id_ed25519
+            groups:
+              - id: g1
+                revised: 1764000001
+                name: Production
+            hosts:
+              - id: h1
+                revised: 1764000002
+                name: db-01
+                addr: 10.0.0.1
+                group: Production
+                identity: deploy
+            deleted:
+              - id: h9
+                kind: host
+                name: old-box
+                at: 1764000003
+            """)
+        #expect(document.version == 6)
+        #expect(document.hosts.count == 1)
+        #expect(document.groups.count == 1)
+        #expect(document.identities.count == 1)
+        // Read rather than refused, and then dropped: nothing acts on a
+        // tombstone any more.
+        #expect(document.deleted.count == 1)
+
+        // And it merges, which is what File ▸ Import… does with it. Matched
+        // by name into a list that has none of it.
+        let plan = try Portable.merge(document, into: Snapshot())
+        #expect(plan.hosts.count == 1, "the plan wrote no host")
+        #expect(plan.hosts.first?.name == "db-01")
+        #expect(plan.groups.first?.name == "Production")
+        #expect(plan.identities.first?.name == "deploy")
+        // The host keeps what the file filed it under and what it points at,
+        // by the ids the merge minted rather than the file's.
+        let group = try #require(plan.groups.first)
+        #expect(plan.hosts.first?.groupId == group.id)
+        let identity = try #require(plan.identities.first)
+        #expect(plan.hosts.first?.identityId == identity.id)
+    }
+
     /// Version 6 is the one that may carry ids, stamps and tombstones, and
     /// the parser refuses a key it cannot account for — so a file announcing
     /// 5 and carrying them is refused rather than read half way.
