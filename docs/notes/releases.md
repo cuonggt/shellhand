@@ -761,6 +761,26 @@ together.
 - **Ungrouped carries no count** where every group now has one. Its row is a
   `header`, the case shared with "Hosts" and "Matching", so giving it one
   means an optional count on a case that mostly should not carry one.
+
+  **Fixed since (2026-12-06), and the reason written here for leaving it was
+  the wrong way round.** An optional count on `header` would indeed have
+  been wrong — but that was never the choice, because Ungrouped is not a
+  header. It is a **place**: a host dropped on it is taken out of its group,
+  which is how one is unfiled by hand, where "Hosts" heads the tree and
+  "Matching" labels a search and neither of those is anywhere. Being built
+  as a header is also why the view had to match on its row id to know it
+  took a drop. So it has a case of its own, `ungrouped(count:)`, and the id
+  match is gone with it. The count is the loose hosts' own number and not
+  the tree's at `""`, which is the parent id of every top-level group as
+  well as the group id of a host filed nowhere, and so answers with the
+  whole list. Its row became `UngroupedRow`, a view like its three
+  neighbours rather than a `Text` built inline, which is what let the counts
+  be read off the render (`Tests/SidebarCountsTests.swift`): All Hosts', a
+  group's and Ungrouped's rightmost ink land in one column, the indent does
+  not carry the number with it, and the row is no taller for having one.
+  **That rule was nowhere in writing** — not Ungrouped's, not the group
+  counts this release added, not All Hosts' — which is how the omission
+  happened; it is a convention now.
 - **`window-check` reads two scroll areas per tab in the host editor** —
   "General fits fits, Advanced fits fits", against the group editor's one
   each — and `*SCROLLS*` is tested before `*fits*fits*`. Nothing is wrong

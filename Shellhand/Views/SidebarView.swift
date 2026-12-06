@@ -233,7 +233,9 @@ struct SidebarView: View {
         // The root is a place too, and clicking the row already selected is
         // how you ask for the whole list back once a tab has taken the pane.
         case .allHosts: onBrowse(.allHosts)
-        case .header, .host: break
+        // Ungrouped is a place to drop on, not one the pane goes to: the
+        // whole list is the row above it and shows those hosts among the rest.
+        case .header, .ungrouped, .host: break
         }
     }
 
@@ -256,28 +258,29 @@ struct SidebarView: View {
     private func view(of row: Row) -> some View {
         switch row.kind {
         case let .header(title):
-            // Indented like any other row: Ungrouped stands inside All Hosts
-            // beside the groups, where at depth 0 it sat out to their left
-            // and read as heading the lot of them again.
-            let header = Text(title)
+            // "Hosts" over the tree and "Matching" over a search: a label
+            // over a run of rows, and nowhere. Indented like any other row.
+            Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.leading, indent(row.depth))
                 .selectionDisabled()
-            // "Ungrouped" is a place a host can be put, so it takes a drop
-            // and is how a host is taken out of a group by hand. "Matching"
-            // is a label over search results and is not anywhere.
-            if row.id == "label:ungrouped" {
-                header
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-                    .background(highlight(row.id))
-                    .dropDestination(for: ListItem.self) { items, _ in
-                        accept(items, into: "")
-                    } isTargeted: { over(row.id, $0) }
-            } else {
-                header
-            }
+        case let .ungrouped(count):
+            // Indented like any other row — at depth 0 it sat out to the
+            // groups' left and read as heading the lot of them again. A
+            // place a host can be put: dropping one here is how it is taken
+            // out of a group by hand. The whole row takes it, the indent and
+            // the gap before the count included, which is what the shape is
+            // for, and says so while the drag is in the air.
+            UngroupedRow(count: count)
+                .padding(.leading, indent(row.depth))
+                .selectionDisabled()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+                .background(highlight(row.id))
+                .dropDestination(for: ListItem.self) { items, _ in
+                    accept(items, into: "")
+                } isTargeted: { over(row.id, $0) }
         case let .allHosts(count):
             // Selected like a group or a host, at the owner's word: the root
             // of the tree is a place, and a place you can go to is a place
@@ -617,6 +620,31 @@ struct GroupRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// The hosts filed nowhere: a header to look at, and a place to drop on.
+///
+/// **It says how many, as All Hosts and every group do**, in their column —
+/// flush with the row's trailing edge, since none of the three is padded
+/// there. It was the one way into the list that stood bare, which is what
+/// being built as a plain `header` cost it: that case is "Hosts" over the
+/// tree and "Matching" over a search, and a label over a run of rows has
+/// nothing to count.
+struct UngroupedRow: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("Ungrouped")
+            Spacer(minLength: 6)
+            Text("\(count)")
+        }
+        // The whole row in the type the counts beside it are already drawn
+        // in, this row's own words included: it is a header, so it is a
+        // header's size throughout rather than a name with a count after it.
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }
 

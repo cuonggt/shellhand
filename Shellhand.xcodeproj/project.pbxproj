@@ -71,6 +71,7 @@
 		48D93606D6251F073720B72C /* os-manjaro.svg in Resources */ = {isa = PBXBuildFile; fileRef = 55626C93133D56BA95614439 /* os-manjaro.svg */; };
 		4BD192A73383CC157A49EFF2 /* TreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D441F061EB58A1F727AEA0 /* TreeTests.swift */; };
 		4BE0E2383EB1E9F5431DE282 /* SyncFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DDBC7A78E3847EF85ED64C /* SyncFile.swift */; };
+		4D30D49AA64FEB2680A0458D /* SidebarCountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182E37C21B1794204D0221E9 /* SidebarCountsTests.swift */; };
 		4EA514D06BF43536383A7244 /* os-rhel.svg in Resources */ = {isa = PBXBuildFile; fileRef = BF83845D3EE0A5EF096D91B0 /* os-rhel.svg */; };
 		509091F17AAF61F636DC2043 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58931B72F5BD5A2BCA9AF6D4 /* ThemeTests.swift */; };
 		51CEAF67B7FFE5E459CF515D /* os-sles.svg in Resources */ = {isa = PBXBuildFile; fileRef = E076F9E53ED12B3045F8A6E6 /* os-sles.svg */; };
@@ -228,6 +229,7 @@
 		15DDBC7A78E3847EF85ED64C /* SyncFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFile.swift; sourceTree = "<group>"; };
 		172A21087C4DF4A6CDD738DD /* os-freebsd.svg */ = {isa = PBXFileReference; path = "os-freebsd.svg"; sourceTree = "<group>"; };
 		17BE9EAB65DE445A9E268752 /* SFTPFarEndTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPFarEndTests.swift; sourceTree = "<group>"; };
+		182E37C21B1794204D0221E9 /* SidebarCountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarCountsTests.swift; sourceTree = "<group>"; };
 		18AEC282492A0EB7F7C69600 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		19949C3151960ACCBC25FF94 /* os-netbsd.svg */ = {isa = PBXFileReference; path = "os-netbsd.svg"; sourceTree = "<group>"; };
 		1A1E1982747B39B2219C4D67 /* SFTPRealServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPRealServerTests.swift; sourceTree = "<group>"; };
@@ -480,6 +482,7 @@
 				92963BFA25E6683E3DB57652 /* SFTPTransferTests.swift */,
 				6ABAA816E3EA039F63AB0B6D /* SFTPWireTests.swift */,
 				2BC2178830C8666996C59D1D /* SheetHeightTests.swift */,
+				182E37C21B1794204D0221E9 /* SidebarCountsTests.swift */,
 				82A997119B2CC5E497A51D04 /* SidebarRowsTests.swift */,
 				C0CF29EBA0986A68187D8D5A /* SSHArgsTests.swift */,
 				ACE990965FED1D8D36CAF7C0 /* SSHConfigFileTests.swift */,
@@ -882,6 +885,7 @@
 				458CA409CA7BC5CAD2B96AE1 /* SessionTitleTests.swift in Sources */,
 				11FE2167ECBBCA1687B0913E /* SettingsFileTests.swift in Sources */,
 				A3383A32655BFC16E83BC3BD /* SheetHeightTests.swift in Sources */,
+				4D30D49AA64FEB2680A0458D /* SidebarCountsTests.swift in Sources */,
 				A967E12D8A3D8405DFFFEA00 /* SidebarRowsTests.swift in Sources */,
 				CEDAB3A5BBE2915170D1A377 /* StoreTests.swift in Sources */,
 				D6301F793C19D60206D9BBD8 /* SyncFileTests.swift in Sources */,

@@ -625,7 +625,23 @@ credentials, which is most of it.
 - **The pane tells the truth about the list.** A group counts everything
   beneath it (`Browsing.summary`): "Production · 1 host" held seven. The
   whole list counts every group as it counts every host — "12 hosts, 2
-  groups" was said of four. **The sidebar heads its tree Hosts, All Hosts is
+  groups" was said of four. **Every way into the list says what it holds, in
+  one column down the sidebar**: All Hosts the whole list, a group
+  everything beneath it as the pane counts it (`SidebarRows`'s `group`,
+  `GroupRow`), and Ungrouped the hosts filed nowhere (`ungrouped`,
+  `UngroupedRow`) — each flush with the row's trailing edge, none of the
+  three padded there, read off the render in `SidebarCountsTests` with a
+  control, since a number out of its column is invisible without driving the
+  sidebar. It counted on All Hosts alone, so Production stood bare beside a
+  pane saying "3 hosts" of it one click away; then Ungrouped stood bare
+  beside both, for being built as a `header` — the case "Hosts" and
+  "Matching" use, a label over a run of rows with nothing to count.
+  **Ungrouped is not one of those: it is a place**, since a host dropped on
+  it is taken out of its group, so it has a case of its own and the view no
+  longer matches on its row id to know it takes a drop. Its count is the
+  loose hosts' own number, **never the tree's at `""`**, which is the parent
+  id of every top-level group as well and so answers with the whole list.
+  **The sidebar heads its tree Hosts, All Hosts is
   the row under it, and everything the list holds is inside All Hosts** —
   the groups and Ungrouped one level in from it, as a group's own hosts are
   one level in from the group — at the owner's word (2026-12-04): it headed

@@ -12,6 +12,16 @@ nonisolated struct SidebarRow: Identifiable, Equatable {
         /// included. The sidebar said nothing here while the pane, one click
         /// away, said "Production · 3 hosts" of the very same group.
         case group(Group, expanded: Bool, count: Int)
+        /// The hosts filed nowhere, and how many that is.
+        ///
+        /// Its own case rather than a `header`, which is what it was: it is a
+        /// **place** — a host dropped on it is taken out of its group, so it
+        /// is the way one is unfiled by hand — where "Hosts" heads the tree
+        /// and "Matching" labels a search, and neither of those is anywhere.
+        /// Being a header is why it was the one way into the list that said
+        /// nothing of what it holds, and why the view had to match on its id
+        /// to know it took a drop.
+        case ungrouped(count: Int)
         case host(Host, showPath: Bool)
     }
     let id: String
@@ -68,7 +78,15 @@ nonisolated enum SidebarRows {
         // groups rather than above them: inside All Hosts, at their depth.
         let loose = tree.ungrouped
         if !loose.isEmpty {
-            out.append(SidebarRow(id: "label:ungrouped", kind: .header("Ungrouped"), depth: 1))
+            // Everything beneath it, as a group counts what is beneath it and
+            // All Hosts the whole list — which here is the run of rows under
+            // it, nothing being filed inside Ungrouped. Taken from the hosts
+            // themselves, not from the tree at `""`: that is the parent id of
+            // every top-level group as well as the group id of a host filed
+            // nowhere, so asking the tree what is beneath it answers with the
+            // whole list.
+            out.append(SidebarRow(
+                id: "label:ungrouped", kind: .ungrouped(count: loose.count), depth: 1))
             out += loose.map {
                 SidebarRow(id: "host:\($0.id)", kind: .host($0, showPath: false), depth: 1)
             }

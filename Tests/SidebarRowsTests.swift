@@ -127,6 +127,35 @@ nonisolated struct SidebarRowsTests {
         #expect(!rows.contains("label:ungrouped"))
     }
 
+    /// **Every way into the list says what it holds**, and Ungrouped is a way
+    /// in: a host dropped there is taken out of its group, so it is where an
+    /// unfiled one lands. It was the one row of the three that stood bare,
+    /// because it was built as a `header` — the case "Hosts" and "Matching"
+    /// use, and neither of those is a place.
+    @Test("Ungrouped says how many hosts are filed nowhere")
+    func ungroupedCount() {
+        // Three hosts in the list, one of them filed nowhere.
+        let rows = SidebarRows.build(tree: tree, collapsed: [], matching: nil)
+        #expect(rows.contains { $0.kind == .ungrouped(count: 1) })
+
+        // The run beneath it, counted — **not** what the tree holds at `""`,
+        // which is the parent id of every top-level group as well as the
+        // group id of a host filed nowhere, and so answers with the lot.
+        let several = Tree(Snapshot(
+            groups: [Group(id: "prod", name: "Production")],
+            hosts: [
+                Host(id: "h1", name: "web", groupId: "prod"),
+                Host(id: "h2", name: "laptop"),
+                Host(id: "h3", name: "desk"),
+            ]))
+        let built = SidebarRows.build(tree: several, collapsed: [], matching: nil)
+        #expect(built.contains { $0.kind == .ungrouped(count: 2) })
+        // And the labels that are not places stay plain headers.
+        #expect(built.contains { $0.kind == .header("Hosts") })
+        #expect(SidebarRows.build(tree: tree, collapsed: [], matching: [Self.snapshot.hosts[0]])
+            .contains { $0.kind == .header("Matching") })
+    }
+
     /// **Hosts heads the tree, All Hosts is the row under it, and the groups
     /// are inside All Hosts**, at the owner's word. It headed these rows
     /// Groups, because Hosts as a peer of Ungrouped read as the name of the
