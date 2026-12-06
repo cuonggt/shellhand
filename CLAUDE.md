@@ -1164,6 +1164,16 @@ credentials, which is most of it.
   at a process that does not exist. It is the shape the Advanced segment and
   the editors' scroll areas each had: **ask what would have to be true for
   this to fail, and then make that happen.**
+  The same sweep found a second, by reading the script's order instead:
+  **the narrowest-window check asked only that the window's title mention
+  Production**, where the step before it arrows until Edit Group… is
+  enabled and so leaves a group selected — the title said it before the
+  first key was pressed, and arrows that did nothing would have passed.
+  It counts the presses where Edit Group… is live and the presses where it
+  is not, and needs both: `971 offGroup=12 onGroup=4` driven, where
+  pressing nothing gives `offGroup=0 onGroup=16`. **An assertion whose
+  evidence is printed only when it fails cannot be audited from a passing
+  run**, so the counts are printed either way.
   → [passing on silence](docs/notes/driving.md#passing-on-silence)
 - **Measure the toolbar, do not trust the placement names.** Its buttons
   publish `AXHelp`, so walking the window's `AXToolbar` and printing each

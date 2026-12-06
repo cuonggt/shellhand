@@ -1127,6 +1127,25 @@ echo "window-check: Settings' Sync pane is reached, off, and says no password tr
 # `Panes.paneMinimum` holds the column still. Asking for a window smaller than
 # it can be leaves AppKit holding it at its narrowest; then the sidebar is
 # arrowed up to its top and down to its end, every group and host picked.
+#
+# **It counts the presses where a group is selected and the presses where
+# one is not, and both have to happen.** This asked only that the window's
+# title mention Production somewhere in the trail — and the step before it,
+# `PICK_GROUP`, arrows until Edit Group… is enabled, so a group is already
+# selected when this begins. The title said Production before the first key
+# was pressed. Had the arrows done nothing at all — the keyboard lost, the
+# outline not taking focus — the trail would have said it anyway, and
+# `kill -0` would then have proved only that the app survived doing nothing,
+# where the crash this guards happens on **picking** a group while already
+# narrow. Found 2026-12-06, reading the script's own order rather than a
+# measurement, after the window-tabs check above.
+#
+# So each press reads Edit Group… back out of the Host menu, as
+# `PICK_GROUP` does, and the counts have to show it both enabled and
+# disabled: standing still gives one value sixteen times, whichever it is.
+# The menu is the app's own answer, so it is also the proof the arrows
+# reached SwiftUI and not just the outline — what the title trail was
+# there for, and that is kept.
 read -r -d '' NARROWEST <<'APPLESCRIPT'
 on findOutline(el, depth)
 	if depth > 12 then return missing value
@@ -1155,14 +1174,27 @@ tell application "System Events"
 		set focused of side to true
 		delay 0.4
 		set seen to ""
+		set offGroup to 0
+		set onGroup to 0
 		repeat with theKey in {126, 125}
 			repeat 8 times
 				key code (theKey as integer)
 				delay 0.6
 				set seen to seen & " / " & (name of front window as text)
+				set groupLive to false
+				try
+					set groupLive to enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1
+				on error
+					return "NO-HOST-MENU"
+				end try
+				if groupLive then
+					set onGroup to onGroup + 1
+				else
+					set offGroup to offGroup + 1
+				end if
 			end repeat
 		end repeat
-		return ((ww as integer) as text) & seen
+		return ((ww as integer) as text) & " offGroup=" & offGroup & " onGroup=" & onGroup & " |" & seen
 	end tell
 end tell
 APPLESCRIPT
@@ -1172,9 +1204,22 @@ kill -0 "$window_pid" 2>/dev/null \
     || fail "the window crashed at its narrowest, arrowing through the sidebar: $narrowest"
 case "$narrowest" in
     NO-SIDEBAR*) fail "at its narrowest the window has no sidebar list to arrow through" ;;
-    *Production*) ;;
-    *) fail "at its narrowest the arrows never reached a group: $narrowest" ;;
+    NO-HOST-MENU*) fail "at its narrowest the Host menu could not be read, so whether a group
+       was ever picked here is unknown" ;;
 esac
-echo "window-check: at its narrowest, ${narrowest%% *}pt, the window survives picking a group"
+case "$narrowest" in
+    *onGroup=0*) fail "at its narrowest the arrows never reached a group: $narrowest" ;;
+esac
+case "$narrowest" in
+    *offGroup=0*) fail "at its narrowest a group was selected at every press, which is the
+       state the step before this one leaves behind — so nothing here shows a
+       group being picked while narrow: $narrowest" ;;
+esac
+case "$narrowest" in
+    *Production*) ;;
+    *) fail "at its narrowest the window never retitled to a group, so the arrows may
+       have moved the outline without SwiftUI hearing them: $narrowest" ;;
+esac
+echo "window-check: at its narrowest, ${narrowest%% *}pt, the window survives a group picked and left — ${narrowest%% |*}"
 
 echo "window-check: PASSED — a window loaded a store of its own and drew it"

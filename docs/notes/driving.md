@@ -463,6 +463,35 @@ at all. Pointed at the nonexistent process it answers `UNREAD View` and the
 check fails. Keeping stderr (`2>&1`) puts an osascript error in the variable
 where the case statement says it rather than reading it as agreement.
 
+**The same sweep found a second one, by reading the script's order rather
+than by substituting anything.** The narrowest-window check arrows the
+sidebar and asked only that the window's title mention Production somewhere
+in the trail — but the step right before it, `PICK_GROUP`, arrows *until
+Edit Group… is enabled*, so a group is already selected when it begins and
+the title already says Production before the first key is pressed. Had the
+arrows done nothing at all, the trail would have said it anyway, and the
+`kill -0` beside it would then have proved only that the app survived doing
+nothing — where the crash it guards happens on **picking** a group while
+already narrow. The setup guaranteed the assertion.
+
+This one needed no control to find and none could have been built from
+outside: nothing it returns distinguishes the two cases, because the
+evidence was discarded on success. An assertion whose trail is printed only
+when it fails cannot be audited by reading the log of a passing run.
+
+It counts both states now. Each press reads Edit Group… back out of the
+Host menu, as `PICK_GROUP` does, and the run has to show it both enabled
+and disabled: standing still gives one value sixteen times, whichever it
+is. The menu is the app's own answer, so it is also the proof the arrows
+reached SwiftUI rather than only the outline — which is what the title
+trail was there for, and that is kept beside the counts.
+
+Driven after the change: `971 offGroup=12 onGroup=4`, which is what the
+seeded sidebar should give — six selectable rows, of which Production and
+EU are the two groups, so eight presses up sit mostly on All Hosts and
+eight down pass through both groups. Before it, a run that pressed nothing
+would have read `offGroup=0 onGroup=16` and passed.
+
 The general rule, which is the third time it has been paid for here — after
 the Advanced segment that was never clicked and the scroll areas that could
 not have reported a bar: **ask what would have to be true for this assertion
