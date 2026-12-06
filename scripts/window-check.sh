@@ -406,6 +406,23 @@ for unwanted in EU web-1 edge-1; do
 done
 echo "window-check: folded as expected — nothing under Production is drawn yet"
 
+# **Every way into the list says what it holds**, and this walk already had
+# the numbers in it — a row reads "Ungrouped / 1" — without ever checking
+# one. Printing is not asserting: the sidebar counted on All Hosts alone
+# until 0.4.0 gave the groups theirs, Ungrouped then stood bare past that
+# release for having been built as a `header`, and either regression would
+# have been dumped here and passed. Seeded: three hosts, two of them under
+# Production with one of those inside EU, and one filed nowhere — so these
+# are the numbers a correct build draws, EU's being a row down from here
+# while Production is folded.
+for want in "All Hosts / 3" "Production / 2" "Ungrouped / 1"; do
+    echo "$rows" | grep -qF "$want" || fail "the sidebar does not say '$want'.
+       Every way into the list says what it holds, in one column: All Hosts
+       the whole list, a group everything beneath it, Ungrouped the hosts
+       filed nowhere."
+done
+echo "window-check: All Hosts, Production and Ungrouped each say what they hold"
+
 # Now open it. Focus the outline **once** and walk down pressing Right:
 # re-focusing before each press puts the selection back at the first row,
 # which is what once made group rows look permanently unreachable.
@@ -453,6 +470,12 @@ for want in Production EU web-1 edge-1 unfiled-1; do
     echo "$rows" | grep -q "$want" || fail "after opening the groups, $want is still missing"
 done
 echo "window-check: the whole tree is reachable from the keyboard"
+
+# And a nested group counts what is beneath **it**, not what is beneath its
+# parent: EU holds one of Production's two.
+echo "$rows" | grep -qF "EU / 1" \
+    || fail "with the tree open, EU does not say the one host inside it"
+echo "window-check: a group inside a group counts its own"
 
 # The selection has to actually reach the app, which is the half a screenshot
 # cannot tell you. `select` on a row sets AXSelected and SwiftUI's binding
