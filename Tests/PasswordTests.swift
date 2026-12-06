@@ -365,6 +365,14 @@ nonisolated struct PasswordTests {
         let text = try Portable.export(groups: [production], hosts: [host])
         // Past the header, which says none travels.
         let records = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
+        // **Both records have to be described first.** The line below is a
+        // `contains` over whatever the export wrote, so an export that wrote
+        // no host and no group satisfies it while saying nothing about this
+        // rule at all — a test that cannot fail, found sweeping for the shape
+        // in 2026-12-06's audit. The password is the one thing here worth
+        // being sure of.
+        #expect(records.contains { $0.contains("db-01") }, "the export described no host")
+        #expect(records.contains { $0.contains("Production") }, "the export described no group")
         #expect(!records.contains { $0.lowercased().contains("password") })
     }
 }

@@ -150,8 +150,16 @@ nonisolated struct IdentityFileTests {
         let text = try Portable.export(
             groups: [], hosts: [],
             identities: [Shellhand.Identity(id: "i1", name: "deploy", user: "deploy")])
+        // The identity has to come back, or both lines pass over an export
+        // that wrote none: nothing holds "kind:", and `first?.kind` is nil
+        // because `first` is. A key identity is the one kind that writes no
+        // `kind:` of its own, so it is the kind an export could drop in
+        // silence.
+        let read = try Portable.parse(text).identities
+        #expect(read.count == 1, "the export wrote no identity")
+        #expect(read.first?.name == "deploy")
         #expect(!text.contains("kind:"))
-        #expect(try Portable.parse(text).identities.first?.kind == nil)
+        #expect(read.first?.kind == nil)
     }
 
     @Test("a kind the reader does not know is refused rather than taken for a key")

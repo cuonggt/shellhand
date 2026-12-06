@@ -96,6 +96,10 @@ nonisolated struct KnownHostsTests {
         var resolved = host("10.0.0.1")
         resolved.configNamesKnownHosts = true
         let args = SSHArgs.build(resolved)
+        // Something was built for this machine, or the two lines below are
+        // `contains` over an empty argv and hold whatever happened.
+        #expect(args.joined(separator: " ").contains("10.0.0.1"),
+                "no argv naming the machine was built")
         #expect(!args.contains { $0.hasPrefix("UserKnownHostsFile") })
         // Its `UpdateHostKeys` goes with it: ssh turns that off by itself for
         // anyone writing that line, and pressing it back would be this app

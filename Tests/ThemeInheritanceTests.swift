@@ -182,8 +182,17 @@ nonisolated struct ThemePortableTests {
     func absent() throws {
         let yaml = try Portable.export(
             groups: [], hosts: [Shellhand.Host(id: "1", name: "web", addr: "10.0.0.1")])
+        // The host has to come back, or `!yaml.contains("theme")` passes
+        // over an export holding nothing. The line under it was already
+        // sound and the distinction is worth keeping: `first?.theme == ""`
+        // **fails** on an empty list, since the chain is nil and nil is not
+        // the empty string — where `first?.kind == nil`, in
+        // `IdentityFileTests`, passed for exactly that reason. Driven both
+        // ways 2026-12-06 with the export stubbed to write nothing.
+        let read = try Portable.parse(yaml).hosts
+        #expect(read.count == 1, "the export wrote no host")
         #expect(!yaml.contains("theme"))
-        #expect(try Portable.parse(yaml).hosts.first?.theme == "")
+        #expect(read.first?.theme == "")
     }
 
     @Test("a palette in a file reaches the store through the merge")

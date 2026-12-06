@@ -96,6 +96,104 @@ host-key question is seen with its fingerprint; and answering it both ways is
 checked, the key landing in scratch on a yes and nowhere on a no. **Its first
 run found a real bug**, recorded beside the wrapped-question one.
 
+## A test that cannot fail
+
+Asked, after the three in `window-check.sh`, whether the Swift suite had any
+of the same — tests that pass whatever the code does. 992 tests in 99
+suites, swept mechanically rather than read, which is the only way a number
+that size is honest.
+
+What came back first was reassuring, and worth recording as the baseline:
+
+- **Nothing lacks a failure mechanism.** Three tests hold no `#expect` or
+  `#require` at all — `KeychainTests.forgettingNothing`,
+  `KnownHostsTests.knownIsEnough`, `SFTPChurnTests.manyAtOnce` — and all
+  three are sound: the first two fail by throwing, which is the assertion,
+  and the third records an `Issue`.
+- **No test hides its assertions behind an `if`.** Not one of the 992 has
+  every assertion inside a conditional, which is the shape that passes when
+  the condition is false.
+- Twenty keep every assertion inside a loop, but sixteen iterate a literal
+  array, which cannot be empty. The four that iterate real collections —
+  `Themes.builtIn`, `Themes.names`, `Config.example`, `OnFill.grounds` —
+  each have the collection's non-emptiness pinned by a **sibling** in the
+  same suite: empty `Themes.builtIn` fails `lookup()`, which asks
+  `Themes.named("Nord")?.name == "Nord"` and gets nil; an empty
+  `Config.example` fails the test above it, which parses it and compares
+  what came out.
+- Every `try?` is a sleep, a cleanup, or a helper handing back a sentinel.
+
+So the suite is built the right way round, and `ThemeTests.namesAreDistinct`
+is the one to keep in mind for the shape rather than the defect:
+`Set(names).count == names.count` is `0 == 0` over nothing. It is covered,
+but it is covered by accident of another test existing.
+
+**Four were not covered.** One shape, four instances: a **negative**
+assertion over something real machinery produced, with nothing pinning that
+the machinery produced anything.
+
+```swift
+@Test("the export carries no password, nor that there is one")
+func exportKeepsItOut() throws {
+    …
+    let records = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
+    #expect(!records.contains { $0.lowercased().contains("password") })
+}
+```
+
+An export that wrote no host and no group carries no password either, and
+satisfies that line while saying nothing about the rule. This is the one
+that mattered: "nothing about a password travels, not even that there is
+one" is a security property of this app, and its test passed over an empty
+file. `IdentityFileTests.keyKindIsNotWritten` is the same and worse: both its
+assertions hold for an export that wrote no identity — nothing contains
+`kind:`, and `identities.first?.kind == nil` is nil comparing equal to nil
+— and a key identity is precisely the kind that writes no `kind:`, so it is
+the one an export could drop in silence. `KnownHostsTests.configSaysWhere`
+makes two `contains` over an argv it never checks was built.
+
+`ThemeInheritanceTests.absent` is where the control corrected the reading,
+and the correction is the rule worth having: only its first line was
+vacuous. `first?.theme == ""` **fails** on an empty list, because the chain
+is nil and nil is not the empty string. So
+
+```
+#expect(foo?.bar == nil)   passes when foo is nil   — vacuous
+#expect(foo?.bar == "")    fails  when foo is nil   — sound
+```
+
+which is why a sweep for `?.` beside `== nil` is the right grep and a sweep
+for `?.` alone is not. It was written here the wrong way round first, and
+breaking the export is what said so.
+
+Each now names its premise first, so the negative means something.
+
+**Measured, and the measurement is unusually clean**, because the old
+assertions are still in these tests beside the new ones. With
+`Portable.export` stubbed to write no records at all, the run says:
+
+```
+Test "a key identity does not write its kind" recorded an issue: read.count == 1
+Test "a key identity does not write its kind" recorded an issue: read.first?.name == "deploy"
+Test "the export carries no password"        recorded an issue: records.contains { $0.contains("db-01") }
+Test "the export carries no password"        recorded an issue: records.contains { $0.contains("Production") }
+```
+
+Four issues, all of them the new lines. `!text.contains("kind:")`,
+`read.first?.kind == nil` and `!records.contains { … "password" }` recorded
+nothing — they passed, against an export writing nothing whatsoever. Both
+arms in one run.
+`configSaysWhere` is reasoned rather than driven: breaking `SSHArgs.build`
+enough to empty an argv fails hundreds of tests, so there is no clean arm
+for it.
+
+The one near-miss worth naming: `ClosingTests.guardAsksAboutItsOwn` has
+`#expect(guarding?.question(confirming: true) == nil)` — the same optional
+chain, passing if `guarding` is nil — and the line directly above it is
+`#expect(guarding != nil, "nothing stood in front of the window's
+delegate")`. Somebody had already thought of it there. That is what the
+other four were missing, and all it took was a line.
+
 ## Scratch paths
 
 **Every scratch path in the suite goes through `Tests/TestScratch.swift`**,

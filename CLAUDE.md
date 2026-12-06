@@ -528,6 +528,23 @@ credentials, which is most of it.
   something runs a program again: read output as it arrives, lock what a
   `readabilityHandler` appends to, and record a cancel apart from a failure.
   → [the cut's leftovers](docs/notes/cuts-and-sweeps.md#the-cuts-leftovers)
+- **A negative assertion needs its premise pinned, or it holds over
+  nothing.** `#expect(!records.contains { … "password" })` is satisfied by
+  an export that wrote no records at all — which is how the test for
+  "nothing about a password travels" came to pass over an empty file — so a
+  test whose claim is an absence says first that the thing it is reading was
+  produced. Four were like that, found 2026-12-06 sweeping all 992 for
+  checks that cannot fail, and the sweep's good news is the baseline: none
+  of the 992 lacks a failure mechanism, none hides every assertion behind an
+  `if`, and the loop-only ones either iterate a literal or have their
+  collection pinned by a sibling. **`?.` beside `== nil` is the grep**, not
+  `?.` alone: `foo?.bar == nil` passes when `foo` is nil, while
+  `foo?.bar == ""` fails there, since nil is not the empty string — a
+  distinction this was written down the wrong way round until the control
+  said so. Break what the test reads and watch it fail; three of the four
+  were driven that way, with the old assertions left in place beside the new
+  so one run showed both arms.
+  → [a test that cannot fail](docs/notes/testing.md#a-test-that-cannot-fail)
 - **Sweep for dead declarations both ways**: every method declared under
   `Shellhand/` against every mention anywhere — checking the **conformance**,
   not the name, so a framework's callbacks are not taken for dead — and the
@@ -2272,6 +2289,14 @@ credentials, which is most of it.
   the last:
   `--path "$(ls -1d build/Logs/Test/*.xcresult | sort | tail -1)"` — the
   timestamps are in the names, so sorting by name is sorting by time.
+- **`-only-testing` with an identifier that matches nothing says "0 tests
+  … passed" and exits 0.** A swift-testing id is
+  `ShellhandTests/SuiteType/function()` — **with the parentheses** — and
+  without them the filter matches the suite and runs none of it: "Test run
+  with 0 tests in 3 suites passed after 0.001 seconds", exit 0, which is the
+  counter's trap above again in words that read even more like success. Read
+  the count back whenever you narrow a run. Met 2026-12-06 driving a control
+  for the suite audit.
 - **Sparkle's helpers are signed again by the release script**, not a build
   phase, which cannot be ordered after a package's frameworks are embedded; the
   app is then re-signed with `--preserve-metadata`.
