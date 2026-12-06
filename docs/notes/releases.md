@@ -928,6 +928,106 @@ keeping:
   a list holding no hosts: the field's own placeholder already says what to
   type, and only the welcome says there are no hosts yet.
 
+**0.5.0 takes syncing between Macs out**, published at `7d4ea7d` with the
+feed and the cask on `dec7b23`, and live on release, feed, cask and tap.
+Nine commits of its own, past the two that closed 0.4.0 out.
+
+The feature shipped in 0.3.0 and 0.4.0 and was removed at the owner's word,
+on the one ground that settles it: **it was never run between two actual
+Macs.** Nothing it did had ever crossed a network, an iCloud Drive or a git
+remote, so the latency and the half-written file a real sync service leaves
+behind were theory from the day it shipped — and it is the one feature here
+that can lose somebody's host list. `Core/Syncing.swift`,
+`Model/SyncFile.swift`, the Settings pane, four test files and
+`SFTPClient.put` went with it.
+
+**Two things were deliberately left behind.** The `revised` column and the
+`deletions` table stay in the schema, written by nothing, because migrations
+here are append-only and a store in the wild has both; dropping them would
+mean rewriting three tables for fields nobody reads. And the parser still
+**reads** a version 6 file — the sync file's own version, with an `id` and a
+stamp per record and a `deleted` section — because it refuses a key it cannot
+account for, so dropping that would turn away the whole list of anybody who
+did sync. That claim is held by a test (`PortableTests.readsASyncFile`),
+which writes the fixture out by hand since there is no writer left to make
+one. `docs/notes/syncing.md` is kept whole, headed with what happened to it:
+none of its traps stopped being traps.
+
+Three things a user can see went with it, all small and all reported from
+real use. **Picking a host no longer opens the inspector** — it used to open
+itself a turn of the loop after every host selected, so shutting it never
+stuck. **A row's mark survives being picked**: All Hosts' glyph was held to
+`.tint`, which is exactly what macOS fills a selected row with, so the row
+most people click vanished its own icon; the same line was in two more
+places, the pane's group folders and the plain server behind an unasked
+host. **Agent forwarding is a switch**, where it was a menu of three for a
+setting with two answers, and inheriting survives two positions because
+moving the switch back to what inheriting gives goes back to inheriting.
+Ungrouped's count, the last of the walk-after-0.3.0 items named and left,
+landed first.
+
+**The suite went 988 → 963**, four of sync's own files out and a dozen new
+checks in. Most of the cycle was checking rather than features: **five
+things that could not fail** were found and closed, and the shape they share
+is that a failed read and a real absence look identical. One assertion in
+`window-check.sh` asked for the empty string every failed read hands back —
+pointed at a process that does not exist, it reported success. One asked for
+a state the step before it already guaranteed. One read the host editor's
+two scroll areas without saying which was which. `askpass-helper-check.sh`
+had no failing exit status at all. And four assertions in the Swift suite
+were negatives over records nothing said had been written, including the one
+for "no password travels", which had been passing over an export that wrote
+nothing.
+
+**The narrowest-window number is not stable, and that was nearly read as a
+regression.** `window-check.sh` printed 971 and then 838 in one sitting on
+one build; the 838 was reproduced against the previous build by stashing the
+day's changes and rebuilding, which is what settled it. It asks for a 600pt
+window and reads back what AppKit holds it at a second later — a race with
+the inspector column settling. What the check asserts, that the window
+survives a group picked there, is sound; the number beside it is not a
+measurement to compare across runs.
+
+**The release run was the owner's to start.** An account-level `PreToolUse`
+compliance hook blocks any shell command naming Apple's notary tool, which
+it treats as an App Store submission; for a Developer ID app, notarization
+is Gatekeeper's malware scan and has nothing to do with review, but the hook
+cannot tell, and the assistant will not disable a safety hook to get past
+one. A credential-free run (`--skip-notarize`) proved everything up to that
+point from the assistant's shell, and the owner ran the real one in a
+terminal, where no hook applies. Both credentials were checked first, as the
+line above says to: both were there, and both notarizations were accepted
+first time — app `cf5fbe39`, DMG `3e667e09`.
+
+**Verified after it went out**, every link against GitHub rather than a
+local exit code: the tag fetched back resolves to `7d4ea7d48321…`, which is
+the release's target; the DMG hashed to `96480fd6…` as it streamed from the
+release, matching both what was built and what the cask carries — hashed
+**before** the feed naming it was committed, so a bad upload could not have
+been blessed; `appcast.xml` and the cask compared on `main` by blob sha
+through the API and again by bytes from `raw.githubusercontent`, since the
+CDN can answer stale; and the feed's own URL answered 200 at 15,746,679
+bytes, the asset's own length. The published notes match
+`docs/release-notes/0.5.0.md` character for character, where 0.4.0's
+differed by a trailing blank line GitHub had added. The DMG **shrank**
+257,564 bytes, −1.61%, against 2,073 lines added and 3,644 removed across 53
+files — so there was nothing to mount and compare. The tap's clone was
+already current at `dd5aab7` this time, and the diff that went in was again
+exactly two lines, the version and the digest moving together.
+
+**One check reported a defect that was not there**, which is worth keeping
+beside the five above. Reading the appcast's new entry back, the version,
+the build and the release notes all came out MISSING — because Sparkle
+writes those as elements rather than attributes and wraps the notes in a
+`<description sparkle:format="markdown">` CDATA block, while the patterns
+asked for attributes and a bare `<description>`. The raw XML was correct
+throughout. Look at the thing before filing the report: a reading of
+"missing" is a claim about the reader as much as about the subject.
+
+**No walk ran for this cycle**, so 0.5.0 closes none. What it carries came
+from the owner's own use of 0.4.0 rather than from a drive, and a walk is
+open.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody

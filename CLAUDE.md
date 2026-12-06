@@ -2434,16 +2434,17 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.4.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.5.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
 fast-forward it before copying a cask in — it was two versions behind when
 0.4.0 went out, and copying over it would have clobbered 0.3.0's commit.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
-keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notarytool
+keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
 profile `Shellhand` before 0.4.0, where it stopped the run at notarization
-after the build, the signing and the checks had all passed. Neither is
+after the build, the signing and the checks had all passed. Both were there
+for 0.5.0 and the run went straight through. Neither is
 visible until the step that needs it. Only the key is irrecoverable —
 without it every shipped app is stranded, so it is also backed up off this
 disk — while the profile is re-stored with an Apple ID and an app-specific
@@ -2454,7 +2455,16 @@ user meets included. Every release is checked the same way before and after
 publishing: hash a download as it streams, compare a release page's notes
 as JSON, and fetch the tag `gh release create` made before comparing the
 release's target to it. A DMG that grew more than its changes explain is
-mounted beside the last one and compared file by file before it goes out. Don't predict when a release will reach an installed copy, and never
+mounted beside the last one and compared file by file before it goes out.
+**The run itself is the owner's to start, not the assistant's.** An
+account-level `PreToolUse` hook on this Mac blocks any shell command naming
+Apple's notary tool, reading it as an App Store submission — which for a
+Developer ID app it is not, notarization being Gatekeeper's own scan, but
+the hook cannot tell and a safety hook is not something to switch off.
+`--skip-notarize` proves everything up to that point from here; the real run
+goes in a terminal, where no hook applies, and everything after it — the
+release, the feed, the cask, the tap and the checks — comes back here.
+Don't predict when a release will reach an installed copy, and never
 trigger Check for Updates from here.
 → [every release](docs/notes/releases.md#every-release)
 
