@@ -236,8 +236,9 @@ struct GroupEditorSheet: View {
                         onChoose: { group.theme = $0 })
                 }
                 LabeledContent("Agent forwarding") {
-                    AgentChoice(choice: $group.forwardAgent, inherited: inheritedAgent(above),
-                                carried: "Carried to these hosts")
+                    AgentSwitch(choice: $group.forwardAgent,
+                                inherited: above.forwardAgent,
+                                from: above.forwardAgentFrom)
                 }
             }
 
@@ -496,10 +497,6 @@ struct GroupEditorSheet: View {
     }
 
     /// What the groups above this one say about the agent.
-    private func inheritedAgent(_ above: FromAbove) -> String {
-        Effective.inheritedAgent(above.forwardAgent, from: above.forwardAgentFrom)
-    }
-
     /// Whether what is wrong is on the Advanced tab. The ssh options are the
     /// only thing over there that can be refused, so there is nothing to
     /// subtract — unlike the host editor, which has to ask whether its

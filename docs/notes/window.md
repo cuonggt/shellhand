@@ -299,6 +299,71 @@ more — SFTP is a window, so nothing hides the inspector — but **the trap
 is**: don't drive the inspector off a pane change without that hop. It is
 intermittent, two round trips can pass before it dies, so prove a change
 here with a dozen, and build the previous commit as the control.
+
+The last caller of that hop was the inspector opening itself on a host
+being picked, and **that is gone too** (2026-12-06, see below), so nothing
+in the app defers an inspector change now. The rule stands for whatever
+wants to next.
+
+## Picking a host does not open the inspector
+
+Up to 0.4.0, selecting a host set `showingInspector = true` a turn of the
+loop later. The effect somebody actually met: shut the inspector, click a
+host, and it is back. There was no way to walk the list with it closed,
+which is what the toggle is for.
+
+Taken out at the owner's word on 2026-12-06. What is left is the preference,
+`hostInspector`, which remembers the inspector between launches as it always
+did, and the three ways to move it — View ▸ Show Inspector, ⌥⌘I and the
+toolbar button.
+
+`window-check.sh` holds it, and the shape of that check is worth copying.
+**Two of its three readings are negatives**, and every way of failing to read
+that window hands back nothing at all, which passes a `grep -v` without
+having looked at anything. So it reads three times — inspector shut, a host
+picked, inspector opened again — and the third is the control: with it open
+the reader finds "What will run", so a miss in the first two is the
+inspector being closed rather than the read having failed.
+
+## A row's mark on a selected row
+
+All Hosts' mark disappeared the moment the row was picked. The cause is one
+line: the glyph was held to `.foregroundStyle(.tint)`, and macOS fills a
+selected `List` row with the accent itself. Accent on accent.
+
+It was reported as All Hosts, which is the row somebody picks most, but the
+same line was in three places — All Hosts' mark in the sidebar, a group's
+folder in the pane's list, and the plain server `HostIcon` draws behind a
+host that has never said what it runs, which appears in both lists. One
+defect, three sites, one report.
+
+**It is not `OnFill`'s rule.** That one is about a ground this app fills
+itself, where nothing covers the words and they have to be picked from the
+fill's own luminance. Here macOS fills the ground, and it already draws
+everything on it in a colour that reads —
+`alternateSelectedControlTextColor`, white under all eight accents. So the
+fix is to stop overriding it, not to compute anything. `RowMark` reads
+SwiftUI's `backgroundProminence`, which is `.increased` for exactly this
+case, and applies no style at all there.
+
+A card's folder in the pane keeps its `.tint` on purpose: a card's selection
+is an 18% tint wash this app draws itself, and an accent glyph is perfectly
+plain on it.
+
+**The render that proves it had to be driven twice, and the first attempt
+failed for a useful reason.** An unstyled glyph came back with 1131 pixels
+of ink and **none** above 0.9 alpha, because `.primary` is a semantic colour
+that resolves to about 85% opaque — so the first version of the test read it
+as blank. Half alpha is the threshold now. Under `.increased`, with no style
+applied, SwiftUI draws the glyph **white at full alpha**: that is the
+environment value doing its job, and it is why the test's claim is
+comparative (the mark is whatever an unstyled glyph beside it would be)
+rather than a hue, which would be asserting this Mac's accent setting.
+
+And then it was photographed in the real window, because a render of the row
+alone cannot show this bug — the bug is the ground. Two captures from one
+window, All Hosts picked and Production picked: in the first the mark is
+white on the blue fill, in the second it is blue on the window's own ground.
 ⌘D is offered only when there are two sessions and the hosts are not in
 front — the sidebar is already the list, so the hosts are not one of the
 two sides.

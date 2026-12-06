@@ -291,8 +291,7 @@ nonisolated enum Portable {
     /// a copy of this app that has never heard of them.
     static func export(
         groups: [Shellhand.Group], hosts: [Shellhand.Host],
-        identities: [Shellhand.Identity] = [],
-        deletions: [Shellhand.Deletion] = [], syncing: Bool = false
+        identities: [Shellhand.Identity] = []
     ) throws -> String {
         let groupByID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let identityByID = Dictionary(
@@ -308,13 +307,8 @@ nonisolated enum Portable {
         let number = version(
             settings: hosts.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil }
                 || groups.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil },
-            identities: !identities.isEmpty,
-            syncing: syncing)
+            identities: !identities.isEmpty)
         let named = number >= identitiesFrom
-        /// Whether to write what only a sync file needs. An export never
-        /// does: ids mean nothing outside the store that minted them, and a
-        /// stamp beside every host is noise in a file somebody commits.
-        let stamped = number >= syncFrom
         /// What this file calls a key path.
         let keyField = named ? "key" : "identity"
 
@@ -323,10 +317,6 @@ nonisolated enum Portable {
         if !identities.isEmpty {
             top.append(("identities", sequence(identities.map { identity in
                 var fields: [(String, Node)] = []
-                if stamped {
-                    fields.append(("id", Node(identity.id)))
-                    fields.append(("revised", Node(String(identity.revised), Tag(.int))))
-                }
                 fields.append(("name", Node(identity.name)))
                 // Only when it is not the default, as every other optional
                 // field here is written. **Never the password**: it is not in
@@ -342,10 +332,6 @@ nonisolated enum Portable {
         if !groups.isEmpty {
             top.append(("groups", sequence(groups.map { group in
                 var fields: [(String, Node)] = []
-                if stamped {
-                    fields.append(("id", Node(group.id)))
-                    fields.append(("revised", Node(String(group.revised), Tag(.int))))
-                }
                 fields.append(("name", Node(group.name)))
                 if let parent = groupByID[group.parentId] {
                     fields.append(("parent", Node(parent.name)))
@@ -363,10 +349,6 @@ nonisolated enum Portable {
         if !hosts.isEmpty {
             top.append(("hosts", sequence(hosts.map { host in
                 var fields: [(String, Node)] = []
-                if stamped {
-                    fields.append(("id", Node(host.id)))
-                    fields.append(("revised", Node(String(host.revised), Tag(.int))))
-                }
                 fields.append(("name", Node(host.name)))
                 fields.append(("addr", Node(host.addr)))
                 if host.port != 0 { fields.append(("port", Node(String(host.port), Tag(.int)))) }
@@ -389,32 +371,7 @@ nonisolated enum Portable {
                 return mapping(fields)
             })))
         }
-        // What this Mac has deleted, last, so the records it refers to are
-        // declared above it. Only a sync file carries any.
-        if stamped, !deletions.isEmpty {
-            top.append(("deleted", sequence(deletions.map { gone in
-                mapping([
-                    ("id", Node(gone.id)),
-                    ("kind", Node(gone.kind.rawValue)),
-                    ("name", Node(gone.name)),
-                    ("at", Node(String(gone.at), Tag(.int))),
-                ])
-            })))
-        }
-
-        // A sync file is written and read by this app rather than by a
-        // person, so its header says what it is and where not to put it.
-        let header = stamped ? """
-            # Shellhand sync file. Shellhand writes this; edit your list in the app.
-            # Settings ▸ Sync points at the folder this sits in.
-            # It carries ids and stamps so two Macs can agree on renames and
-            # deletions, which means older copies of Shellhand cannot read it.
-            # For a dotfiles repository use File ▸ Export… instead.
-            # No secrets here: a key is a path to one, never the key itself, and
-            # no password travels — a host's, a group's or an identity's, each
-            # stays in its own Mac's keychain.
-
-            """ : """
+        let header = """
             # Shellhand host list. Fold it into another machine with File ▸ Import.
             # Records match by name, so ids differing between machines does not matter.
             # No secrets here: a key is a path to one, never the key itself, and
@@ -453,10 +410,12 @@ nonisolated enum Portable {
     /// The version the sync file came in at: an id and a `revised` stamp on
     /// every record, and a `deleted` section.
     ///
-    /// **A sync file is not an export.** Every copy of this app before sync
-    /// refuses a key it cannot account for, so a version 6 file will not
-    /// import into one — which is why File ▸ Export… goes on writing 5 or
-    /// below, names and no ids, and the two files are kept apart.
+    /// **Nothing writes one any more** — syncing between Macs was taken out
+    /// on 2026-12-06 — but this still **reads** one, because anybody who
+    /// synced with 0.3.0 or 0.4.0 has such a file sitting in a folder and the
+    /// parser refuses a key it cannot account for: without this number, File
+    /// ▸ Import… would turn their whole list away. The ids and stamps land
+    /// in columns nothing reads and the tombstones are dropped.
     ///
     /// As permanent as the files written under it, like the number above.
     static let syncFrom = 6
@@ -469,9 +428,7 @@ nonisolated enum Portable {
     ///
     /// A list with no identities is still a 1 or a 4, so nothing that could
     /// read it before stops being able to.
-    static func version(settings: Bool = false, identities: Bool = false,
-                        syncing: Bool = false) -> Int {
-        if syncing { return syncFrom }
+    static func version(settings: Bool = false, identities: Bool = false) -> Int {
         if identities { return identitiesFrom }
         return settings ? 4 : 1
     }

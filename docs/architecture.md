@@ -171,44 +171,27 @@ is no longer read would be worse than saying what was passed over. A file
 that is not YAML at all is refused with Yams's own line and column, where it
 used to come in as an empty list.
 
-## Syncing
+## Syncing, which is gone
 
-Two Macs keep one list through **a file**, not a server:
-`shellhand-sync.yml`, written whenever the list changes and folded back in
-whenever it changes on the other side. It lives in one of two places, one at
-a time. A **folder** the user picks, carried by something else — iCloud
-Drive, Dropbox, Syncthing, a dotfiles repository — which is watched, so a
-change arrives the moment it lands. Or a path on **one of their own hosts**,
-over the SFTP this app already speaks, which involves nobody else at all but
-has to be asked rather than watched: on opening, on a change here, on coming
-back to this Mac, and on Sync Now. Settings ▸ Sync is the whole of the setup.
+Two Macs kept one list through a file — `shellhand-sync.yml`, in a folder
+something else carried or on one of their own hosts over SFTP — folded back
+in whenever it changed on the other side. It shipped in 0.3.0 and 0.4.0 and
+was **taken out on 2026-12-06**: it was never proven between two actual Macs,
+nothing it did ever crossed a network or an iCloud Drive, and it is the one
+feature here that can lose somebody's host list. `Core/Syncing.swift`,
+`Model/SyncFile.swift`, the Settings pane and `SFTPClient.put` went with it.
 
-The file is a `Portable.Document` at **version 6**: everything an export
-writes, plus an `id` and a `revised` stamp on every record and a `deleted`
-section. That is the difference between the two files, and it matters.
-An **export** names records rather than carrying ids, so it reads as a list
-and every copy of Shellhand can import it; a **sync file** carries the
-bookkeeping two Macs need to tell a rename from a deletion, which no copy
-before sync can read. File ▸ Export… goes on writing version 5 or below.
+Two things it left behind. The `revised` column on all three tables and the
+`deletions` table are still in the schema, written by nothing: migrations
+here are append-only, and a store in the wild has both. And **a version 6
+file is still read** — that is the sync file's own version, with an `id` and
+a stamp per record and a `deleted` section — because the parser refuses a key
+it cannot account for, so dropping it would turn away the whole list of
+anybody who did sync. File ▸ Export… writes version 5 or below, names and no
+ids, as it always has.
 
-Because by name a rename is a deletion and an addition at once, records are
-matched **by id**. Two Macs that each built a list of their own share none, so
-the first fold matches by name and **the file's id wins** — once, after which
-they agree. Each record carries when somebody last changed it, and the later
-copy wins, with a tie going to the file so that the two settle in one round
-rather than trading copies for ever. A deletion travels as a tombstone,
-because a record somebody removed and one the far Mac never heard of are
-otherwise the same thing; a tombstone does not beat an edit made after it.
-
-**Nothing about a password travels, not even that there is one.** The flag in
-the store says that *this* Mac's keychain holds one, which the resolver reads
-to answer whose password reaches a host — so a record arriving from the file
-keeps the flag this Mac already had. Type each password in once per Mac.
-
-`Core/Syncing.swift` decides all of it and touches no disk: hand it both
-sides and it says what it would do, the shape `TransferQueue` and `Replacing`
-have. `Model/SyncFile.swift` holds the parts that need one — when to read,
-when to write, and how not to mistake its own writing for somebody else's.
+How it worked, and what it cost to get right, is kept whole in
+`docs/notes/syncing.md`. Read that before building this again.
 
 ## Building and checking it
 

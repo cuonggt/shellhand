@@ -225,50 +225,6 @@ extension SFTPClient {
         return out
     }
 
-    /// A small file written whole, for the ones the app writes rather than
-    /// carries — the sync file and nothing else today.
-    ///
-    /// **Written beside the name and moved onto it**, never straight over it.
-    /// The other Mac may be reading while this is being written, and a file
-    /// half replaced is broken YAML — which `Syncing.fold` says rather than
-    /// swallows, but saying it on every sync is not a feature. Writing in
-    /// place leaves a window as long as the upload; this one is the far end's
-    /// own rename, a system call wide.
-    ///
-    /// The name is taken away first because **SFTP 3 has no rename that
-    /// replaces**: OpenSSH refuses `SSH_FXP_RENAME` onto a path that already
-    /// exists, and the extension that would not is not something every server
-    /// has. A name that is not there is already taken away, so that failure
-    /// is the ordinary case rather than an error.
-    ///
-    /// Whatever goes wrong, the half-written file beside it is cleared up: a
-    /// `shellhand-sync.yml.new` left on somebody's home directory is litter
-    /// they did not ask for and would have to work out.
-    func put(_ bytes: Data, at remote: String) async throws {
-        let beside = remote + ".new"
-        let handle = try await openFile(beside, flags: [.write, .create, .truncate])
-        do {
-            var at = 0
-            while at < bytes.count {
-                let end = min(at + SFTPClient.chunk, bytes.count)
-                try await write(handle, at: UInt64(at), bytes.subdata(in: at..<end))
-                at = end
-            }
-            try await closeHandle(handle)
-        } catch {
-            try? await closeHandle(handle)
-            try? await remove(beside)
-            throw error
-        }
-        try? await remove(remote)
-        do {
-            try await rename(beside, to: remote)
-        } catch {
-            try? await remove(beside)
-            throw error
-        }
-    }
-
     /// Makes a folder, treating one already there as made and every other
     /// refusal as a failure.
     ///

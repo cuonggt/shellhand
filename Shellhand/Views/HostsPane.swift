@@ -415,7 +415,10 @@ struct HostsPane: View {
             Image(systemName: "folder")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.tint)
+                // `rowMark` for the reason All Hosts' mark has it: this is a
+                // selected `List` row's ground, which macOS fills with the
+                // accent.
+                .rowMark()
                 .frame(width: Browsing.rowMark, height: Browsing.rowMark)
             // Cut as every other row's words are, and for a reason the name
             // alone never had: a path is as long as the tree is deep, and

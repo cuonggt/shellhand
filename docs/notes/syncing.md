@@ -1,5 +1,21 @@
 # Syncing: how the file and the fold came to be what they are
 
+> **Syncing was taken out of Shellhand on 2026-12-06**, at the owner's word.
+> It shipped in 0.3.0 and 0.4.0 and is gone from the app: `Core/Syncing.swift`,
+> `Model/SyncFile.swift`, the Settings pane, four test files and
+> `SFTPClient.put`, which existed to write that one small file. What stayed is
+> schema — the `revised` column and the `deletions` table, written by nothing,
+> because migrations here are append-only — and a parser that still reads a
+> version 6 file, so that anybody who did sync can still import what they have.
+>
+> **This page is kept whole on purpose.** None of it stopped being true: the
+> fold's rules, the traps the tests found, and the two days it took to learn
+> that a pointer is not an id are the same traps anybody rebuilding this would
+> meet. The one thing it never had is the thing that decided its removal — it
+> was never run between two actual Macs, so nothing here ever crossed a
+> network, an iCloud Drive or a git remote. Read this before building it
+> again. Names in it are names of code that no longer exists.
+
 Moved here word for word from `CLAUDE.md`, which keeps each rule in a line or
 three and links to the story it came from. Where a story says "above" or
 "below", it names a rule that stayed in `CLAUDE.md`.

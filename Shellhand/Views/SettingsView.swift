@@ -12,7 +12,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case general
     case terminal
     case files
-    case sync
 
     var id: Self { self }
 
@@ -21,7 +20,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: "General"
         case .terminal: "Terminal"
         case .files: "SFTP"
-        case .sync: "Sync"
         }
     }
 
@@ -30,7 +28,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .terminal: "apple.terminal"
         case .files: "arrow.left.arrow.right"
-        case .sync: "arrow.triangle.2.circlepath"
         }
     }
 }
@@ -171,7 +168,6 @@ private struct SettingsDetailView: View {
             case .general: GeneralSettingsPane(storePath: storePath, configPath: configPath)
             case .terminal: TerminalSettingsPane()
             case .files: FilesSettingsPane()
-            case .sync: SyncSettingsPane(storePath: storePath)
             }
         }
         .navigationTitle(tab.title)

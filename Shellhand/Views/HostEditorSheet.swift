@@ -392,7 +392,8 @@ struct HostEditorSheet: View {
 
     /// What happens once you are on the host.
     private var advanced: some View {
-        Form {
+        let above = fromAbove
+        return Form {
             Section("Once connected") {
                 // Chosen by looking at it, as everywhere a palette is.
                 LabeledContent("Colours") {
@@ -402,8 +403,9 @@ struct HostEditorSheet: View {
                         onChoose: { host.theme = $0 })
                 }
                 LabeledContent("Agent forwarding") {
-                    AgentChoice(choice: $host.forwardAgent, inherited: inheritedAgent,
-                                carried: "Carried to this host")
+                    AgentSwitch(choice: $host.forwardAgent,
+                                inherited: above.forwardAgent,
+                                from: above.forwardAgentFrom)
                 }
             }
 
@@ -791,11 +793,6 @@ struct HostEditorSheet: View {
     /// What the groups above say about the agent, for the "leave it to them"
     /// row — so choosing it is a decision rather than a shrug. Read off the
     /// groups, not the preview, which has this host's own choice in it.
-    private var inheritedAgent: String {
-        let above = fromAbove
-        return Effective.inheritedAgent(above.forwardAgent, from: above.forwardAgentFrom)
-    }
-
     /// What this host's groups give it, read off the groups rather than off
     /// the preview, which has the host's own choices folded into it: an
     /// inherit row read off that names the host's own.

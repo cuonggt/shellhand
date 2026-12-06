@@ -264,14 +264,11 @@ nonisolated struct FromAboveTests {
         #expect(FromAbove(of: host, among: carried) == FromAbove())
     }
 
-    /// Value first, as every inherited value reads: it said "From
-    /// Production — carried", and "Not carried (nothing says)" in the
-    /// editors where the group inspector said "—".
+    /// Value first, as every inherited value reads: the group inspector
+    /// said "—" where nothing said either way, and the host inspector had
+    /// no row for it at all.
     @Test("the agent reads value first, and nothing said as ssh's default")
     func agentWording() {
-        #expect(Effective.inheritedAgent(true, from: "Production") == "Carried from Production")
-        #expect(Effective.inheritedAgent(false, from: "EU") == "Not carried from EU")
-        #expect(Effective.inheritedAgent(nil, from: "") == "Not carried by default")
         // The inspectors' row: the value, and where from beside it.
         #expect(Effective.agent(true, from: "Production").value == "Carried")
         #expect(Effective.agent(true, from: "Production").from == "Production")

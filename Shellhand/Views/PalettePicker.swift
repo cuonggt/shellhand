@@ -214,7 +214,7 @@ struct PalettePicker: View {
 /// that is about what something looks like.
 /// A menu's arrows in a round bezel, as a pop-up menu draws its own — Font's
 /// in Settings — for the controls that draw a menu's value themselves
-/// (`PaletteChoice`, `AgentChoice`): bare and grey, the swatch's read as
+/// (`PaletteChoice`): bare and grey, the swatch's read as
 /// another kind of control beside a menu. And drawn as that bezel is,
 /// measured off it: its fill, where `.quaternary` was a shade darker; its
 /// arrows black, where a grouped form greyed them; 12.5pt after the words,

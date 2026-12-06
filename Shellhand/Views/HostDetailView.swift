@@ -56,8 +56,9 @@ struct HostDetailView: View {
     }
 
     /// Its own choice, what reaches it from a group with the group's name, or
-    /// ssh's default — in the editors' words, `Effective.agent`. A group's
-    /// inspector had this row and a host's did not.
+    /// ssh's default. A group's inspector had this row and a host's did not.
+    /// The editors say the same thing as a switch and a source beside it
+    /// (`AgentSwitch`); an inspector states a fact, so it stays words.
     private var agent: ValueRow {
         let (value, from) = Effective.agent(
             host.effective.forwardAgent, from: host.effective.forwardAgentFrom)

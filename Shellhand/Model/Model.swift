@@ -64,14 +64,13 @@ nonisolated struct Host: Codable, Sendable, Identifiable, Hashable {
     /// "Ubuntu 22.04.3 LTS" from "ubuntu" is not possible and inventing
     /// "Opensuse-leap" from "opensuse-leap" would be worse than the id.
     var osName: String = ""
-    /// When somebody last changed this host, as whole seconds since 1970, or
-    /// 0 for a record written before stamps existed.
+    /// When somebody last changed this host, as whole seconds since 1970.
     ///
-    /// **Edits only.** Learning what a machine is does not touch it: `os`,
-    /// `osSeen` and `osName` are answers from the far end rather than
-    /// anything typed, so a host asked what it is every day would otherwise
-    /// look edited every day and win every sync. Nor does it count for
-    /// whether a record changed — `Merge.same` leaves it out with them.
+    /// **Nothing writes it now.** It came in so that two Macs folding one
+    /// sync file could say which copy of a host was the newer one, and that
+    /// feature was taken out on 2026-12-06. It is still read off a store and
+    /// off a version 6 file, since both exist in the wild, and carried
+    /// verbatim; it is 0 for anything written since.
     var revised: Int = 0
 
     /// What to call this host's operating system, in as many words as it
@@ -222,15 +221,6 @@ nonisolated struct Effective: Codable, Sendable, Hashable {
         return (says ? "Carried" : "Not carried", source)
     }
 
-    /// The same as an inherit row names it — "Carried from Production". It
-    /// read "From Production — carried", source first, and "Not carried
-    /// (nothing says)" where the group inspector said "—" and the host
-    /// inspector had no row for it.
-    static func inheritedAgent(_ says: Bool?, from source: String) -> String {
-        let (value, from) = agent(says, from: source)
-        return from.isEmpty ? value : inherited(value, from: from)
-    }
-
     /// What to show as the jump host, and what supplied it.
     ///
     /// **Both sources, because either alone is wrong.** The host's own wins
@@ -280,14 +270,15 @@ nonisolated struct Group: Codable, Sendable, Identifiable, Hashable {
     var revised: Int = 0
 }
 
-/// A record this Mac deleted, kept so the deletion can reach another Mac.
+/// A record this Mac deleted, so that the deletion could reach another Mac.
 ///
-/// A sync file carries these beside the records. Without them a deleted host
-/// and a host the far machine has never seen are the same thing — absent —
-/// and the far machine would hand it back as something new.
-///
-/// It names an **id**, which is what a sync file matches on. The name is here
-/// for the line the pane shows, not for finding anything.
+/// **Nothing writes one now**, and the `deletions` table it was stored in is
+/// empty: a tombstone existed because a deleted host and a host the far
+/// machine has never seen are the same thing — absent from the file — so
+/// without one the far machine handed it straight back as something new.
+/// Syncing was taken out on 2026-12-06. This type survives because the parser
+/// still reads a version 6 file's `deleted` section rather than refusing the
+/// whole list.
 nonisolated struct Deletion: Codable, Sendable, Identifiable, Hashable {
     nonisolated enum Kind: String, Codable, Sendable, CaseIterable {
         case host, group, identity

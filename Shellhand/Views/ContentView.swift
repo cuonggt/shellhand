@@ -202,14 +202,6 @@ struct ContentView: View {
                     ?? TransferQueue.defaultWidth)
             await store.refresh()
             store.watchForExternalChanges()
-            // The sync folder, where one has been chosen: it folds whatever
-            // is there, writes this Mac's own, and watches the folder from
-            // then on. Wired after the first refresh, so the write it makes
-            // is of the list rather than of nothing.
-            let sync = SyncFile.shared(for: store.dbPath)
-            sync.reload = { [store] in await store.refresh() }
-            store.listChanged = { sync.listChanged() }
-            await sync.start()
             if !storedHostID.isEmpty,
                store.snapshot.hosts.contains(where: { $0.id == storedHostID }) {
                 selection = .host(storedHostID)
@@ -229,16 +221,14 @@ struct ContentView: View {
                 }(),
                 pickedInPane: pickedInPane == now)
             pickedInPane = nil
-            if case let .host(id) = now {
-                storedHostID = id
-                // **Deferred a turn of the loop on purpose.** Changing the
-                // inspector in the same update that moves the pane crashes
-                // SwiftUI — "reentrant operation", two things about one split
-                // in a single transaction — and `pane` is set three lines
-                // below. It is intermittent, so a dozen clicks is the test,
-                // not one.
-                DispatchQueue.main.async { showingInspector = true }
-            }
+            // **Picking a host does not open the inspector**, at the
+            // owner's word (2026-12-06): it is View ▸ Show Inspector, ⌥⌘I
+            // and the toolbar button, and it stays however it was left —
+            // where closing it and then clicking a host put it straight
+            // back, so it could not be kept shut while walking the list.
+            // The preference remembers it (`hostInspector`), as it always
+            // did; what is gone is the re-opening.
+            if case let .host(id) = now { storedHostID = id }
             // Anything picked in the sidebar is about the hosts, so the
             // hosts tab is what shows it — a host's own detail, a group's
             // list, or the whole list. No guessing between the list and a

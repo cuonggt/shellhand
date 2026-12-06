@@ -54,12 +54,8 @@ nonisolated extension Portable {
     /// importing an ssh config again with a group typed moved hosts filed
     /// in Production into it, the sheet saying "Put new hosts in" all along.
     ///
-    /// Everything the plan writes is stamped `revised` with `at`: an import
-    /// is a change made on **this** Mac, and a record left carrying the stamp
-    /// it had would lose the next sync fold to a copy nobody has touched.
     static func merge(
-        _ document: Document, into snapshot: Snapshot, newHostsIn: String = "",
-        at stamp: Int = Store.now()
+        _ document: Document, into snapshot: Snapshot, newHostsIn: String = ""
     ) throws -> Plan {
         try document.validate()
         var plan = Plan()
@@ -85,11 +81,9 @@ nonisolated extension Portable {
             now.keyPath = pick(input.keyPath, was?.keyPath ?? "")
             if was == nil {
                 now.id = Store.newID()
-                now.revised = stamp
                 plan.identities.append(now)
                 plan.note("identity", now.name, "add")
             } else if now != was! {
-                now.revised = stamp
                 plan.identities.append(now)
                 plan.note("identity", now.name, "update")
             } else {
@@ -167,12 +161,11 @@ nonisolated extension Portable {
                 }
                 now.parentId = parent.id
             }
-            now.revised = stamp
             groupsByName[k] = now
             if fresh.contains(k) {
                 plan.groups.append(now)
                 plan.note("group", now.name, "add")
-            } else if Syncing.edited(now, from: was) {
+            } else if edited(now, from: was) {
                 plan.groups.append(now)
                 plan.note("group", now.name, "update")
             } else {
@@ -212,8 +205,6 @@ nonisolated extension Portable {
                 if !accounted.contains(gk) {
                     accounted.insert(gk)
                     if fresh.contains(gk) {
-                        var group = group
-                        group.revised = stamp
                         plan.groups.append(group)
                         plan.note("group", group.name, "add")
                     } else {
@@ -223,11 +214,9 @@ nonisolated extension Portable {
             }
             if was == nil {
                 now.id = Store.newID()
-                now.revised = stamp
                 plan.hosts.append(now)
                 plan.note("host", now.name, "add")
-            } else if Syncing.edited(now, from: was!) {
-                now.revised = stamp
+            } else if edited(now, from: was!) {
                 plan.hosts.append(now)
                 plan.note("host", now.name, "update")
             } else {
@@ -271,5 +260,42 @@ nonisolated extension Portable {
                 parent = byID[parent]?.parentId ?? ""
             }
         }
+    }
+}
+
+// MARK: - what counts as an edit
+
+nonisolated extension Portable {
+    /// Whether these two differ in a way **somebody did**.
+    ///
+    /// This is how the merge tells an "update" from a record the file repeats
+    /// unchanged, which is what the dry run counts and reports. It came in
+    /// with syncing, as `Syncing.edited`, and outlived it: the fold is gone
+    /// but the import still has to say which of a hundred hosts in a file it
+    /// would actually touch.
+    ///
+    /// `os`, `osSeen` and `osName` are the far end's answers rather than
+    /// anything typed, and `revised` is a stamp the store carries rather
+    /// than anything a person set. `hasPassword` is left out too: it says
+    /// that *this* Mac's keychain holds one, which an imported record cannot
+    /// know and the export never carries.
+    static func edited(_ a: Shellhand.Host, from b: Shellhand.Host) -> Bool {
+        a.name != b.name || a.addr != b.addr || a.port != b.port || a.user != b.user
+            || a.keyPath != b.keyPath || a.identityId != b.identityId
+            || a.proxyJump != b.proxyJump
+            || a.groupId != b.groupId || a.tags != b.tags || a.sshOptions != b.sshOptions
+            || a.forwardAgent != b.forwardAgent || a.theme != b.theme
+    }
+
+    static func edited(_ a: Shellhand.Group, from b: Shellhand.Group) -> Bool {
+        a.name != b.name || a.parentId != b.parentId || a.user != b.user
+            || a.keyPath != b.keyPath || a.identityId != b.identityId
+            || a.proxyJump != b.proxyJump
+            || a.sshOptions != b.sshOptions || a.forwardAgent != b.forwardAgent
+            || a.theme != b.theme
+    }
+
+    static func edited(_ a: Shellhand.Identity, from b: Shellhand.Identity) -> Bool {
+        a.name != b.name || a.kind != b.kind || a.user != b.user || a.keyPath != b.keyPath
     }
 }

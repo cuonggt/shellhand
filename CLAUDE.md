@@ -72,21 +72,14 @@ gives a row, what deleting one says, and the file's two readings of
 **passwords** — where a host's or a group's sits in the walk, the prompt a
 tab types one at and how often, against a terminal fed by hand, and the
 store's keychain writes under a service of the test's own, in
-`Tests/PasswordTests.swift` — and
-**syncing through a host** — `Tests/SyncHostTests.swift`, which puts the
-file on macOS's own `sshd` over a real `ssh`, reads it back, and keeps two
-stores in step through it, rename and deletion included — and the rest of
-**syncing**: the fold as a rule, in `Tests/SyncingTests.swift`, which
-touches no disk and ends with two Macs folding one file until both hold the
-same list; against a real store in `Tests/SyncStoreTests.swift`, where the
-stamps, the tombstones, the id adoption and the keychain item that moves with
-it are driven through a folder of the test's own; and **through the watcher**
-in `Tests/SyncFileTests.swift`, two stores and two `SyncFile`s over one
-real folder, where nothing is called on the far side — a host added, renamed
-and deleted on one reaches the other because the file changed, and the file
-then **stops changing**, which is the loop guard end to end. Polled with a
-deadline, which this suite otherwise avoids: a file-system event has no
-continuation to hang off, and its arriving is the thing being tested — and
+`Tests/PasswordTests.swift` —
+**agent forwarding as a switch** — two positions for three states, in
+`Tests/AgentSwitchTests.swift`: where the switch stands, and that moving it
+back to what inheriting gives goes back to inheriting rather than pinning
+the same answer by hand — **a row's mark on a selected row**, in
+`Tests/RowMarkTests.swift`, rendered under both backgrounds because a glyph
+held to the accent draws perfectly well on nothing and vanishes on the
+accent — and
 `HostStore` itself — its writes, moves, tag
 rewrites and imports, driven against a scratch database through the same code
 path the app runs.
@@ -127,10 +120,15 @@ branch fires at all**, which nothing had shown: capped to a 632pt sheet,
 General's form read its bar as 19×481 and the check failed as it should, so
 `size of b` does resolve three levels down and that line was not passing for
 free. The heights the editors were tuned to by eye hold:
-765pt and 517 — and that Settings' **Sync** pane is reached by arrowing its
-sidebar, comes up **off**, and says no password travels. Not that it fits: a
-Settings pane's height cannot be read this way, and why is below. It asks the
-app for nothing it does not already publish: `--db` is the whole of it.
+765pt and 517 — that Settings opens at 757pt and its sidebar arrows to the
+last pane, which is **SFTP** since sync was taken out (it was the Sync pane,
+and deleting the check with the pane would have taken every bit of Settings
+coverage with it). Not that the pane fits: a Settings pane's height cannot be
+read this way, and why is below. And **that the inspector stays shut when a
+host is picked**, three readings with the third as the control — shut, a
+host picked, opened again — since two negatives over a window that answered
+nothing would pass on silence. It asks the app for nothing it does not
+already publish: `--db` is the whole of it.
 
 Two things about the suite hold whatever is added to it. The removed shell
 harnesses stay removed: they cost a Go toolchain and test-only flags inside
@@ -334,116 +332,38 @@ credentials, which is most of it.
   `PasswordPrompt.stop(namedIn:)`): a jump host is never handed the host's
   password, and a prompt naming no machine on the way is answered only where
   the host is all there is.
-- **A list is synced through a file, in one of two places, never a server**
-  (`SyncPlace`, `Model/SyncFile.swift`): a **folder** the user picks, which
-  something else carries — iCloud Drive, Dropbox, Syncthing, a dotfiles
-  repository, their business not this app's — or a path on **one of their own
-  hosts**, over the SFTP this app already speaks. One at a time. CloudKit was
-  weighed and ruled out: it needs an iCloud container in the provisioning
-  profile, so anybody building from source would get an app that cannot sync.
-  **A folder is watched and a host is asked**: there is nothing to watch on a
-  host short of a held connection or a timer, and a list that changes a few
-  times a day earns neither — so a host is read when the app opens, when the
-  list changes here, when Sync Now is pressed, and when this Mac is come back
-  to after `whenBack`, five minutes, which keeps an app switch from being a
-  connection all day.
-  → [a file, not a server](docs/notes/syncing.md#a-file-not-a-server)
-- **The additive merge is not the fold, and must stay additive.**
-  `Portable.merge` deletes nothing and blanks nothing on purpose — it is what
-  lets an ssh config be imported twice without the second pass wiping a tag
-  added here in between — so `Core/Syncing.swift` is a second mode beside it
-  rather than a change to it. Both write through `Store.apply`, one
-  transaction each. **A sync file is not an export**: version 6, with an `id`
-  and a `revised` stamp per record and a `deleted` section, from the same
-  writer behind one flag, and **unreadable by every copy of Shellhand before
-  sync**, since the parser refuses a key it cannot account for — File ▸
-  Export… goes on writing 5 or below, names and no ids, for a dotfiles
-  repository. **Records are matched by id**, because by name a rename is a
-  deletion and an addition at once; the first fold matches by **name** where
-  the ids have nothing in common and **the file's id wins**, once
-  (`Syncing.Adoption`), which converges in one round where each Mac keeping
-  its own would trade ids for ever. Not where two local records share that
-  name, and not where the local id is in the file too.
-  → [matched by id](docs/notes/syncing.md#matched-by-id-which-an-export-refuses-to-carry)
-- **`revised` means somebody changed it**, whole seconds since 1970, set by
-  `Store.save` and only where `Syncing.edited` says something changed. `os`,
-  `osSeen` and `osName` are left out: `learnOS` saves the host again once a
-  day, and counting that would re-stamp every host every day, win every fold
-  and rewrite the file each morning for nothing. **A tie goes to the file** —
-  "keep mine" on both sides never converges, since each hands its own copy
-  back and the file flips between them for ever — and **a later stamp is
-  itself worth writing**, or this Mac keeps the older one, hands it back on
-  the next write, and the two trade stamps for ever with nothing changing.
-  → [the stamp](docs/notes/syncing.md#the-stamp-means-somebody-changed-it)
-- **A deletion needs a tombstone or it cannot cross**: without one a record
-  somebody deleted and one the far Mac never heard of are both simply absent,
-  and the far Mac hands it back as new. The three deletes write to
-  `deletions` in the transaction they already use. **A tombstone does not beat
-  a later edit** — a record changed after its stamp comes back and the
-  tombstone is dropped, or the last word goes to whoever deleted rather than
-  whoever acted last — and **each row a deletion re-files is an edit of its
-  own**, stamped, since a Mac told only that the group is gone would leave its
-  hosts pointing at nothing. The file's tombstones this Mac lacks are kept, so
-  the next write passes them to a third Mac.
-  → [deletions](docs/notes/syncing.md#deletions-need-a-tombstone-and-must-not-beat-a-later-edit)
-- **Nothing about a password travels, not even that there is one** — the
-  export's rule, and the sync file keeps it. Carrying `hasPassword` was
-  proposed and is **wrong**: it is what the resolver reads to say whose
-  password reaches a host without a keychain read per row, and a `true` from
-  another Mac is a claim this keychain cannot back, so a tab would think it
-  had one to type. A record taken from the file keeps the flag this Mac had,
-  `Syncing.edited` leaves it out, and typing a password in is purely local —
-  no stamp, no write. The exception is an **adoption**, where the item is
-  filed under the record's id (`Keychain.account`): it moves before the row,
-  keychain first, and a move that fails clears the flag.
-  → [no password travels](docs/notes/syncing.md#nothing-about-a-password-travels-not-even-that-there-is-one)
-- **A pointer is not an id**: `Syncing.adopting` rewrites the whole snapshot
-  — every adopted record's own id **and every pointer at it** — because
-  `settle` is measured against the list that will really be there. Rewriting
-  only the ids left a host naming the old group id, which `settle` read as
-  dangling and cleared, writing a host filed nowhere over the row
-  `Store.apply` had just put right. And **a sync test whose stamps are not
-  real epoch seconds is testing 1970**: `9_000` loses to everything a real
-  store writes, so two tests passed for the wrong reason.
-  → [a pointer is not an id](docs/notes/syncing.md#the-bug-the-tests-found-a-pointer-is-not-an-id)
-- **A small file is written beside its name and moved onto it**
-  (`SFTPClient.put`): the other Mac may be reading while this is being
-  written, and a file half replaced is broken YAML. Writing in place leaves a
-  window as long as the upload; this one is the far end's own rename. **The
-  name is taken away first** because SFTP 3 has no rename that replaces —
-  OpenSSH refuses one onto a path that exists — and whatever goes wrong the
-  `.new` beside it is cleared up, since litter on somebody's home directory
-  is theirs to work out. **`~` is expanded here** (`Core.remote`), never
-  handed over: it is the shell's doing and an sftp subsystem has no shell, so
-  a path beginning `~/` reaches a folder of that name.
-- **The host it syncs through is usually in the list it syncs**, so the first
-  fold can hand that host the other Mac's id and leave the sync pointed at a
-  record that is gone — every sync after it failing with the host no longer
-  in the list. `SyncFile.fold` reads the adoption and follows it.
-- **Only the real list syncs**: `SyncFile` reads and writes the folder
-  preference solely when `dbPath == Store.defaultPath`, since `UserDefaults`
-  is keyed by the bundle id and not by `--db`. Without it a copy opened on
-  another store reads the folder chosen for the real one, folds the user's
-  sync file into the scratch list and **writes that list back out** — a
-  drive's seeded hosts landing in the list their other Mac reads.
-  `window-check.sh` launches a real app with `--db`, so this was not
-  hypothetical. A folder set in memory still counts, which is what lets the
-  suite drive one and what makes choosing one in Settings take effect at
-  once.
-- **Sync watches the folder, not the file**: whatever syncs it lands a new
-  copy by renaming, which a descriptor on the old file sees as a delete and
-  never hears from again. `O_EVTONLY | O_CLOEXEC`, as the store's watcher has
-  it. **The loop guard is the text itself** (`lastSeen`): our own write wakes
-  our own watcher, and nothing is folded or written where the text is the
-  same — exact, where the store's 400ms `ignoringChanges` is a guess that
-  happens to hold. A fold writes to the store, so it is debounced 500ms off
-  the frame that asked for it. **The first fold asks**: a folder with a file
-  already in it, on a Mac with a list already, is dry-run into the Settings
-  pane with what this Mac would lose named, and quiet from then on. The
-  folder and the folded-once flag are **held in memory and persisted only
-  outside a test run** — `UserDefaults` is keyed by the bundle id, so a run
-  would otherwise fold the user's own sync file into a scratch store.
-  → [watching the folder](docs/notes/syncing.md#watching-the-folder-not-the-file)
+- **Syncing between Macs was built and taken out** (2026-12-06, at the
+  owner's word). A list was carried by a file — `shellhand-sync.yml`, in a
+  folder something else syncs or on one of your own hosts over SFTP — with
+  `Core/Syncing.swift` folding the two sides, `Model/SyncFile.swift` watching
+  and writing, and a Sync pane in Settings. All of it is gone, with its four
+  test files and `SFTPClient.put`, which existed to write that one small file.
+  **What is left behind on purpose is schema**: the `revised` column on all
+  three tables (v14) and the `deletions` table (v15), both now written by
+  nothing. Migrations here are append-only and a store in the wild has them,
+  so dropping them would mean rewriting three tables for fields nobody reads.
+  The story of how it worked, and what it cost to get right, is kept whole in
+  `docs/notes/syncing.md` — read it before building this again, because
+  every trap in it is still a trap.
+  → [syncing, and its removal](docs/notes/syncing.md)
+- **A version 6 file is still read, and nothing writes one.** That is the
+  sync file's own version, carrying an `id` and a `revised` stamp per record
+  and a `deleted` section, and `Portable.parse` refuses a key it cannot
+  account for — so dropping version 6 from the reader would turn away the
+  whole list of anybody who synced with 0.3.0 or 0.4.0. The ids and stamps
+  land in columns nothing reads and the tombstones are dropped.
+  `Portable.export` writes 5 or below, names and no ids, as it always did for
+  a dotfiles repository.
+- **The additive merge deletes nothing and blanks nothing, on purpose.**
+  `Portable.merge` is what lets an ssh config be imported twice without the
+  second pass wiping a tag added here in between. The fold was a second mode
+  beside it rather than a change to it, and with the fold gone this is the
+  only mode; keep it additive. **`Portable.edited` is the fold's one
+  survivor**: the rule for whether two records differ in a way somebody did,
+  which the merge reads to tell an "update" from a record the file repeats
+  unchanged — what the dry run counts and reports. It was `Syncing.edited`
+  and now lives in `Core/Merge.swift` beside its only caller, with its test
+  moved into `Tests/PortableTests.swift`.
 - **An identity is a group that is not a place**: a named user and key
   (`Identity`, the store's v11) that a host or a group points at **by id**, so
   renaming one takes nothing with it and there is no rename to follow — don't
@@ -662,8 +582,15 @@ credentials, which is most of it.
   grid's arrow keys follow
   `Views/GridMove.swift`, which takes the sections; a row's menu is
   `Views/RowMenu.swift`, handed its subject rather than reading the
-  selection; and the inspector opens a turn of the loop after a selection.
-  → [the host pane](docs/notes/window.md#the-host-pane)
+  selection. **Picking a host does not open the inspector**, at the owner's
+  word (2026-12-06): it opened one a turn of the loop after every host
+  selected, so somebody who shut it got it back on the next click and could
+  not walk the list with it closed. It is View ▸ Show Inspector, ⌥⌘I and
+  the toolbar button, and `hostInspector` remembers it between launches as
+  it always did. `window-check.sh` holds it: shut, a host picked, opened
+  again, the third reading being the control that says the reader works.
+  → [the host pane](docs/notes/window.md#the-host-pane),
+  [the inspector stays shut](docs/notes/window.md#picking-a-host-does-not-open-the-inspector)
 - **The pane tells the truth about the list.** A group counts everything
   beneath it (`Browsing.summary`): "Production · 1 host" held seven. The
   whole list counts every group as it counts every host — "12 hosts, 2
@@ -892,6 +819,22 @@ credentials, which is most of it.
   `ImageRenderer` against colours rendered the same way; a `List` or a
   `ScrollView` will not render at all.
   → [the palette picker](docs/notes/terminal.md#the-palette-picker)
+- **A mark drawn in the accent gives it up on a selected row** (`RowMark`,
+  `.rowMark()`): macOS fills that row with the accent itself, so a glyph
+  held to `.tint` is accent on accent and simply not there. All Hosts' mark
+  vanished on the one row somebody picks most, and the pane's folders and
+  the plain server behind a host that has never said what it runs went the
+  same way — three sites, one defect, reported once. **It is not `OnFill`'s
+  rule**: that one is about a ground this app fills itself, where nothing
+  covers the words and they have to be picked from the fill's own luminance.
+  Here macOS fills the ground and already draws everything on it in a colour
+  that reads, so the fix is to stop overriding it rather than to compute
+  anything. A card's folder in the pane keeps its `.tint`, since a card's
+  selection is an 18% wash this app draws and an accent glyph is plain on
+  it. Rendered under both backgrounds in `Tests/RowMarkTests.swift`, and
+  photographed in the real window — a render of the row alone cannot show
+  this, because the bug is the ground.
+  → [a row's mark](docs/notes/window.md#a-rows-mark-on-a-selected-row)
 - **Words on a ground this app fills itself are picked from that ground**
   (`OnFill`), never always white. macOS draws white on the accent whatever
   the accent is — `alternateSelectedControlTextColor` resolves to `#FFFFFF`
@@ -1155,8 +1098,8 @@ credentials, which is most of it.
   check passing for the wrong reason. The editors get away with `size of b`
   because `b` is one level down. **A Settings pane's height is read by
   photographing it**, `screencapture -l` on a real window number; the Sync
-  pane was, and ends about 300pt above the foot, which is what every pane
-  but the tallest has.
+  pane was before it was taken out, and ended about 300pt above the foot,
+  which is what every pane but the tallest has.
   → [does it fit](docs/notes/driving.md#does-it-fit)
 - **`LocalSSHD` is read-only unless a suite asks otherwise**
   (`writable:`): the session starts in the real home directory with no jail
@@ -1164,14 +1107,6 @@ credentials, which is most of it.
   suite that turns it on owes every path being absolute and under
   `TestScratch` — the rule `SFTPRealServerTests` already keeps, met from the
   writing side.
-- **A watcher test is polled, with a deadline**: a file-system event has no
-  continuation to hang off, so `Tests/SyncFileTests.swift` waits for a
-  condition and records what never came true, under
-  `.timeLimit(.minutes(1))` — a loop guard that failed would otherwise spin
-  writing files. **`SyncFile.start()` is awaited**, so the watcher is up
-  before anything changes the file: started as a detached task there was a
-  window between folding and watching in which the other Mac's write was
-  simply missed.
 - **`titled` and `bottom` are kept words too**, beside `middle`, `items`,
   `times`, `buttons`, `row`, `th` and `my`: `set titled to …` is read as
   setting a property of the process and `set bottom to …` as assigning a
@@ -1324,12 +1259,21 @@ credentials, which is most of it.
   up, so 500 made the narrowest window 1532 — **measure the narrowest window
   after touching either**, and keep the window's `defaultSize` at it: it
   asked for 1100 beside a narrowest of 1106, so every check at "the default
-  1100×720" ran at 1106.
+  1100×720" ran at 1106. **The number `window-check.sh` prints is not
+  stable, so don't read a change in it as a regression**: on one build, one
+  sitting, it came back 971 and then 838, and the 838 was reproduced against
+  the previous build after stashing a day's changes to find out. It asks for
+  a 600pt window and reads back what AppKit holds it at a second later, which
+  is a race with the inspector column settling. What the check asserts is
+  that the window survives a group picked there, and that part is sound.
   → [the narrowest window](docs/notes/window.md#the-narrowest-window)
 - **Never change the inspector in the same update that swaps the pane**:
   it crashes, intermittently, as a reentrant table-view operation. Defer it a
   turn of the loop with `DispatchQueue.main.async`, and prove a change here
-  with a dozen round trips, the previous build as the control.
+  with a dozen round trips, the previous build as the control. **Nothing
+  does this now** — the one caller was the inspector opening itself on a
+  host being picked, gone since 2026-12-06 — so the rule is here for the
+  next thing that wants to, not for code to go and read.
   → [the inspector crash](docs/notes/window.md#the-inspector-crash)
 - **An `onChange` sees a value, never the act**: before driving state off one,
   ask what happens when the value is set to what it already holds. A `Bool`
@@ -1531,6 +1475,8 @@ credentials, which is most of it.
   answered: a run reported Settings with no Sync pane and no Sync row to
   arrow to, which read as the pane having gone — it was a **0.2.0** bundle
   answering, sync having landed after it, against a working tree at 0.3.0.
+  (Sync has since been taken out, so that reading would be right today and
+  was wrong then, which is exactly the point.)
   `SHELLHAND_APP` overrides the path, so the path is not a safe assumption;
   the version it prints is the bundle's own `Info.plist`, which is what the
   Settings footer reads.
@@ -2076,10 +2022,18 @@ credentials, which is most of it.
   default" where nothing says (`Effective.agent`) — in both editors and both
   inspectors, where it read "From Production — carried", "Not carried
   (nothing says)" beside the group inspector's "—", and the host inspector
-  had no row for it. In the editors it is drawn as the palette's row is
-  (`AgentChoice`, its arrows `MenuArrows`), what the groups above give in
-  grey: as a menu's own value, "Not carried by default" stood black under
-  "Gruvbox Dark from Production" in grey, though the host set neither.
+  had no row for it — in the **inspectors**, which state a fact. **In both
+  editors it is a switch** (`AgentSwitch`, 2026-12-06, at the owner's word),
+  where it was a menu of three: inherit, carried, not carried, which is a
+  selection for a setting with two answers. Beside it, where the record says
+  nothing of its own, is where the position came from — "from Production",
+  or "by default" where no group above says either way, which is ssh's
+  answer and nobody's choice — drawn at the size the palette's "System from
+  Settings" is drawn at in the row above, since a smaller grey beside a
+  larger grey reads as a different kind of thing. A `Toggle` in a grouped
+  form is a **checkbox** by default on macOS and `.toggleStyle(.switch)` is
+  what makes it the thing asked for; it shipped as a checkbox for the length
+  of one screenshot.
   A host's inherit rows are read off its groups
   (`FromAbove(of: host)`), not off what it resolves to, which has its own
   choice in it. **An
@@ -2395,36 +2349,38 @@ costs. What is left is the host list, the editor, tabs on real `ssh`, files
 over SFTP, and import and export — and that is what to finish before anything
 is added back.
 
-**The newest of it is that host keys are this app's own** (2026-12-01): they
-are recorded beside the list rather than in the `~/.ssh/known_hosts` your own
+**The newest of it is a sweep over the window** (2026-12-06), at the owner's
+word, and the first thing it did was take **syncing between Macs out**. It
+was built on 2026-11-30 and shipped in 0.3.0 and 0.4.0: a file in a folder
+they choose, or on one of their own hosts over SFTP, folded back in when it
+changed. It was never proven between two actual Macs — nothing it did ever
+crossed a network, an iCloud Drive or a git remote — and it is the one
+feature in this app that can lose somebody's host list. Gone with it: the
+fold, the watcher, the Settings pane, four test files, and `SFTPClient.put`.
+Left behind: two columns nothing writes, because migrations are append-only,
+and a parser that still reads a version 6 file so that anybody who did sync
+can still import what they have. **The whole story is kept in
+`docs/notes/syncing.md`** rather than deleted — read it before building this
+again.
+
+Three smaller things went with it, all of them things you can see. **Picking
+a host no longer opens the inspector**, so closing it sticks; it is ⌥⌘I and
+the toolbar button and nothing else, and the preference remembers it as it
+always did. **A row's mark survives being picked**: All Hosts' glyph was
+held to the accent colour, which is exactly what macOS fills a selected row
+with, so it disappeared on the one row people pick most — and the pane's
+folders and the plain server behind an unasked host went the same way, three
+sites and one defect (`RowMark`). **Agent forwarding is a switch**, where it
+was a menu of three; inheriting survives two positions because moving the
+switch back to what inheriting gives goes back to inheriting
+(`AgentForwarding`).
+
+**Host keys being this app's own came before it** (2026-12-01): they are
+recorded beside the list rather than in the `~/.ssh/known_hosts` your own
 shell reads, seeded once from yours so nothing you already trust is asked
 about again. It went out in 0.4.0 with the sidebar starting at All Hosts
 (2026-12-04), and the convention above says what ssh had to be told by name
 for a rotation to still be noticed.
-
-**Syncing between Macs came before it** (2026-11-30), at the owner's word,
-and it is a **file in a folder they choose** rather than a server:
-`shellhand-sync.yml`, written when the list changes and folded back in when
-the file does, with iCloud Drive, Dropbox, Syncthing or a dotfiles repository
-doing the carrying. It is the first feature that puts the list in two places
-at once, so it is the first that needed records to say **when** somebody
-changed them and **what has been deleted** — and the first that can lose a
-host, which is why the fold is a pure function in `Core/Syncing.swift` with
-the suite driving two Macs over one file, and why the first fold between two
-lists built apart shows its plan before it does anything.
-`scripts/window-check.sh` has run against it — the pane is reached, off and
-saying no password travels — and the pane was photographed to see that it
-fits. Two stores and two watchers over one real folder converge and then go
-quiet, five runs out of five. **What is still unproven is two actual Macs**:
-nothing here has crossed a network, an iCloud Drive or a git remote, so the
-latency and the half-written file a real sync service produces are theory.
-`SyncFile.fold` says a broken file rather than dropping it, and that is
-the path to watch first.
-**Syncing through a host came next** and is in: the file can live on one of
-your own machines over SFTP instead of in a folder, which involves nobody
-else at all. It is driven against macOS's own `sshd` in
-`Tests/SyncHostTests.swift`, two stores keeping one list through it.
-→ [syncing](docs/notes/syncing.md#a-file-not-a-server)
 
 **Identities and passwords are what came back**, at the owner's word: a named
 user and key, pointed at from hosts and groups; then a password, kept in this

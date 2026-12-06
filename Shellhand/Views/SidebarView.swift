@@ -561,8 +561,12 @@ struct AllHostsRow: View {
                 Text("All Hosts")
                     .fontWeight(here ? .semibold : .regular)
             } icon: {
+                // The accent, until the row is picked: on a selected row
+                // macOS fills the ground with the accent itself, so a glyph
+                // held to `.tint` was accent on accent and simply gone
+                // (`RowMark`).
                 Image(systemName: "square.stack.3d.up")
-                    .foregroundStyle(.tint)
+                    .rowMark()
             }
             Spacer(minLength: 6)
             Text("\(count)")

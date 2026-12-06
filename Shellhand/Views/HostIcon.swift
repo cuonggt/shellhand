@@ -65,10 +65,14 @@ struct HostIcon: View {
             // share is the slot, and the glyph is fitted into it: drawn at the
             // slot's size in points it inked 18.5pt across a row's 16 and
             // 25.5 across a card's 22, past a mark's edges on both sides.
+            // `rowMark`, not `.tint`: the sidebar and the pane both draw
+            // this inside a selected `List` row, whose ground macOS fills
+            // with the accent — where a glyph held to the accent is not
+            // there at all.
             Image(systemName: "server.rack")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.tint)
+                .rowMark()
                 .frame(width: size, height: size)
         }
     }

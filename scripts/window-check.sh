@@ -33,8 +33,9 @@ fail() { echo "window-check: $*" >&2; exit 1; }
 # about whatever answered — so a run against yesterday's bundle reads as the
 # app having lost a feature. It did: a run reported Settings with no Sync
 # pane at all, which was a 0.2.0 build answering, sync having landed after
-# it. The version comes from the bundle's own Info.plist, which is the same
-# thing the Settings footer reads.
+# it — and sync has since been taken out, so that reading would be right
+# today and was wrong then, which is the point. The version comes from the
+# bundle's own Info.plist, the same thing the Settings footer reads.
 app_version=$(/usr/bin/defaults read "$PWD/$app/Contents/Info.plist" \
     CFBundleShortVersionString 2>/dev/null || echo "?")
 app_build=$(/usr/bin/defaults read "$PWD/$app/Contents/Info.plist" \
@@ -697,6 +698,89 @@ printf '%s' "$pane_said" | grep -q "from the deploy identity" \
     || fail "the inspector credits something other than the identity for what it fills in: $pane_said"
 echo "window-check: the inspector names the identity and credits it for the login"
 
+# --- and picking a host does not open the inspector -----------------------
+#
+# **Closing it has to stick.** Up to 0.4.0 a host picked in the sidebar set
+# `showingInspector = true` a turn of the loop later, so somebody who shut
+# the inspector got it back on the next click and could not walk the list
+# with it closed. Taken out at the owner's word (2026-12-06); the preference
+# still remembers it, which is a different thing.
+#
+# Three readings, and the third is the control: shut, then a host picked,
+# then opened again. Without that last one both assertions below are
+# negatives over whatever came back, and every way of failing to read this
+# window hands back nothing at all — which passes a `grep -v` without having
+# looked at anything.
+read -r -d '' INSPECTORSTAYS <<'APPLESCRIPT'
+on textsIn(el, depth)
+	set out to {}
+	if depth > 16 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then
+				set v to value of el
+				if v is not missing value then
+					if (v as text) is not "" then set end of out to (v as text)
+				end if
+			end if
+		end try
+		try
+			repeat with child in UI elements of el
+				set out to out & my textsIn(child, depth + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end textsIn
+
+on joinText(lst, sep)
+	set out to ""
+	repeat with i from 1 to (count of lst)
+		if i > 1 then set out to out & sep
+		set out to out & (item i of lst)
+	end repeat
+	return out
+end joinText
+
+tell application "System Events"
+	tell process "Shellhand"
+		keystroke "i" using {option down, command down}
+		delay 1
+		set shut to my joinText(my textsIn(front window, 0), " | ")
+		-- A host picked while it is closed. The keyboard is in the pane's
+		-- own list, where the step before this left it.
+		key code 125
+		delay 1
+		set picked to my joinText(my textsIn(front window, 0), " | ")
+		-- Back, so the window is as the checks below expect it: the middle
+		-- column keeps about 300pt of its own while the inspector is up, so
+		-- the narrowest window is a different number without it.
+		keystroke "i" using {option down, command down}
+		delay 1
+		set reopened to my joinText(my textsIn(front window, 0), " | ")
+		return "SHUT " & shut & linefeed & "PICKED " & picked & linefeed & "AGAIN " & reopened
+	end tell
+end tell
+APPLESCRIPT
+
+stays=$(osascript -e "$INSPECTORSTAYS" 2>&1)
+shut_said=$(printf '%s' "$stays" | grep '^SHUT ' || :)
+picked_said=$(printf '%s' "$stays" | grep '^PICKED ' || :)
+again_said=$(printf '%s' "$stays" | grep '^AGAIN ' || :)
+# The control first: with it open again the reader finds the inspector, so a
+# miss below is the inspector being closed rather than the read having failed.
+printf '%s' "$again_said" | grep -q "What will run" \
+    || fail "⌥⌘I did not bring the inspector back, so nothing here was measured: $stays"
+printf '%s' "$shut_said" | grep -q "What will run" \
+    && fail "⌥⌘I did not close the inspector: $shut_said"
+# And the premise for the line under it: the window is drawing the list, so
+# the absence of the inspector is an absence and not a failed read.
+printf '%s' "$picked_said" | grep -q "198.51.100" \
+    || fail "with the inspector closed the window drew no host at all: $picked_said"
+printf '%s' "$picked_said" | grep -q "What will run" \
+    && fail "picking a host opened the inspector again: $picked_said"
+echo "window-check: the inspector stays closed when a host is picked, and ⌥⌘I brings it back"
+
 # File ▸ Identities… opens the manager, and is never greyed: an empty list is
 # exactly when the first identity gets made.
 read -r -d '' IDENTITIES_ITEM <<'APPLESCRIPT'
@@ -989,12 +1073,14 @@ case "$group_fit" in
 esac
 echo "window-check: the group editor's form fits on both tabs — $group_fit"
 
-# --- Settings has a Sync pane, and it does not scroll ---------------------
+# --- Settings' panes are reached, and it opens at its documented height ---
 #
-# Sync is a pane of its own, chosen in the Settings sidebar, and Settings
-# opens at a height tuned to its **tallest** pane. A new pane that overflows
-# that height is a band of nothing shipped at the foot of every other one, so
-# this reads the pane's own scroll area the way the editors are read above.
+# **This was the Sync pane until 2026-12-06**, when syncing between Macs was
+# taken out. Deleting the check with the pane would have taken every bit of
+# Settings coverage with it — that this app's own window opens at all, that
+# its sidebar can be arrowed, and that a pane's words come back — so it is
+# pointed at the last pane in the list instead, which is SFTP, and the walk
+# down the sidebar is what it always was: from the first pane to the last.
 #
 # The sidebar is arrowed, never clicked: `select` and `click at` reach nothing
 # in this app's lists. The window's title is the pane's own
@@ -1004,7 +1090,7 @@ echo "window-check: the group editor's form fits on both tabs — $group_fit"
 # The detail pane is told from the sidebar by width: the sidebar is pinned at
 # 190, so anything wider is the pane. Collecting every scroll area and
 # refusing any that scrolls would fail on a short sidebar instead.
-read -r -d '' SYNCPANE <<'APPLESCRIPT'
+read -r -d '' SETTINGSPANE <<'APPLESCRIPT'
 on findList(el, depth)
 	if depth > 10 then return missing value
 	tell application "System Events"
@@ -1059,8 +1145,9 @@ tell application "System Events"
 		if side is missing value then return "NO-SETTINGS-SIDEBAR"
 		set focused of side to true
 		delay 0.5
-		-- General, Terminal, SFTP, Sync: three steps down from the first.
-		repeat 3 times
+		-- General, Terminal, SFTP: two steps down from the first. It was
+		-- three while Sync was the fourth.
+		repeat 2 times
 			key code 125
 			delay 0.5
 		end repeat
@@ -1081,11 +1168,11 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
-sync_pane=$(osascript -e "$SYNCPANE" 2>&1)
-case "$sync_pane" in
+settings_pane=$(osascript -e "$SETTINGSPANE" 2>&1)
+case "$settings_pane" in
     NO-SETTINGS-SIDEBAR*) fail "Settings has no sidebar list to arrow through" ;;
-    Sync*) ;;
-    *) fail "arrowing the Settings sidebar never reached Sync: $sync_pane" ;;
+    SFTP*) ;;
+    *) fail "arrowing the Settings sidebar never reached the last pane: $settings_pane" ;;
 esac
 # The window retitles to the pane's own name, so the line above is also the
 # proof that the arrow reached the app rather than only the list — the trick
@@ -1099,26 +1186,20 @@ esac
 # area, has no counterpart for a Settings pane: its height is read by looking
 # at the window. Settings opening at its documented height is asserted below,
 # which is the part that can be.
-case "$sync_pane" in
+case "$settings_pane" in
     *"at 757pt"*) ;;
-    *) fail "Settings did not open at 757pt, its tallest pane's height: ${sync_pane%% |*}" ;;
+    *) fail "Settings did not open at 757pt, its tallest pane's height: ${settings_pane%% |*}" ;;
 esac
-# Off until a folder is chosen, and saying what it would do. **Not read by
-# button name**: System Events reads every SwiftUI button alike and hands back
-# `missing value`, so the pane is recognised by a static text, which it does
-# read. A copy opened with `--db` never reads the real folder preference
-# (`SyncFile.remembered`), so off is the state every run comes up in
-# whatever the user has chosen for their own list — which is the guard that
-# keeps a scratch copy from writing its seeded hosts into their sync file.
-case "$sync_pane" in
-    *"folder you choose"*) ;;
-    *) fail "the Sync pane does not say it is off and what it would do: $sync_pane" ;;
+# The pane's own words, so this is the pane and not an empty one that happens
+# to be titled. **Not read by button name**: System Events reads every SwiftUI
+# button alike and hands back `missing value`, so a pane is recognised by a
+# static text, which it does read — and a check that asked for nothing in
+# particular would pass on the empty string every failed read hands back.
+case "$settings_pane" in
+    *"The rest wait their turn"*) ;;
+    *) fail "the SFTP pane does not say what queueing transfers does: $settings_pane" ;;
 esac
-case "$sync_pane" in
-    *"not even the fact that there is one"*) ;;
-    *) fail "the Sync pane does not say that no password travels: $sync_pane" ;;
-esac
-echo "window-check: Settings' Sync pane is reached, off, and says no password travels"
+echo "window-check: Settings opens at 757pt and its sidebar arrows to the SFTP pane"
 
 # At its narrowest the window survives picking a group. The middle column's
 # minimum moved with what it showed — a group raised it 34pt — so a window

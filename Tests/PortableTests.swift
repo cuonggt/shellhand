@@ -346,4 +346,81 @@ nonisolated struct PortableTests {
         let refused = YAMLDocument.failure(CocoaError(.fileWriteNoPermission))
         #expect(refused?.hasPrefix("The list could not be exported: ") == true)
     }
+
+    // MARK: what counts as an edit
+    //
+    // The rule the merge uses to tell a record the file really changes from
+    // one it repeats unchanged, which is what the dry run counts. It came in
+    // with syncing and outlived it (`Portable.edited`), so its test moved
+    // here from `SyncingTests` when the fold was taken out.
+
+    @Test("what counts as an edit leaves out the stamp, the OS and the password")
+    func edits() {
+        var a = Shellhand.Host()
+        a.id = "h1"
+        a.name = "web"
+        a.addr = "10.0.0.1"
+        a.revised = 100
+        var b = a
+        b.revised = 999
+        b.os = "debian"
+        b.osName = "Debian 12"
+        b.osSeen = 1
+        b.hasPassword = true
+        #expect(!Portable.edited(a, from: b))
+        a.addr = "10.0.0.9"
+        #expect(Portable.edited(a, from: b))
+    }
+
+    /// An export is names and no ids, so that every copy of this app can
+    /// read it. The bookkeeping — an id and a stamp per record, and a
+    /// `deleted` section — came in at version 6 for the sync file, which is
+    /// gone; the parser still takes such a file, since anybody who synced
+    /// with 0.4.0 has one, but nothing writes another.
+    @Test("an export carries no ids and no stamps")
+    func exportCarriesNoBookkeeping() throws {
+        var production = Shellhand.Group()
+        production.id = "g1"
+        production.name = "Production"
+        production.revised = 111
+        var web = Shellhand.Host()
+        web.id = "h1"
+        web.name = "web"
+        web.addr = "10.0.0.1"
+        web.revised = 222
+        web.groupId = "g1"
+        let text = try Portable.export(groups: [production], hosts: [web])
+        // **Both records described first**, or the three lines below are
+        // `contains` over a file holding nothing and hold whatever happened.
+        #expect(text.contains("web"), "the export described no host")
+        #expect(text.contains("Production"), "the export described no group")
+        #expect(!text.contains("revised"))
+        #expect(!text.contains("deleted"))
+        #expect(!text.contains("h1"))
+        #expect(try Portable.parse(text).version < Portable.syncFrom)
+    }
+
+    /// Version 6 is the one that may carry ids, stamps and tombstones, and
+    /// the parser refuses a key it cannot account for — so a file announcing
+    /// 5 and carrying them is refused rather than read half way.
+    @Test("ids and stamps are refused below version 6")
+    func refusesIdsInAnOlderFile() throws {
+        #expect(throws: PortableError.self) {
+            try Portable.parse("""
+                version: 5
+                hosts:
+                  - id: h1
+                    name: web
+                    addr: 10.0.0.1
+                """)
+        }
+        #expect(throws: PortableError.self) {
+            try Portable.parse("""
+                version: 5
+                deleted:
+                  - id: h1
+                    kind: host
+                """)
+        }
+    }
 }
