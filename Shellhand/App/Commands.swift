@@ -397,8 +397,17 @@ struct ShellhandCommands: Commands {
             // No key either: ⇧⌘I is Import's and ⌥⌘I is the inspector's.
             // Never greyed for an empty list — an empty list is exactly when
             // the first identity gets made.
-            Button("Identities…") { actions?.openIdentities() }
-                .disabled(actions == nil)
+            //
+            // A window now, so it is brought forward the way SFTP is, and
+            // stays live while it is the window in front: `AppActions` is nil
+            // whenever the host window is not key, and that includes standing
+            // in the identities window itself, which is the one window this
+            // item is about. Opening needs the store the host window holds;
+            // bringing an open one forward does not.
+            Button("Identities…") {
+                if !IdentitiesWindowController.front() { actions?.openIdentities() }
+            }
+            .disabled(actions == nil && !IdentitiesWindowController.isOpen)
         }
 
         // With the host window in front, ⌘W closes the tab in front and

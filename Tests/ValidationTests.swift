@@ -114,11 +114,11 @@ nonisolated struct ValidationTests {
     /// "Production" reads as the group.
     @Test("an identity name's example is never an identity or a group in the list")
     func identityNameExample() {
-        #expect(IdentitiesSheet.nameExample(avoiding: []) == "deploy")
-        #expect(IdentitiesSheet.nameExample(avoiding: [" Deploy ", "Production"]) == "operator")
-        #expect(IdentitiesSheet.nameExample(avoiding: ["deploy", "operator"]) == "readonly")
+        #expect(IdentitiesView.nameExample(avoiding: []) == "deploy")
+        #expect(IdentitiesView.nameExample(avoiding: [" Deploy ", "Production"]) == "operator")
+        #expect(IdentitiesView.nameExample(avoiding: ["deploy", "operator"]) == "readonly")
         #expect(
-            IdentitiesSheet.nameExample(avoiding: ["deploy", "operator", "readonly"]) == "login")
+            IdentitiesView.nameExample(avoiding: ["deploy", "operator", "readonly"]) == "login")
     }
 
     @Test("a group needs a name of its own, and cannot be inside itself")

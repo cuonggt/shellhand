@@ -5,6 +5,114 @@ were found by reading the sheet rather than by using it, and both are the same
 kind of fault: a value that goes on acting after the thing that would show it
 has gone.
 
+## A window, not a sheet
+
+Identities was a sheet over the host window until 2026-12-06, when it became a
+window of its own at the owner's word -- the shape SFTP has, and for a related
+reason. A sheet pins the window it is over, and an identity is a thing you want
+to look at **beside** the hosts that use it: the form's own "Used by" section
+names them, and a sheet is the one shape that will not let you go and look. The
+sheet was also capped by whatever room the host window had under its toolbar
+(`SheetHeight.fitted`), so on a short screen it gave rows up. A window keeps a
+size, and `IdentitiesWindow` remembers it between launches.
+
+`IdentitiesWindowController` is `FilesWindowController` with the SFTP parts
+taken out: one at a time, `front()` needing no store so the menu item stays
+live while this is the window in front -- `AppActions` is nil whenever the host
+window is not key, and that includes standing in the very window the item is
+about -- `isReleasedWhenClosed = false` because the controller owns the window,
+and the three calls in the order the SFTP and Settings windows both learned:
+
+    window.contentViewController = ...
+    window.setContentSize(...)
+    window.setFrameAutosaveName(...)
+
+A hosting controller sizes the window to its view's minimum and throws away the
+rect `NSWindow` was given, and setting the autosave name applies a saved frame
+the moment it is set, so it comes last.
+
+**What moved out of the view is the point.** As a sheet, the row being edited,
+the password typed into it and the writes still waiting all sat in `@State`,
+and `.onDisappear { flush() }` wrote them out. A window closes through its
+controller, and a controller cannot reach a view's state -- so they live in
+`IdentitiesModel` now, and `windowWillClose` calls `close()`. That is the split
+`FilesWindowController` and `FilesModel` already have, for the reason the SFTP
+note records: a window that lets go without being asked leaves work undone.
+Here that work is the last few characters of a name and a password typed and
+not Set, which is the one thing in this window worth not losing. It also made
+the decisions testable without a view.
+
+**Done went with the sheet.** A window closes with its own button or `⌘W`, so a
+Done at the bottom right is a dialog artefact; `+` and `-` keep the bottom left
+and the right-hand end is empty, as a Finder-shaped list editor's is.
+
+## "Logs in with" is a segmented control
+
+A pop-up menu of two is a click to open and a click to choose, for a setting
+with two named answers -- the shape agent forwarding was given up for in 0.5.0,
+where it was a menu of three for a setting with two. It was also the one
+control in this form that did not start where the fields start: read off the
+window, the menu was 118pt wide sitting at the right-hand end of a value column
+running x=1002.5 to 1244.0, while Name, User and Password all began at 1002.5,
+so the column read ragged.
+
+Segmented, "A key on disk" and "A password" measure 209pt together, which the
+241.5pt column holds with 32 to spare, so the labels did not have to be
+shortened to fit. Filled to the column's width it lines both edges up with the
+fields above it.
+
+## The footer's buttons
+
+The sheet's `+` and `-` were never a pair, and the measurement is the whole
+story. `minus` is a bar four points tall where `plus` is thirteen, and a
+bordered button is as tall as its label -- so read off the window itself, with
+the sheet open and the Accessibility API by pid, they came back
+
+    +      x=466.0   y=801.0   w=37.5  h=20.5
+    -      x=511.5   y=805.5   w=37.5  h=11.5
+    Done   x=1206.0  y=799.0   w=56.0  h=24.0
+
+Three heights in one footer. The `-` is nine points shorter than the `+` it
+stands beside and floats in the middle of its height, its top edge 4.5pt
+lower; and eleven and a half points is a small target for the button that
+deletes things. Holding each glyph to a 16pt box makes both buttons 40x24,
+which was Done's own height while there was a Done to match — it went when
+this became a window — and is a comfortable target now there is not.
+
+The offscreen rig that chose 16 runs about half a point over what the window
+draws -- `plus` measured 21.0 in an `NSHostingView` against the window's
+20.5 -- so the candidates were picked on agreeing with **Done**, which does
+not drift: 24.0 both places. An `NSHostingView` of the footer has no
+`NSButton` subviews to walk, so each button was measured as the `fittingSize`
+of a hosting view holding it alone.
+
+**`-` now discards a draft.** It was `.disabled(editing == nil || isDraft)`,
+so pressing `+` and changing your mind left a row called "New identity" that
+could only be got rid of by picking another row -- and on a list with no other
+row, which is where somebody meets this sheet for the first time, the only way
+out of a draft nobody wanted was Done. Nothing is written for a draft, so
+there is nothing to ask about; a saved identity still asks, since deleting one
+takes the user and the key off everything pointing at it. The button says
+which of the two it would do (`IdentitiesModel.lessTitle`), because "Delete
+this identity" over a row that was never saved claims more than happens.
+
+**Deleting leaves something selected.** The pane flipped to "Nothing selected"
+after every delete, which over a list that still has rows reads as the
+selection having been lost rather than as one row having gone -- and left the
+next delete needing a click first. `IdentitiesModel.next(after:in:)` takes the
+row under the one going, or the one above it where it was last, and nothing
+where it was the only one, which is the one case that should leave the pane
+saying so. It is read before the delete lands, so the row going is still in
+the list to count from.
+
+**Escape left the sheet**, through `onExitCommand` as the palette picker's
+does, since this was the one dialog in the app with no keyboard way out -- the
+host editor, the group editor, the import sheet and the terminal's card all
+bind Cancel to `.cancelAction`, and Identities had neither. That went with the
+sheet: a window closes with its own button or `⌘W`, and Escape closing one is
+dialog behaviour. `⌫` on the list does what `-` does, and is handed nil with
+nothing picked, as the SFTP window's Delete is.
+
 ## A password identity hands no key down
 
 `Identity` carries a `keyPath` whatever its kind, and the sheet hides the Key
@@ -104,21 +212,22 @@ The guard written for exactly this failure sat four lines below it:
 It never fires, because the view does not disappear. The row under it is the
 same row, gaining an id.
 
-**The password now belongs to the sheet**, which is the thing that knows when
-a row is really being left. `IdentitiesSheet.flushPassword` writes it under the
-row it was typed on, and does so **before** the record's own guard can return
-early: an identity whose name has just been cleared is not written, and the
-password typed on it still belongs under the id it already has.
-`IdentitiesSheet.filedUnder` says where that is — the identity's own id, or
-nothing for a draft, which has no id to file under yet, and nothing for a
-record that logs in with a key, so one typed before the kind was changed is not
-filed against it. A row deleted, or a draft discarded, **drops** the password
-rather than writing it, since a keychain item filed under an identity nothing
-names any more is one nobody can ever reach.
+**The password now belongs to `IdentitiesModel`**, which is the thing that
+knows when a row is really being left — and, since this became a window,
+the thing the controller can reach on the way out.
+`IdentitiesModel.flushPassword` writes it under the row it was typed on, and
+does so **before** the record's own guard can return early: an identity whose
+name has just been cleared is not written, and the password typed on it still
+belongs under the id it already has. `IdentitiesModel.filedUnder` says where
+that is — the identity's own id, or nothing for a draft, which has no id to
+file under yet, and nothing for a record that logs in with a key, so one typed
+before the kind was changed is not filed against it. A row deleted, or a draft
+discarded, **drops** the password rather than writing it, since a keychain item
+filed under an identity nothing names any more is one nobody can ever reach.
 
 The `"" -> id` transition now writes nothing at all: the password stays in the
 field with Set live beside it, in plain sight. It is written when the row is
-left or the sheet closes, so it cannot be lost either way.
+left or the window closes, so it cannot be lost either way.
 
 **This half is not driven.** The suite can hold the decision (`filedUnder`)
 but not the wiring, which is SwiftUI's lifecycle; the sequence that lost a

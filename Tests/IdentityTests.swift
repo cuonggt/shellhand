@@ -507,15 +507,15 @@ nonisolated struct IdentityTests {
         let rows = [deploy, operatorID, empty]
         // The one under it, so the detail pane goes on describing something
         // and the next delete needs no click first.
-        #expect(IdentitiesSheet.next(after: "i1", in: rows)?.id == "i2")
-        #expect(IdentitiesSheet.next(after: "i2", in: rows)?.id == "i3")
+        #expect(IdentitiesModel.next(after: "i1", in: rows)?.id == "i2")
+        #expect(IdentitiesModel.next(after: "i2", in: rows)?.id == "i3")
         // Last in the list: the one above it, there being nothing under.
-        #expect(IdentitiesSheet.next(after: "i3", in: rows)?.id == "i2")
+        #expect(IdentitiesModel.next(after: "i3", in: rows)?.id == "i2")
         // The only one, and an id the list does not hold: nothing, which is
         // the one case that should leave the pane saying so.
-        #expect(IdentitiesSheet.next(after: "i1", in: [deploy]) == nil)
-        #expect(IdentitiesSheet.next(after: "i9", in: rows) == nil)
-        #expect(IdentitiesSheet.next(after: "i1", in: []) == nil)
+        #expect(IdentitiesModel.next(after: "i1", in: [deploy]) == nil)
+        #expect(IdentitiesModel.next(after: "i9", in: rows) == nil)
+        #expect(IdentitiesModel.next(after: "i1", in: []) == nil)
     }
 
     @Test("a password typed into the form is filed under the row it was typed on")
@@ -523,16 +523,16 @@ nonisolated struct IdentityTests {
         // A saved password identity: its own id, which is what the keychain
         // files one under.
         let switches = Identity(id: "i4", name: "switches", kind: .password)
-        #expect(IdentitiesSheet.filedUnder(switches) == "i4")
+        #expect(IdentitiesModel.filedUnder(switches) == "i4")
         // A draft has no id yet — a record gets one when it is written — so
         // there is nowhere to file it and nothing is written. The form keeps
         // it in the field instead, where it used to empty itself the moment
         // the name first saved.
-        #expect(IdentitiesSheet.filedUnder(Identity(name: "switches", kind: .password)) == nil)
+        #expect(IdentitiesModel.filedUnder(Identity(name: "switches", kind: .password)) == nil)
         // And a record that logs in with a key keeps no password, so one
         // typed before the kind was changed is not filed against it.
-        #expect(IdentitiesSheet.filedUnder(deploy) == nil)
-        #expect(IdentitiesSheet.filedUnder(nil) == nil)
+        #expect(IdentitiesModel.filedUnder(deploy) == nil)
+        #expect(IdentitiesModel.filedUnder(nil) == nil)
     }
 
     @Test("the `−` button says which of the two things it would do")
@@ -540,7 +540,7 @@ nonisolated struct IdentityTests {
         // A draft is discarded and a saved identity is deleted, and the
         // button was greyed out for the first, so a draft nobody wanted
         // could only be got rid of by picking another row.
-        #expect(IdentitiesSheet.lessTitle(draft: true) == "Discard this identity")
-        #expect(IdentitiesSheet.lessTitle(draft: false) == "Delete this identity")
+        #expect(IdentitiesModel.lessTitle(draft: true) == "Discard this identity")
+        #expect(IdentitiesModel.lessTitle(draft: false) == "Delete this identity")
     }
 }

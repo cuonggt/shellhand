@@ -393,7 +393,7 @@ credentials, which is most of it.
   each of the three now has a key identity beside it as the control.
   → [no key from a password identity](docs/notes/identities.md#a-password-identity-hands-no-key-down)
   **A password typed into the form belongs to the sheet**
-  (`IdentitiesSheet.password`, `flushPassword`, `filedUnder`), not to the
+  (`IdentitiesModel.password`, `flushPassword`, `filedUnder`), not to the
   form: held in the form's own state it was wiped by
   `.task(id: identity.id)` on the `"" → id` change a draft makes when its
   name first saves, so picking "A password", typing one and then typing the
@@ -404,9 +404,24 @@ credentials, which is most of it.
   discarded; the `"" → id` change writes nothing and leaves it in the field
   with Set live. The wiring is not driven, only the decision.
   → [the pending password](docs/notes/identities.md#the-pending-passwords-owner)
-  It is **File ▸ Identities…**, the documented list-beside-detail sheet at
-  `DialogSize.large`, written on a debounce and flushed on disappear, since
-  a save resolves every host and crashes the table view drawing the list.
+  It is **File ▸ Identities…**, and since 2026-12-06 a **window**, at the
+  owner's word (`IdentitiesWindowController`, one at a time, opening 820×520
+  and remembering its frame as `IdentitiesWindow`): a sheet pinned the host
+  window, and an identity is a thing to look at beside the hosts its own
+  Used by names. So `front()` needs no store and the menu item stays live
+  while this is the window in front, and **what it is in the middle of lives
+  in `IdentitiesModel`**, not in the view — a window closes through its
+  controller, which cannot reach a view's state, so `windowWillClose` calls
+  `close()` where `.onDisappear` used to flush. Done went with the sheet,
+  and `onExitCommand` with it: a window closes with its own button or ⌘W.
+  It is written on a debounce and flushed on the way out, since a save
+  resolves every host and crashes the table view drawing the list.
+  **"Logs in with" is a segmented control**, where it was a pop-up menu of
+  two for a setting with two named answers — the shape agent forwarding was
+  given up for — and the one control in the form that did not start where
+  the fields start: 118pt at the right-hand end of a 241.5pt column. The
+  two labels measure 209 segmented, so neither had to be shortened.
+  → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
   button is as tall as its label — read off the window, 37.5×20.5 against
@@ -423,7 +438,7 @@ credentials, which is most of it.
   **Escape leaves**, through `onExitCommand` as the palette picker's does —
   this was the one dialog here with no keyboard way out, every other sheet
   binding Cancel to `.cancelAction` — and ⌫ on the list does what `−` does.
-  → [the Identities footer](docs/notes/window.md#the-identities-footer)
+  → [the footer's buttons](docs/notes/identities.md#the-footers-buttons)
   **In both editors an identity is picked in the User row**
   (`UserField`), at the owner's word (2026-11-08) and where Termius puts
   it: the user has a line of its own above the key, typed or an identity
@@ -884,7 +899,11 @@ credentials, which is most of it.
   `TerminalSession.palette(named:)`, or a host's inherit row was named after
   its own palette. Test what a view draws by rendering it with
   `ImageRenderer` against colours rendered the same way; a `List` or a
-  `ScrollView` will not render at all.
+  `ScrollView` will not render at all, **and anything AppKit backs comes out
+  a yellow placeholder** — a `TextField`, a `SecureField`, a segmented
+  `Picker` — where a pop-up `Picker`, which SwiftUI draws itself, renders
+  fine. So `ImageRenderer` reaches what SwiftUI draws and nothing else: a
+  form full of fields is checked by driving the window.
   → [the palette picker](docs/notes/terminal.md#the-palette-picker)
 - **A mark drawn in the accent gives it up on a selected row** (`RowMark`,
   `.rowMark()`): macOS fills that row with the accent itself, so a glyph
@@ -2166,7 +2185,8 @@ credentials, which is most of it.
   built tool. Check who is frontmost first, and skip rather than take focus
   while somebody is typing. While the Mac is in use, check a layout by
   rendering the view's own code with `ImageRenderer` from a script, which
-  needs no window and no focus.
+  needs no window and no focus — as far as it goes, which is SwiftUI's own
+  drawing and not a field or a segmented control.
   → [capturing](docs/notes/driving.md#capturing),
   [0.1.2](docs/notes/releases.md#every-release)
 - **A locked screen looks exactly like an app that failed to launch**:
