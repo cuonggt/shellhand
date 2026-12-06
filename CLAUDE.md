@@ -199,7 +199,16 @@ credentials, which is most of it.
 - `scripts/askpass-helper-check.sh` — that the app, run as ssh's askpass
   helper, answers on stdout and exits without a window. The suite holds which
   prompt is a question and what a connection carries; being the helper is the
-  part only this can prove.
+  part only this can prove. **It exits non-zero on a failed check, and until
+  2026-12-06 it did not**: every assertion printed a tick or a cross and the
+  run went on, so its status came from a trailing `pgrep ... || echo` and a
+  cross on the stored-password answer read as a pass. Eight checks now, each
+  stream kept apart — stdout is what ssh takes a password from, so a
+  complaint on it would be handed over as one — and
+  `SHELLHAND_HELPER_CHECK_MUST_FAIL` is the arm that proves the script can
+  report a failure at all. Its last check matches on the binary this run
+  drove, since `SHELLHAND_APP` overrides the path and a pattern with `Debug`
+  in it looked for a process never started.
 - `Casks/shellhand.rb` — the Homebrew cask, copied into the tap on release.
 - `appcast.xml` — the update feed, served from `main`. Generated, never
   hand-edited.
@@ -304,7 +313,8 @@ credentials, which is most of it.
   hundred times a second, each one a keychain read, and the connection never
   ended. `ShellhandApp.init()` intercepts **before everything**, so no window
   ever appears; `scripts/askpass-helper-check.sh` proves it does, which the
-  suite cannot.
+  suite cannot — and it is a check that can fail since 2026-12-06, where
+  this line claimed proof from a script that exited 0 whatever it saw.
 - **An sftp child drops `BatchMode=yes` exactly when it has an answer ready**
   (`SSHArgs.unattended(_:)`): BatchMode turns off the very prompt the helper
   exists to answer, and `SSHArgs.answering(_:)` stands in its place —

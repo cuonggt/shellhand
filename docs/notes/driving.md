@@ -492,6 +492,36 @@ EU are the two groups, so eight presses up sit mostly on All Hosts and
 eight down pass through both groups. Before it, a run that pressed nothing
 would have read `offGroup=0 onGroup=16` and passed.
 
+**And a third, in the file the sweep had not reached.**
+`scripts/askpass-helper-check.sh` could not fail. It is `set -uo pipefail`
+without `-e`, and every assertion was an `if`/`else` that printed a tick or
+a cross before the run went on, so the exit status came from whatever ran
+last — a `pgrep` with an `|| echo` after it, which always succeeds. A cross
+on the stored-password answer, which the script's own header calls the
+riskiest unproven part of the SFTP password path, exited 0.
+
+`CLAUDE.md` claimed more for it than it could give, in two places: that it
+"proves" the helper answers without opening a window. Compare
+`askpass-probe.sh` beside it in the same list, honestly labelled "Not a
+check: it answers a question the suite cannot". One reported and said so;
+the other reported and claimed proof.
+
+Its last check had the window-tabs shape exactly, too: `pgrep -lf
+'Debug/Shellhand.app/Contents/MacOS/Shellhand'`, hardcoded, in a script
+whose third line honours `SHELLHAND_APP`. Pointed elsewhere it looked for a
+process that was never started and reported success — absence read as a
+pass. It matches on the binary the run actually drove now.
+
+Eight checks, a failure count and a non-zero exit. Each stream is kept
+apart, because which one an answer came out of is the point: ssh takes
+whatever it finds on **stdout**, so a complaint written there would be
+handed over as a password. `Askpass.complain` writes to stderr and exits 1,
+which is what lets the no-password case be pinned three ways rather than
+printed — nothing on stdout, non-zero, and a word about why. And
+`SHELLHAND_HELPER_CHECK_MUST_FAIL` adds one deliberate failure, which is
+the only thing that shows the script can report one: the two arms give
+`passed — all 8 checks`, exit 0, and `FAILED — 1 of 9 checks`, exit 1.
+
 The general rule, which is the third time it has been paid for here — after
 the Advanced segment that was never clicked and the scroll areas that could
 not have reported a bar: **ask what would have to be true for this assertion
