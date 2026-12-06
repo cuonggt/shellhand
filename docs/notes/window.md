@@ -691,6 +691,68 @@ keeps `private typealias Row = SidebarRow` so the other six hundred lines
 read as they did. Matching nothing is a list of nothing, and that is a
 test: the tree coming back would be the old bug wearing a new shape.
 
+## The sidebar's width is capped
+
+The sidebar column had `min: 220, ideal: 280` and **no maximum**, and an
+uncapped column is uncapped: the middle column's own `minWidth`
+(`Panes.paneMinimum`, 200) does not bound it. Driven — a real
+`CGEventCreateMouseEvent` drag on the divider of a scratch copy at the
+window's default 1106×720 — a 600pt pull took the sidebar from the
+391 it opens at to **990.5**, leaving the pane and the inspector about 115pt
+to share between them. The host list had swallowed nine tenths of the
+window and the pane's minimum had not stopped it.
+
+`Panes.sidebarLeast`, `sidebarIdeal` and `sidebarMost` hold the three
+numbers now, beside `paneMinimum`, where the window's column arithmetic
+already is. With `max: sidebarMost` the same drag stops at exactly 480.
+
+**480, and the reason it is above the width the column opens at.** The
+sidebar's rows were measured in the fonts they are drawn in. Its widest
+realistic row is a search result's subtitle, `deploy@203.0.113.22:22 ·
+Production / EU`, which is 207pt in the 10pt caption it is drawn in — about
+250 once the 16pt mark, the gaps and the list's insets are counted. A
+27-character host name is 180pt in the 13pt body, and at depth 3, where
+`indent(depth)` is already 58pt and a host row takes another 16 to line its
+name up with a group's, that row comes to about 280. So by 391 every name
+in a normal list is drawn whole, and each point past it is gap taken off
+the pane.
+
+The cap is therefore not about what the sidebar needs — it has what it needs
+at 391 — but about what it may take. It is set above the opening width on
+purpose, so that capping it moves **nobody's divider**: a cap under 391
+would snap every existing sidebar narrower on the next launch, the README's
+picture included. The 89pt above it is room for a deeper tree, a level of
+nesting costing the rows 14pt, and at the window's default size a sidebar
+dragged right out still leaves the pane about 326 — above `paneMinimum`,
+which is what keeps a window at its narrowest from having to widen inside a
+layout pass, the thing AppKit ends by throwing.
+
+**391 is a measurement, not a setting**, and that is the soft spot in the
+check. `ideal: 280` is not what the column opens at and never was: a scratch
+copy with the saved divider deleted comes up at 391 whatever the window's
+width, whatever is in the list, and with a 31-character host name and a
+36-character address in it. AppKit picks that number and the ideal does not
+move it. `PanesTests.sidebarCapIsAboveWhatItOpensAt` carries the 391 as a
+literal, so it holds the cap above **today's** opening width on **this**
+macOS; if a release of macOS moves that width, the literal has to be
+re-measured rather than trusted, or the test would go on passing over a cap
+that had quietly started snapping sidebars in.
+
+**The autosaved divider cannot be used to drive this.** The width lives in
+`NSSplitView Subview Frames SwiftUI.WindowGroup<Shellhand.ContentView>-1-
+AppWindow-1, SidebarNavigationSplitView` in the preference domain, and
+writing a 900pt sidebar into it is simply ignored — with
+`-ApplePersistenceIgnoreState YES` and without it alike. The column comes up
+at 391 either way, which is a reading that says nothing about whether a cap
+binds: both arms of the experiment give the same answer. A mouse drag is the
+only thing that moves it, which is why this was proved by hand and not in
+`window-check.sh`, where it would have to take the screen.
+
+And the drag is why the before and after were measured in one sitting, the
+uncapped build rebuilt from a stash to get the 990.5 rather than inferred
+from the absent argument. The cap could have been there already, in AppKit's
+own default, and the fix would then have been nothing at all.
+
 ## One list
 
 **The sidebar is one list, and a second tab was built and cut.** It had a

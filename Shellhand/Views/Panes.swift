@@ -482,6 +482,31 @@ nonisolated enum Panes {
     /// 432pt sidebar, wider than a 13-inch screen.
     static let paneMinimum: CGFloat = 200
 
+    /// The sidebar's column: its least, what it opens at, and **its most**.
+    ///
+    /// The cap is the point of these being here. With no maximum **nothing**
+    /// bounded the column — not even `paneMinimum`, which a drag went
+    /// straight past: driven with a real mouse drag at the window's default
+    /// 1106×720, a 600pt pull took the sidebar from the 391 it opens at to
+    /// 990.5, leaving the pane and the inspector about 115pt between them.
+    /// And there is nothing out there to see. The sidebar's widest row is a
+    /// search result's `deploy@203.0.113.22:22 · Production / EU`, which
+    /// measures 207pt in the caption it is drawn in, about 250 with the mark,
+    /// the gaps and the list's own insets; a 27-character name at depth 3,
+    /// where the indent is already 58pt, comes to about 280. The column opens
+    /// at 391 — wider than `sidebarIdeal`, which AppKit does not hold it to —
+    /// so by then every name in a normal list is drawn whole and each further
+    /// point is gap taken off the pane.
+    ///
+    /// `sidebarMost` is set above that opening width on purpose, so capping
+    /// moves nobody's divider and leaves the drag somewhere to go for a deep
+    /// tree or an unusually long name: a level of nesting costs 14pt, so it
+    /// holds the list it opens with and six levels more. At the window's
+    /// default size it still leaves the pane about 326, above `paneMinimum`.
+    static let sidebarLeast: CGFloat = 220
+    static let sidebarIdeal: CGFloat = 280
+    static let sidebarMost: CGFloat = 480
+
     /// The front side's width, for the share of the split's width it has
     /// been dragged to: each side keeps `besideMinimum` while the whole has
     /// room for two of it, and the two halve what there is where it has not.

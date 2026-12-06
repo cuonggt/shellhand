@@ -693,6 +693,32 @@ credentials, which is most of it.
   rose 6.5pt into the grid. A group's row draws its folder in a host's
   mark's slot, so the names start together: at its own 17.5pt, a group's
   name stood 1.5pt right of the hosts' under it.
+- **The sidebar's width is capped** (`Panes.sidebarLeast`, `sidebarIdeal`,
+  `sidebarMost` — 220, 280, 480 — beside `paneMinimum`, where the window's
+  column arithmetic already is). It had a min and an ideal and **no
+  maximum**, and the middle column's own `minWidth` does not bound it:
+  driven with a real mouse drag at the window's default size, a 600pt pull
+  took the sidebar from the 391 it opens at to **990.5**, leaving the pane
+  and the inspector about 115pt between them. Capped, the same drag stops
+  at 480. **The cap is above the width the column opens at on purpose**, so
+  capping moves nobody's divider — one under 391 would snap every existing
+  sidebar narrower on the next launch, the README's picture included — and
+  the room above it is for a deeper tree, a level of nesting costing the
+  rows 14pt. By 391 there is nothing more to show: the widest realistic row
+  is a search result's `deploy@203.0.113.22:22 · Production / EU`, 207pt in
+  its own caption and about 250 with the mark, the gaps and the list's
+  insets, and a 27-character name at depth 3, where the indent is already
+  58, comes to about 280. **391 is a measurement and `ideal: 280` is not
+  what the column opens at** — AppKit picks it, whatever the window's width
+  and whatever is in the list — so the test carries 391 as a literal and a
+  macOS that moves it wants the literal re-measured, not trusted.
+  **The autosaved divider is no way to drive this**: a 900pt sidebar
+  written into `NSSplitView Subview Frames …SidebarNavigationSplitView` is
+  ignored with `-ApplePersistenceIgnoreState YES` and without it alike, so
+  both arms of that experiment read 391 and neither says whether a cap
+  binds. Only a drag moves it, which is why this is proved by hand and not
+  in `window-check.sh`, where it would have to take the screen.
+  → [the sidebar's width](docs/notes/window.md#the-sidebars-width-is-capped)
 - **The inspector describes whatever the tab in front is about**
   (`Panes.inspected`): a listed host; the whole list, where the sidebar's
   root row is picked, with what it holds counted as the pane counts it

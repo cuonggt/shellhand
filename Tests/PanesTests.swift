@@ -643,4 +643,46 @@ nonisolated struct PanesTests {
         #expect(Panes.frontWidth(share: 0.5, of: 0) == 0)
         #expect(Panes.frontWidth(share: 0.5, of: -10) == 0)
     }
+
+    /// **The sidebar's cap is above the width the column opens at**, which is
+    /// what makes capping it invisible: measured on a scratch copy with the
+    /// saved divider cleared, the column comes up 391pt wide whatever the
+    /// window's width and whatever is in the list — wider than `sidebarIdeal`,
+    /// which AppKit does not hold it to. A cap under that would snap every
+    /// existing sidebar narrower on the next launch, the README's picture
+    /// included, so this is the assertion that catches one.
+    @Test("the sidebar's cap leaves the width it opens at alone")
+    func sidebarCapIsAboveWhatItOpensAt() {
+        let opens: CGFloat = 391
+        #expect(Panes.sidebarMost > opens)
+        // And far enough above it to be worth dragging: a level of nesting
+        // costs the rows 14pt, so the room past the opening width is what
+        // holds a deeper tree.
+        #expect(Panes.sidebarMost - opens >= 14 * 6)
+    }
+
+    /// SwiftUI wants the three in order, and the ideal is what a fresh
+    /// install opens with: an ideal over the cap would be clamped to it and
+    /// an ideal under the least raised, either way silently.
+    @Test("the sidebar's column widths are in order")
+    func sidebarWidthsAreInOrder() {
+        #expect(Panes.sidebarLeast < Panes.sidebarIdeal)
+        #expect(Panes.sidebarIdeal < Panes.sidebarMost)
+    }
+
+    /// At the window's own `defaultSize`, the sidebar dragged to its cap
+    /// still leaves the middle column more than `paneMinimum`. This is the
+    /// reason the cap cannot simply be raised: past about 600 the pane at the
+    /// default size would be asked for less than it will give, and a window
+    /// that has to widen inside a layout pass is what AppKit ends by
+    /// throwing — 0.1.7 crashed there.
+    @Test("the sidebar at its cap leaves the pane its minimum")
+    func sidebarCapLeavesThePaneItsRoom() {
+        // The window's `defaultSize`, which is also its narrowest.
+        let window: CGFloat = 1106
+        // What the inspector column keeps beside the pane, from
+        // `paneMinimum`'s own measurement.
+        let inspector: CGFloat = 300
+        #expect(window - Panes.sidebarMost - inspector > Panes.paneMinimum)
+    }
 }

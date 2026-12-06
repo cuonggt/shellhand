@@ -140,7 +140,12 @@ struct ContentView: View {
                     pane = .hosts
                 },
                 browsingAll: browsedGroup == nil && pane == .hosts)
-                .navigationSplitViewColumnWidth(min: 220, ideal: 280)
+                // Capped. Uncapped, nothing bounded this — not even the
+                // pane's own minimum, which a drag went straight past:
+                // 990 of an 1106pt window. See `Panes.sidebarMost`.
+                .navigationSplitViewColumnWidth(
+                    min: Panes.sidebarLeast, ideal: Panes.sidebarIdeal,
+                    max: Panes.sidebarMost)
                 .toolbar { listToolbar }
         } detail: {
             DetailView(
