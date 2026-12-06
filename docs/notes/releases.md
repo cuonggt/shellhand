@@ -789,6 +789,31 @@ together.
   fail a correct build with "the host editor scrolls". Which of the two areas
   is the box has not been established.
 
+  **Fixed since (2026-12-06), and the run that established it found a larger
+  question underneath.** Driven at two window heights, the host editor's two
+  direct-child scroll areas are the form at 560×553 and the box at 528×59
+  beneath it, the same on both tabs — the sheet being drawn at its taller
+  tab's height — where the group editor, drawing no command, has the form
+  alone at 560×372. So the form is the taller, and that is how `fitOf` tells
+  them apart now: a box never passes `commandRoom`'s 116 and a form is never
+  under 370, which holds however much of the command the box shows, down to
+  the 528×**0** it came back as over a 700pt window. It reports
+  " form 553 fits box 59" per tab in place of counting the word "fits", so
+  each reading is named and each is checked — both tabs' forms, and both
+  tabs' boxes, since a form that lost its box would fit more easily rather
+  than less.
+
+  The larger question was whether that line can **fail at all**. The bar's
+  `size` is read three levels down inside a `try`, and the rule about
+  driving says `size` does not resolve through a recursive walk — so a throw
+  there would have left every area reading "fits" unconditionally, and
+  "neither editor scrolls" would have been passing for free for as long as
+  it has existed, the same shape as the Advanced segment above it. It is
+  not: capped to a 632pt sheet, General's form reported its bar as 19×481
+  and the check failed as it should. What does not resolve is a reference a
+  recursive handler gathered across levels; one reached by nested `repeat
+  with x in UI elements of y` is fine.
+
 **A walk opens after this release** and closes with 0.5.0.
 
 ## The walk after 0.3.0

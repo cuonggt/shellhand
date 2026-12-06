@@ -758,32 +758,81 @@ on sheetOf(w)
 	return missing value
 end sheetOf
 
+-- Which of a sheet's scroll areas is the thing being asked about.
+--
+-- A sheet has the **form**, and the host editor has the command's **box**
+-- beside it. Only the form is what "does it fit" means. The box scrolls
+-- **on purpose**: it shows the command up to `HostEditorSheet.commandRoom`
+-- and cuts it partway down a line past that, so a jump chain's seventh
+-- line puts a live scroll bar in it with nothing wrong anywhere. Read as
+-- the form's, that bar fails a correct build — which is what this handler
+-- was one host's short command away from doing, db-01's filling three of
+-- the six lines the box holds.
+--
+-- **The form is the tallest, measured 2026-12-06** at two window heights,
+-- the app driven from outside. The host editor's form is 560x553 at the
+-- top of the sheet and its box 528x59 under it, the same on both tabs —
+-- the sheet being drawn at its taller tab's height — and the group
+-- editor has the form alone at 560x372. A box is never taller than
+-- `commandRoom`'s 116 and a form never shorter than 370, so ranking by
+-- height holds however much of the command the box is showing, including
+-- none: at a 700pt window the box came back 528x0 and the form still
+-- towered over it.
+--
+-- That same run settled what this could not say before it: `size of b`
+-- **does** resolve here, so the SCROLLS branch really fires. Capped to a
+-- 632pt sheet, General's form reported a bar 19x481 and the check failed
+-- as it should. The branch was not passing for free.
+--
+-- A size that will not resolve is said rather than read as nought, or
+-- every area would tie at nought and the first would be taken for the
+-- form.
 on fitOf(sheetEl)
-	set out to ""
+	set formHeight to -1
+	set formScrolls to false
+	set boxes to ""
 	tell application "System Events"
 		repeat with top in UI elements of sheetEl
 			try
 				repeat with el in UI elements of top
 					if role of el is "AXScrollArea" then
-						set bar to missing value
+						try
+							set {areaWide, areaHigh} to size of el
+						on error
+							return "NO-SIZE"
+						end try
+						set thisHigh to areaHigh as integer
+						set thisScrolls to false
 						repeat with b in UI elements of el
 							try
 								if role of b is "AXScrollBar" then
-									if (item 2 of (size of b)) > (item 1 of (size of b)) then set bar to b
+									if (item 2 of (size of b)) > (item 1 of (size of b)) then set thisScrolls to true
 								end if
 							end try
 						end repeat
-						if bar is missing value then
-							set out to out & " fits"
+						if thisHigh > formHeight then
+							-- Taller, so whatever was the form is a box.
+							if formHeight is not -1 then
+								set boxes to boxes & " box " & formHeight
+							end if
+							set formHeight to thisHigh
+							set formScrolls to thisScrolls
 						else
-							set out to out & " SCROLLS"
+							set boxes to boxes & " box " & thisHigh
 						end if
 					end if
 				end repeat
 			end try
 		end repeat
 	end tell
-	return out
+	if formHeight is -1 then return ""
+	set said to " form " & formHeight
+	if formScrolls then
+		set said to said & " SCROLLS"
+	else
+		set said to said & " fits"
+	end if
+	return said & boxes
 end fitOf
 
 tell application "System Events"
@@ -795,6 +844,7 @@ tell application "System Events"
 		set {sw, sh} to size of sheetEl
 		set generalFit to my fitOf(sheetEl)
 		if generalFit is "" then return "NO-READING-GENERAL"
+		if generalFit is "NO-SIZE" then return "NO-SIZE-GENERAL"
 		-- The segment is matched on its **start**, never its whole name.
 		-- It is drawn "Advanced •" where a group carries a palette, an
 		-- agent setting or an ssh option, and "Advanced !" where an option
@@ -813,6 +863,7 @@ tell application "System Events"
 		if sheetEl is missing value then return "NO-SHEET-AFTER-TAB"
 		set advancedFit to my fitOf(sheetEl)
 		if advancedFit is "" then return "NO-READING-ADVANCED"
+		if advancedFit is "NO-SIZE" then return "NO-SIZE-ADVANCED"
 		set said to "" & (sh as integer) & "pt — General" & generalFit
 		set said to said & ", " & tabName & advancedFit
 		key code 53
@@ -830,11 +881,19 @@ case "$host_fit" in
     NO-ADVANCED-TAB*) fail "the host editor has no segment reading \"Advanced\" — so this tab has never been measured: $host_fit" ;;
     ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
-    *SCROLLS*) fail "the host editor scrolls — it is too short for what it holds: $host_fit" ;;
-    *fits*fits*) ;;
+    NO-SIZE*) fail "a scroll area in the host editor would not give its size, so which one is the form cannot be told: $host_fit" ;;
+    *SCROLLS*) fail "the host editor's form scrolls — it is too short for what it holds: $host_fit" ;;
+    # A form read on **each** tab, and the command's box beside it.
+    # Matching "fits" twice anywhere would pass on one tab read twice,
+    # which is the mistake the Advanced segment made here for a year. And
+    # the box is named on both because a form that lost it would fit more
+    # easily, not less: the editor is measured to hold the command along
+    # its foot, so a box gone missing has to fail rather than pass twice
+    # over.
+    *form*fits*box*form*fits*box*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
 esac
-echo "window-check: the host editor fits on both tabs — $host_fit"
+echo "window-check: the host editor's form fits on both tabs, the command's box beside it — $host_fit"
 
 # And a group, arrowed to in the sidebar: `select` on a row sets AXSelected
 # and SwiftUI never hears it, so the keyboard is the only way to a selection
@@ -889,11 +948,13 @@ case "$group_fit" in
     NO-ADVANCED-TAB*) fail "the group editor has no segment reading \"Advanced\" — so this tab has never been measured: $group_fit" ;;
     ADVANCED-NOT-TAKEN*) fail "the group editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the group editor's tabs gave no scroll area to read: $group_fit" ;;
-    *SCROLLS*) fail "the group editor scrolls — it is too short for what it holds: $group_fit" ;;
-    *fits*) ;;
+    NO-SIZE*) fail "a scroll area in the group editor would not give its size, so which one is the form cannot be told: $group_fit" ;;
+    *SCROLLS*) fail "the group editor's form scrolls — it is too short for what it holds: $group_fit" ;;
+    # Both tabs again. It drew no command along its foot, so no box.
+    *form*fits*form*fits*) ;;
     *) fail "could not read whether the group editor fits: $group_fit" ;;
 esac
-echo "window-check: the group editor fits on both tabs — $group_fit"
+echo "window-check: the group editor's form fits on both tabs — $group_fit"
 
 # --- Settings has a Sync pane, and it does not scroll ---------------------
 #

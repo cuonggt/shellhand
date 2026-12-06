@@ -434,6 +434,43 @@ pass rather than by bisecting heights: content height is the form's height
 times track ÷ thumb, so a 284pt thumb in a 333pt track over a 331pt form
 means 388pt of content and 57pt missing.
 
+**Two scroll areas are direct children of the host editor's sheet, and only
+one of them is the form** — measured 2026-12-06, the app driven from outside
+at two window heights, because `window-check.sh` had been reading "fits
+fits" per tab for releases without anything saying what the second reading
+was about.
+
+The form is 560×553 at the top of the sheet and the command's box 528×59
+under it, the same on both tabs — the sheet is drawn at its taller tab's
+height — while the group editor, which draws no command, has the form alone
+at 560×372. So **the form is the taller**, and that is how they are told
+apart: a box is never taller than `HostEditorSheet.commandRoom`'s 116 and a
+form never shorter than 370, which holds however much of the command the box
+shows. At a 700pt window the box came back 528×**0**, having given way
+altogether, and the form still towered over it.
+
+Telling them apart matters because **the box scrolls on purpose**:
+`commandShown` cuts the command partway down a line past the cap, so the
+line cut off says there is more. A seventh line of a jump chain's command
+puts a live scroll bar in it with nothing wrong anywhere — and read as the
+form's, that bar fails a correct build. Nothing had noticed because the
+seeded host's command is three lines in a box that holds six.
+
+The same run settled a second thing this note could not say before it:
+**`size of b` does resolve here, so the SCROLLS branch really fires.** The
+worry was the rule above — that `position` and `size` do not resolve through
+a recursive walk — reaching a bar three levels down inside a `try`, which
+would have left every area reading "fits" unconditionally. Capped to a 632pt
+sheet, General's form reported its bar as 19×481 and the check failed as it
+should. It was not passing for free. What does not resolve is a reference
+gathered by a recursive handler; a bar reached by nested `repeat with x in
+UI elements of y` is fine.
+
+The box's own bar, at a height of 0, comes back 19×**2** — wider than it is
+tall, so the vertical test drops it. That is the right outcome by the wrong
+route, which is why the handler now ranks the areas by height and says which
+reading is which rather than counting the word "fits".
+
 ## A Settings pane, and the words a helper cannot have
 
 Found adding a Sync section to `window-check.sh`; the story is in

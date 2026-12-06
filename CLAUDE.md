@@ -111,7 +111,22 @@ It matches on `description` now and reads the segment's `value` back to say
 the click landed, and it raises its copy before **every** menu read rather
 than once at the top, after a run read File ▸ Identities… as greyed — which is
 the host window not being in front — where the run before it passed that very
-line on the same build. The heights the editors were tuned to by eye hold:
+line on the same build. **Each tab's form is told from the command's box by
+height**, measured 2026-12-06 at two window heights: the host editor's sheet
+has two scroll areas as direct children, the form 560×553 and the box
+528×59 under it, where the group editor, drawing no command, has the form
+alone at 560×372 — so the taller is the form, a box never passing
+`commandRoom`'s 116 and a form never under 370. It matters because **the box
+scrolls on purpose**, cutting the command partway down a line past its cap,
+so a jump chain's seventh line would have failed a correct build; the check
+counted the word "fits" twice without saying which reading was which, and
+the seeded host's three-line command in a box holding six is the only reason
+it never fired. Each tab's box is named too, since a form that lost it would
+fit more easily rather than less. The same run settled that **the SCROLLS
+branch fires at all**, which nothing had shown: capped to a 632pt sheet,
+General's form read its bar as 19×481 and the check failed as it should, so
+`size of b` does resolve three levels down and that line was not passing for
+free. The heights the editors were tuned to by eye hold:
 765pt and 517 — and that Settings' **Sync** pane is reached by arrowing its
 sidebar, comes up **off**, and says no password travels. Not that it fits: a
 Settings pane's height cannot be read this way, and why is below. It asks the
