@@ -1462,6 +1462,27 @@ credentials, which is most of it.
   `RowMenuTests` holds it: a group's Edit and Delete read the selection until
   0.1.1, so on a grid card they acted on some other group.
   → [a row's menu](docs/notes/window.md#a-rows-menu)
+- **Duplicate Host… opens the editor on a copy rather than writing one**
+  (`Validation.copy`, `copyName`, 2026-12-07), which is what its ellipsis
+  says: adding the fifth near-identical host is the common case, and a
+  duplicate somebody changed their mind about should leave nothing in the
+  list. **It is ⇧⌘D, not Proxyman's ⌘D**, which is Show Beside here — and a
+  disabled menu item still takes its key, so a second item on ⌘D would never
+  fire whatever the menus did. A copy **drops four things**, each for its own
+  reason: the id, so the store mints one; `hasPassword`, because the keychain
+  files a password under the id a record is written with, so the copy's would
+  be filed under an id nothing has yet and claiming one it cannot reach is
+  worse than claiming none — the editor's empty Password row is where
+  somebody finds out, rather than a failed login; what the machine said it
+  was (`os`, `osSeen`, `osName`), learned about one machine where a copy is
+  nearly always pointed at another; and `revised`, which nothing writes. It
+  is **renamed**, because two hosts cannot share a name and the jump field
+  names hosts by name, so a copy keeping it would be ambiguous in the one
+  place a name is load-bearing — "web-1 copy", then "web-1 copy 2", counted
+  from the **original** so three copies are not a copy of a copy of a copy.
+  **A group gets none**, and that is a decision rather than an omission:
+  duplicating one either copies the hosts inside it or does not, nobody has
+  asked for either, and inventing the answer is how a feature arrives wrong.
 - **A file session is opened once per pane**, behind a flag set before the
   first await; two opens together once sent a download to the wrong folder
   while the job reported success. **Once per place**: the flag names the

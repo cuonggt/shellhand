@@ -341,6 +341,60 @@ nonisolated enum Validation {
         return said + ". Nothing is deleted but the identity itself. \(cannotBeUndone)"
     }
 
+    /// A copy of a host, ready for the editor to open on.
+    ///
+    /// **Here rather than in a view** because what a copy carries and what it
+    /// drops is a rule about the data, as what a deletion takes with it is.
+    ///
+    /// It drops four things, each for its own reason:
+    ///
+    /// - The **id**, so the store mints one. Everything else follows from
+    ///   that.
+    /// - **`hasPassword`**, because the keychain files a password under the
+    ///   id the record is written with, so the copy's would be filed under an
+    ///   id nothing has yet. Saying it has one it cannot reach is worse than
+    ///   saying it has none, and the editor shows the empty Password row —
+    ///   which is where somebody finds out, rather than at a failed login.
+    /// - **What the machine said it was** (`os`, `osSeen`, `osName`): learned
+    ///   about one machine, and a copy is nearly always made to point at
+    ///   another. Cleared, it is simply a host that has not been asked yet.
+    /// - **`revised`**, a stamp nothing writes any more.
+    ///
+    /// The **name** must change, since two hosts cannot share one
+    /// (`problem(with:among:)` refuses it) and the jump field names hosts by
+    /// name — so a copy that kept the name would be ambiguous in the one
+    /// place a name is load-bearing.
+    static func copy(of host: Host, among others: [Host]) -> Host {
+        var copy = host
+        copy.id = ""
+        copy.hasPassword = false
+        copy.os = ""
+        copy.osSeen = 0
+        copy.osName = ""
+        copy.revised = 0
+        copy.effective = Effective()
+        copy.name = copyName(of: host.name, among: others.map(\.name))
+        return copy
+    }
+
+    /// A name for a copy that nothing else has: "web-1 copy", then "web-1
+    /// copy 2".
+    ///
+    /// Taken from the **original's** name rather than counting up from the
+    /// copy's, so copying `web-1` three times gives copy, copy 2, copy 3
+    /// rather than a copy of a copy of a copy.
+    static func copyName(of name: String, among taken: [String]) -> String {
+        let base = name.trimmingCharacters(in: .whitespaces)
+        let used = Set(taken.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
+        let wanted = base.isEmpty ? "copy" : "\(base) copy"
+        guard used.contains(wanted.lowercased()) else { return wanted }
+        for number in 2...999 {
+            let tried = "\(wanted) \(number)"
+            if !used.contains(tried.lowercased()) { return tried }
+        }
+        return "\(wanted) \(UUID().uuidString.prefix(4))"
+    }
+
     /// What stops a snippet being saved, in words a form can show.
     static func problem(with snippet: Snippet, among others: [Snippet]) -> String? {
         let name = snippet.name.trimmingCharacters(in: .whitespaces)

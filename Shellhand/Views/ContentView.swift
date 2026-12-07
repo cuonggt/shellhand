@@ -575,6 +575,10 @@ struct ContentView: View {
             newHostIn: { group in editing = Host(groupId: group.id) },
             onHost: AppActions.HostActions(
                 edit: { editing = $0 },
+                // Opened in the editor rather than written, so a duplicate
+                // changed your mind about leaves nothing in the list.
+                // `Validation.copy` says what it carries and what it drops.
+                duplicate: { editing = Validation.copy(of: $0, among: store.snapshot.hosts) },
                 delete: { deletingHost = $0 },
                 copyCommand: { copyAsCommand(for: $0) }),
             onGroup: AppActions.GroupActions(
@@ -582,6 +586,11 @@ struct ContentView: View {
                 edit: { editingGroup = $0 },
                 delete: { deletingGroup = $0 }),
             editHost: { if let host = subjectHost { editing = host } },
+            duplicateHost: {
+                if let host = subjectHost {
+                    editing = Validation.copy(of: host, among: store.snapshot.hosts)
+                }
+            },
             // On whatever host is selected, so that pressing this with one
             // picked opens straight onto it. With nothing picked the far
             // side asks which host, rather than showing this Mac twice.

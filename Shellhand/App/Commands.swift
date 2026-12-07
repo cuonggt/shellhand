@@ -31,6 +31,7 @@ struct AppActions {
 
     struct HostActions {
         var edit: (Host) -> Void = { _ in }
+        var duplicate: (Host) -> Void = { _ in }
         var delete: (Host) -> Void = { _ in }
         var copyCommand: (Host) -> Void = { _ in }
     }
@@ -41,6 +42,9 @@ struct AppActions {
         var delete: (Group) -> Void = { _ in }
     }
     var editHost: () -> Void = {}
+    /// Opens the editor on a copy of whatever host is the subject, which is
+    /// nothing in the list until Add.
+    var duplicateHost: () -> Void = {}
     /// Asks the window to open the file window. It cannot be done from here:
     /// `openWindow` is inert both in a `Commands` body and when captured into
     /// one of these closures — only a live view can call it — so this nudges
@@ -276,6 +280,12 @@ struct ShellhandCommands: Commands {
             Divider()
             Button("Edit Host…") { actions?.editHost() }
                 .keyboardShortcut("e", modifiers: .command)
+                .disabled(!(actions?.hasHost ?? false))
+            // ⇧⌘D, not Proxyman's ⌘D: that is Show Beside here, and a
+            // disabled menu item still takes its key, so a second item on
+            // ⌘D would never fire whatever the menus did.
+            Button("Duplicate Host…") { actions?.duplicateHost() }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(!(actions?.hasHost ?? false))
             Button("Edit Group…") { actions?.editGroup() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])

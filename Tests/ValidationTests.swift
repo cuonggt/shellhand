@@ -429,4 +429,90 @@ nonisolated struct RenamingTests {
         let www = Host(id: "3", name: "www", addr: "10.0.0.3", proxyJump: "edge")
         #expect(Validation.renameNote(for: www, from: "web", hosts: hosts, groups: groups) == nil)
     }
+
+    // MARK: copying a host
+
+    @Test("a copy carries what was typed on the host")
+    func copyCarries() {
+        var web = Shellhand.Host(
+            id: "h1", name: "web-1", addr: "10.0.0.1", port: 2222, user: "deploy",
+            keyPath: "~/.ssh/id_ed25519", identityId: "i1")
+        web.proxyJump = "bastion"
+        web.groupId = "g1"
+        web.tags = ["edge", "eu"]
+        web.sshOptions = ["Compression=yes"]
+        web.forwardAgent = true
+        web.theme = "Gruvbox Dark"
+        web.startupId = "s1"
+
+        let copy = Validation.copy(of: web, among: [web])
+        #expect(copy.addr == "10.0.0.1")
+        #expect(copy.port == 2222)
+        #expect(copy.user == "deploy")
+        #expect(copy.keyPath == "~/.ssh/id_ed25519")
+        #expect(copy.identityId == "i1")
+        #expect(copy.proxyJump == "bastion")
+        #expect(copy.groupId == "g1")
+        #expect(copy.tags == ["edge", "eu"])
+        #expect(copy.sshOptions == ["Compression=yes"])
+        #expect(copy.forwardAgent == true)
+        #expect(copy.theme == "Gruvbox Dark")
+        #expect(copy.startupId == "s1")
+    }
+
+    @Test("a copy drops the id, the password, and what the machine said it was")
+    func copyDrops() {
+        var web = Shellhand.Host(id: "h1", name: "web-1", addr: "10.0.0.1")
+        web.hasPassword = true
+        web.os = "ubuntu"
+        web.osName = "Ubuntu 22.04.3 LTS"
+        web.osSeen = 1_700_000_000
+        web.revised = 42
+
+        // The premise: the original really does carry all four, so the
+        // absences below are held over something.
+        #expect(!web.id.isEmpty && web.hasPassword && !web.os.isEmpty && web.revised != 0)
+
+        let copy = Validation.copy(of: web, among: [web])
+        // No id, so the store mints one — and the keychain files a password
+        // under the id a record is written with, so a copy cannot reach the
+        // original's.
+        #expect(copy.id.isEmpty)
+        #expect(!copy.hasPassword)
+        // Learned about one machine, and a copy is nearly always pointed at
+        // another: cleared, it is a host that has not been asked yet.
+        #expect(copy.os == "")
+        #expect(copy.osName == "")
+        #expect(copy.osSeen == 0)
+        #expect(copy.revised == 0)
+    }
+
+    @Test("a copy is renamed, because two hosts cannot share a name")
+    func copyIsRenamed() {
+        let web = Shellhand.Host(id: "h1", name: "web-1", addr: "10.0.0.1")
+        let copy = Validation.copy(of: web, among: [web])
+        #expect(copy.name == "web-1 copy")
+        // And the name it gets is one the list would accept, which is the
+        // point of renaming it at all.
+        #expect(Validation.problem(with: copy, among: [web]) == nil)
+    }
+
+    @Test("copying the same host again counts up from the original, not from the copy")
+    func copiesCountUp() {
+        let taken = ["web-1", "web-1 copy"]
+        #expect(Validation.copyName(of: "web-1", among: taken) == "web-1 copy 2")
+        #expect(Validation.copyName(of: "web-1", among: taken + ["web-1 copy 2"])
+            == "web-1 copy 3")
+        // Never a copy of a copy of a copy: the name is built from the
+        // original's every time.
+        #expect(Validation.copyName(of: "web-1 copy", among: taken) == "web-1 copy copy")
+    }
+
+    @Test("names are matched without regard to case or stray spaces, as everywhere else")
+    func copyNameMatching() {
+        #expect(Validation.copyName(of: "web-1", among: ["  WEB-1 COPY "]) == "web-1 copy 2")
+        #expect(Validation.copyName(of: "  web-1  ", among: []) == "web-1 copy")
+        // A host with no name still gets something a form can show.
+        #expect(Validation.copyName(of: "   ", among: []) == "copy")
+    }
 }

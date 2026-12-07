@@ -32,7 +32,7 @@ struct RowMenuTests {
     func hostLinesCarryTheirHost() {
         #expect(lines(.host("h1")) == [
             .connect(web), .sftp(web), .copyCommand(web), .divider,
-            .editHost(web), .deleteHost(web),
+            .editHost(web), .duplicateHost(web), .deleteHost(web),
         ])
     }
 

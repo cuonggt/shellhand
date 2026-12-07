@@ -28,7 +28,8 @@ struct RowMenu: View {
     /// nothing and read the selection, which on a grid card was some other
     /// group.
     enum Line: Equatable {
-        case connect(Host), sftp(Host), copyCommand(Host), editHost(Host), deleteHost(Host)
+        case connect(Host), sftp(Host), copyCommand(Host), editHost(Host)
+        case duplicateHost(Host), deleteHost(Host)
         case newHostIn(Group), newGroupIn(Group), editGroup(Group), deleteGroup(Group)
         /// The empty space's offers, which make something rather than act on
         /// a row, and so are the only ones left to read the selection.
@@ -41,6 +42,10 @@ struct RowMenu: View {
             case .sftp: "SFTP…"
             case .copyCommand: "Copy as ssh Command"
             case .editHost: "Edit Host…"
+            // The ellipsis, because it opens the editor on the copy rather
+            // than writing one: nothing is in the list until Add, so a
+            // duplicate changed your mind about leaves nothing behind.
+            case .duplicateHost: "Duplicate Host…"
             case .deleteHost: "Delete Host…"
             // Inside the group this menu was opened on. New Host once called
             // the same plain `newHost` the File menu does, so the one item in
@@ -64,7 +69,7 @@ struct RowMenu: View {
         case let .host(id):
             guard let host = hosts.first(where: { $0.id == id }) else { return [] }
             return [.connect(host), .sftp(host), .copyCommand(host), .divider,
-                    .editHost(host), .deleteHost(host)]
+                    .editHost(host), .duplicateHost(host), .deleteHost(host)]
         case let .group(id):
             guard let group = groups.first(where: { $0.id == id }) else { return [] }
             return [.newHostIn(group), .newGroupIn(group), .divider,
@@ -95,6 +100,7 @@ struct RowMenu: View {
         case let .sftp(host): actions.openFilesOn(host)
         case let .copyCommand(host): actions.onHost.copyCommand(host)
         case let .editHost(host): actions.onHost.edit(host)
+        case let .duplicateHost(host): actions.onHost.duplicate(host)
         case let .deleteHost(host): actions.onHost.delete(host)
         case let .newHostIn(group): actions.newHostIn(group)
         case let .newGroupIn(group): actions.onGroup.newGroupIn(group)
