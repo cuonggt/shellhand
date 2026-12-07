@@ -3,143 +3,102 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.6.0</title>
+            <pubDate>Mon, 07 Dec 2026 15:40:43 +0700</pubDate>
+            <sparkle:version>25</sparkle:version>
+            <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Snippets are back.** A script kept by name — attach to tmux, tail a log,
+check the disks — in a window of its own at File ▸ Snippets…. Run one in the
+session you are looking at from Terminal ▸ Run Snippet, or paste it onto the
+prompt with Paste Snippet and read it before you press return. They were cut
+back in the MVP sweep and have been rebuilt.
+
+**A host or a group can name one as its startup snippet**, typed as soon as
+the connection is through, and it is inherited like everything else a group
+passes down — so one snippet on Production reaches every machine under it.
+A host that should run nothing under such a group can say so.
+
+**It waits for a shell prompt rather than a stopwatch.** This matters more
+than it sounds. The version cut in the MVP sweep typed the script a moment
+after the connection read as through, and "through" is satisfied by an
+answered host-key question and by a banner the far side prints *before* you
+have logged in. Characters typed at a terminal before a prompt appears are
+handed to whatever asks next — so on a host that then asked for a password,
+your script would have been sent as one, in plain text. It now waits for a
+prompt it recognises. The cost is the other way round: an unusual prompt
+means the snippet does not run, and nothing is sent anywhere.
+
+**If you had snippets before they were cut, they are still there.** Shellhand
+never deleted them, so they reappear, and any host that named one as its
+startup snippet is reconnected to it.
+
+**The host editor has been reworked.** The command it adds up to now sits in
+a pane beside the form instead of a box along the foot, so a long jump chain
+is simply readable rather than cut off. Identity is a row of its own again,
+above the user it fills in. The jump host is a pop-up of your hosts — with
+Other… for a machine only ssh knows about, like one out of your own ssh
+config. Labels take the width they need rather than half the sheet.
+
+**Test connection.** A button under the command: it tries the settings as you
+have typed them, without saving and without opening a tab, and tells you what
+happened in ssh's own words. It says when a host needs you at a terminal
+because its key has never been seen here, and when a login was turned away —
+including the case worth knowing, that a password typed into the form is not
+tried until it is saved.
+
+**A host now logs in with a key or a password, not both.** There is a choice
+in the editor, as there has been for identities. Before this, a host could
+carry both and ssh tried them in turn. **Nothing of yours changes**: a host
+whose only credential was a password is switched to the password, and one
+that had both keeps the key, which is the one ssh tried first. The field you
+are not using keeps what was in it, so switching back brings it straight
+back.
+
+**Duplicate Host…**, on ⇧⌘D and in a host's own menu. It opens the editor on
+a copy rather than adding one, so a duplicate you change your mind about
+leaves nothing behind. The copy gets a name of its own and no password — the
+keychain files one under the host it belongs to.
+
+**The hosts you are connected to are marked in the list.** Six tabs open used
+to be visible only in the tab strip; the sidebar, the host list and the cards
+now show the same mark the strip shows. A tab that wants you — a host-key
+question, a password turned down — outranks one still connecting, which
+outranks one through. A tab that ended leaves no mark: the list says where
+you are, not what happened.
+
+**Identities opens in a window**, not a sheet, so you can look at it beside
+the hosts that use it. Two things it was losing in silence are fixed: a
+password typed before the identity had a name was thrown away when it first
+saved, and an identity set to log in with a password went on handing out a
+key path left in the hidden field.
+
+**Agent forwarding and startup snippets say what they do.** A line under each
+in both editors — including that agent forwarding lends a host the keys on
+your Mac, and that anyone with root there can use them while you are
+connected.
+
+**The sidebar can no longer be dragged over the window.** A pull took it to
+990 points of an 1106-point window, leaving the list and the inspector about
+115 between them. It stops at 480.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.6.0/Shellhand-0.6.0.dmg" length="16145454" type="application/octet-stream" sparkle:edSignature="3TwKL8T2VRznNfb4Gz0CwljcAjYxjgMXpoyVXflAAngjf0s7yAryv61/FwYZU+DB3tn3qOvnjNvxbzYvNuCHAA=="/>
+        </item>
+        <item>
             <title>0.5.0</title>
-            <pubDate>Sun, 06 Dec 2026 16:42:14 +0700</pubDate>
+            <pubDate>Mon, 07 Dec 2026 15:40:34 +0700</pubDate>
             <sparkle:version>24</sparkle:version>
             <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**Syncing between Macs is gone.** It shipped in 0.3.0 and 0.4.0: a file in a
-folder you chose, or on one of your own hosts, folded back in whenever it
-changed. It is removed, and the reason is the one that matters — it was never
-run between two actual Macs. Nothing it did had ever crossed a network, an
-iCloud Drive or a git remote, so the latency and the half-written file a real
-sync service leaves behind were theory from the day it shipped, and this is
-the one thing in Shellhand that can lose your host list. Settings has no Sync
-pane now.
-
-**If you were syncing, nothing of yours has been touched.** The list on this
-Mac is as it was, and `shellhand-sync.yml` is still sitting wherever you put
-it — Shellhand simply no longer writes it or reads it. **That file still
-imports**: File ▸ Import… takes it as it always took a host list, matching by
-name, so a Mac whose list fell behind can be caught up by hand. Moving a list
-between Macs is File ▸ Export… and File ▸ Import… again, which is what it was
-before 0.3.0 and is plain text meant for the repository your dotfiles live in.
-
-**Picking a host no longer opens the inspector.** It used to open itself every
-time you selected a host, so shutting it never stuck: one click on the next
-machine and it was back. It is View ▸ Show Inspector, ⌥⌘I and the toolbar
-button now, and it stays wherever you left it, between launches as before.
-
-**A host's mark is still there once you pick the row.** All Hosts' mark was
-drawn in the accent colour, which is exactly what macOS fills a selected row
-with — so the one row most people click vanished its own icon. The same line
-was in two more places: a group's folder in the host pane's list, and the
-plain server drawn for a machine that has never said what it runs. All three
-keep their colour on an ordinary row and take the row's own on a selected one.
-
-**Agent forwarding is a switch**, in both editors, where it was a menu of
-three for a setting with two answers. Leaving it alone still inherits — the
-switch stands where your groups put it and says so beside itself, "from
-Production", or "by default" where nothing above says either way. Moving it
-back to what inheriting gives goes back to inheriting rather than pinning the
-same answer by hand, so a host you flip twice is still following its group.
-
-**Ungrouped says how many hosts are filed nowhere**, the way All Hosts and
-every group say theirs, in the same column down the sidebar. It stood bare
-because it was built as a heading, though it is a place — a host dropped on it
-comes out of its group.
-
-Nothing else here is visible from the outside. The suite is at 963 checks,
-against 988 in 0.4.0: four files of sync's own went with it, and a dozen new
-ones came in for what replaced them.
-
-Most of the work behind this release was in the checking rather than the app.
-Five things that could not fail were found and closed. One assertion in
-`window-check.sh` passed on the empty string that every failed read hands
-back — pointed at a process that does not exist, it reported success. One
-asked for a state the step before it already guaranteed, so arrows that did
-nothing would have passed. One read the host editor's two scroll areas without
-saying which was which and counted the same answer twice. The askpass helper
-check, `scripts/askpass-helper-check.sh`, had no failing exit status at all:
-every assertion printed a tick or a cross and the run went on, so a cross on
-the one thing it exists to prove read as a pass. And four assertions in the
-Swift suite were negatives over records that nothing said had been written —
-including the one for "no password travels", which had been passing over an
-export that wrote nothing. Each of them now has a control that shows it can
-fail.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.5.0/Shellhand-0.5.0.dmg" length="15746679" type="application/octet-stream" sparkle:edSignature="VF/fBxzruuB/Y1ULliqU5tTz2WeyNkcwXSddbNa9F+RwzrB/bu7ic6VnMZZ8NWl95ZK0uky/tAO4yvfsbSx1Ag=="/>
         </item>
         <item>
             <title>0.4.0</title>
-            <pubDate>Sat, 05 Dec 2026 23:30:18 +0700</pubDate>
+            <pubDate>Mon, 07 Dec 2026 15:40:37 +0700</pubDate>
             <sparkle:version>23</sparkle:version>
             <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**Shellhand keeps its own record of host keys.** Trusting a machine here used
-to write the very `~/.ssh/known_hosts` your shell reads, so a server that
-rotated its key was the same warning in two places, each waiting for the other
-to be put right. Shellhand now keeps that record beside its own list, seeded
-once from yours the first time it runs — so every machine your shell already
-trusts is trusted here too and you are not asked again, and from then on the
-two go their own ways. Nothing of yours is read or written after that one
-copy. A key that changes is still noticed, every hop of a jump chain records
-the machine it reaches, and the ssh line the window shows and copies leaves
-the setting out: pasted into a shell it uses that shell's file, which is the
-right one to use there, and a screenshot you share carries no path off your
-Mac.
-
-**The sidebar starts at All Hosts.** Hosts heads the tree, All Hosts is the
-row under it, and the groups and Ungrouped sit inside All Hosts — one level
-in, as a group's own hosts are one level in from the group. All Hosts is a row
-you can select now, so the inspector describes the whole list and offers the
-two things that put something in it; picking it used to leave the inspector
-saying "Nothing selected" beside a row drawn as chosen.
-
-**Every group shows at All Hosts.** The pane listed the top-level ones alone
-while the heading over them counted every one — "4 hosts, 4 groups" above a
-Groups section holding one — though the Hosts section beside it listed every
-host however deep. All of them are listed now, each named by its path, since a
-group and the groups inside it stand side by side there.
-
-**A group in the sidebar says how many hosts are beneath it**, the way All
-Hosts says its own and the way the pane counts a group, its subgroups' hosts
-included. The sidebar put a number on All Hosts alone, so a group stood bare
-beside a pane that said "3 hosts" of it one click away. Dragging a group to
-file it now starts on its folder and name rather than anywhere along the row.
-
-**A chosen tag reads on every accent colour.** Its words were always white,
-which measures 2.08:1 against a yellow accent — far below what text that size
-needs. They are picked from the colour behind them now. Blue is the one accent
-white was never wrong on, which is why this took so long to see.
-
-**⌘K says why it has nothing to offer.** Type something ssh could not be
-handed — a space in it, a slash, a port that is not a number — and the palette
-was an empty panel: Return did nothing and not a word said why. It now names
-what matched nothing and says it cannot be read as a host or `user@host:port`.
-
-**Wording.** The inspector no longer asks you to pick a group "to see what it
-connects with": a group connects to nothing, it passes things down, and now
-says so. Settings ▸ Sync no longer points at a Sync Now button that is not on
-screen while sync is off, its first section is headed rather than being an
-alternative to nothing, and it no longer says a password stays in a host's
-"own Mac's keychain".
-
-Nothing else here is visible from the outside. The suite is at 988 checks, up
-from 958. A walk over the whole interface ran after 0.3.0 and what it found is
-in this release; `scripts/window-check.sh` now says which bundle it drove and
-what version that bundle thinks it is, and it reads both tabs of both editors
-rather than measuring one of them twice.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.4.0/Shellhand-0.4.0.dmg" length="16004243" type="application/octet-stream" sparkle:edSignature="QhDyQBdWcjen7SmXq8d7OflUEoaERJfZPzAPjGej/sfQJ+SKtFyGEI6cwGu299h691oB48qzmifzXxL89/trBw=="/>
-        </item>
-        <item>
-            <title>0.3.0</title>
-            <pubDate>Sat, 05 Dec 2026 23:28:48 +0700</pubDate>
-            <sparkle:version>22</sparkle:version>
-            <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.3.0/Shellhand-0.3.0.dmg" length="15973144" type="application/octet-stream" sparkle:edSignature="IWKLjoZi+yeGyHcF4NZ7AFAOURwQiJEZSqLZHyq3zflVYy37bm1GEV3BGvP6XYU2VO0qeovpy8nbBmp8WiPpCw=="/>
         </item>
     </channel>
 </rss>
