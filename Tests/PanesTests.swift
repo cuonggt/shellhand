@@ -685,4 +685,85 @@ nonisolated struct PanesTests {
         let inspector: CGFloat = 300
         #expect(window - Panes.sidebarMost - inspector > Panes.paneMinimum)
     }
+
+    // MARK: the mark a host's row shows
+
+    @Test("a host with a session open is marked, and one without is not")
+    func marksWhatIsOpen() {
+        let marks = Panes.liveMarks([Panes.Live(hostID: "h1", status: .connected)])
+        #expect(marks["h1"] == .connected)
+        #expect(marks["h2"] == nil)
+    }
+
+    @Test("a tab that wants somebody outranks one connecting, which outranks one through")
+    func theLoudestWins() {
+        // The order matters most for the quiet one: a host-key question in a
+        // tab behind another is exactly what nobody sees, and the far end
+        // gives up on it.
+        let all: [Panes.Live] = [
+            .init(hostID: "h1", status: .connected),
+            .init(hostID: "h1", status: .connecting),
+            .init(hostID: "h1", status: .needsAnswer),
+        ]
+        #expect(Panes.liveMarks(all)["h1"] == .needsAnswer)
+        #expect(Panes.liveMarks(Array(all.prefix(2)))["h1"] == .connecting)
+        #expect(Panes.liveMarks(Array(all.prefix(1)))["h1"] == .connected)
+        // However they arrive, since sessions are in the order they were
+        // opened and nothing orders them by state.
+        #expect(Panes.liveMarks(all.reversed())["h1"] == .needsAnswer)
+        #expect(Panes.liveMarks([
+            .init(hostID: "h1", status: .needsPassword),
+            .init(hostID: "h1", status: .connected),
+        ])["h1"] == .needsPassword)
+    }
+
+    @Test("a tab that ended, was lost or never connected leaves no mark")
+    func thePastIsNotMarked() {
+        // The premise, so the absences are held over something: the same
+        // call does mark a host that is connected.
+        let ended: [SessionStatus] = [.ended, .stopped, .lost, .couldNotConnect]
+        for status in ended {
+            let marks = Panes.liveMarks([
+                .init(hostID: "h1", status: status),
+                .init(hostID: "h2", status: .connected),
+            ])
+            #expect(marks["h2"] == .connected, "the control stopped working for \(status)")
+            // The strip already shows it and the person already knows: a red
+            // dot down the host list for a failure they have seen makes the
+            // list alarming about the past rather than useful about now.
+            #expect(marks["h1"] == nil, "\(status) marked a host's row")
+        }
+    }
+
+    @Test("a host whose only live tab ended loses its mark rather than keeping a stale one")
+    func theMarkGoesWithTheSession() {
+        #expect(Panes.liveMarks([.init(hostID: "h1", status: .connected)])["h1"] == .connected)
+        #expect(Panes.liveMarks([.init(hostID: "h1", status: .ended)])["h1"] == nil)
+    }
+
+    @Test("a local shell has no host and marks nothing")
+    func localShellMarksNothing() {
+        let marks = Panes.liveMarks([
+            .init(hostID: "", status: .connected),
+            .init(hostID: "h1", status: .connected),
+        ])
+        #expect(marks[""] == nil)
+        #expect(marks["h1"] == .connected)
+        #expect(marks.count == 1)
+    }
+
+    @Test("every host with something open gets its own mark")
+    func eachHostItsOwn() {
+        let marks = Panes.liveMarks([
+            .init(hostID: "h1", status: .connected),
+            .init(hostID: "h2", status: .connecting),
+            .init(hostID: "h3", status: .needsPassword),
+        ])
+        #expect(marks == ["h1": .connected, "h2": .connecting, "h3": .needsPassword])
+    }
+
+    @Test("nothing open marks nothing")
+    func nothingOpen() {
+        #expect(Panes.liveMarks([]).isEmpty)
+    }
 }

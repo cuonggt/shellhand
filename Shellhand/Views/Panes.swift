@@ -237,6 +237,71 @@ nonisolated enum Panes {
     /// were already on, the clutter this rule had been waiting to be judged
     /// by. A session still has the strip the moment it exists, list or no
     /// list.
+    /// One open session, as a host's **row** cares about it: which machine
+    /// it is on and what it is doing.
+    ///
+    /// A pair rather than the session itself, for the reason
+    /// `Sessions.shortTitle` has a pure overload: a `TerminalSession` builds
+    /// a 900×560 terminal view and registers a notification observer, which
+    /// is a great deal of machinery to stand up to check which of two marks a
+    /// row shows.
+    nonisolated struct Live: Equatable, Sendable {
+        var hostID: String
+        var status: SessionStatus
+
+        init(hostID: String, status: SessionStatus) {
+            self.hostID = hostID
+            self.status = status
+        }
+    }
+
+    /// The mark each host's row shows, by host id — nothing for a host with
+    /// no session worth marking.
+    ///
+    /// **It answers "where am I", not "what happened".** A tab that ended,
+    /// was stopped, was lost or never connected leaves no mark: the strip
+    /// already shows it, the person already knows, and a red dot down the
+    /// host list for a failure they have seen makes the list alarming about
+    /// the past instead of useful about the present.
+    ///
+    /// **The exception is a tab that wants somebody** — a host-key question
+    /// or a password turned down — which is exactly the thing that happens in
+    /// a tab you are not looking at, and the far end gives up on it. So that
+    /// outranks everything, then connecting, then connected.
+    ///
+    /// A local shell has no host and is skipped, as is anything whose host is
+    /// no longer in the list.
+    static func liveMarks(_ sessions: [Live]) -> [String: SessionStatus] {
+        var out: [String: SessionStatus] = [:]
+        for session in sessions where !session.hostID.isEmpty {
+            guard let rank = markRank(session.status) else { continue }
+            if let had = out[session.hostID], let before = markRank(had), before <= rank {
+                continue
+            }
+            out[session.hostID] = session.status
+        }
+        return out
+    }
+
+    /// Which of a host's sessions speaks for it, lower being louder. Nil for
+    /// the ones a row says nothing about.
+    private static func markRank(_ status: SessionStatus) -> Int? {
+        if status.needsYou { return 0 }
+        switch status {
+        case .connecting: return 1
+        case .connected: return 2
+        default: return nil
+        }
+    }
+
+    /// What a row's mark is read out as, since `StatusMark` is hidden from
+    /// accessibility — it sits beside a tab's own name in the strip, where
+    /// the name says it. On a host's row it is the only thing there, so the
+    /// row has to say it itself.
+    static func liveSpoken(_ status: SessionStatus?) -> String? {
+        status.map { $0.spoken }
+    }
+
     static func showsTabs(sessions: Int) -> Bool {
         sessions > 0
     }

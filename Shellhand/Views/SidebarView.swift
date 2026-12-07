@@ -30,6 +30,8 @@ struct SidebarView: View {
     /// `web` and `eu` asks for the European web servers. The window holds
     /// them, so the host pane narrows to the same hosts as this list does.
     @Binding var chosenTags: Set<String>
+    /// The mark each host's row shows, by host id (`Panes.liveMarks`).
+    var live: [String: SessionStatus] = [:]
     /// The same actions the menu bar uses, so right-clicking a row and
     /// reaching for the menu do the same thing — and do it once. A row is
     /// selected by the right-click before the menu is built, so these act on
@@ -306,7 +308,8 @@ struct SidebarView: View {
                     accept(items, into: group.id)
                 } isTargeted: { over(group.id, $0) }
         case let .host(host, showPath):
-            HostRow(store: store, host: host, showGroup: showPath, chosen: chosenTags)
+            HostRow(store: store, host: host, showGroup: showPath, live: live[host.id],
+                    chosen: chosenTags)
                 .padding(.leading, indent(row.depth) + 16)
                 .tag(Selection.host(host.id))
                 .draggable(ListItem(kind: .host, id: host.id))
@@ -656,6 +659,9 @@ struct HostRow: View {
     let store: HostStore
     let host: Host
     let showGroup: Bool
+    /// The mark this host's sessions earn it, or nil for none
+    /// (`Panes.liveMarks`).
+    var live: SessionStatus?
     /// The tags the bar is narrowing by, so the ones being filtered on stand
     /// out from the rest on the row.
     var chosen: Set<String> = []
@@ -665,17 +671,34 @@ struct HostRow: View {
     private static let shown = 3
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(host.name)
-                Text(subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if !host.tags.isEmpty { tags }
+        HStack(spacing: 6) {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(host.name)
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    if !host.tags.isEmpty { tags }
+                }
+            } icon: {
+                HostIcon(os: host.os, named: host.osLabel)
             }
-        } icon: {
-            HostIcon(os: host.os, named: host.osLabel)
+            // **At the trailing edge**, which is where this row has room:
+            // the leading slot is the operating system's mark, measured to
+            // the point and belonging to host rows alone, and the trailing
+            // column is where a group's count already sits. A host row has
+            // nothing there.
+            if let live {
+                Spacer(minLength: 4)
+                StatusMark(status: live)
+                    // `StatusMark` hides itself from accessibility, since in
+                    // the strip it sits beside a tab's own name. Here it is
+                    // the only thing saying this, so it says it.
+                    .accessibilityElement()
+                    .accessibilityLabel(live.spoken)
+                    .help(live.spoken)
+            }
         }
     }
 

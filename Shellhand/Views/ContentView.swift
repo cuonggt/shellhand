@@ -124,12 +124,21 @@ struct ContentView: View {
         store.group(Browsing.settled(browsing, within: store.snapshot.groups))
     }
 
+    /// The mark each host's row shows, worked out once for both lists
+    /// rather than per row (`Panes.liveMarks`).
+    private var liveMarks: [String: SessionStatus] {
+        Panes.liveMarks(sessions.all.map {
+            Panes.Live(hostID: $0.host?.id ?? "", status: $0.status)
+        })
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             SidebarView(
                 store: store, selection: $selection, search: $search,
                 focus: $sidebarFocus,
                 chosenTags: $chosenTags,
+                live: liveMarks,
                 actions: actions, onConnect: connect,
                 onBrowse: { now in
                     selection = now
@@ -954,6 +963,16 @@ struct ContentView: View {
 struct DetailView: View {
     let store: HostStore
     let sessions: Sessions
+
+    /// The mark each host's row shows. Worked out here from the sessions
+    /// this already holds, rather than threaded in: one rule, one place it
+    /// is applied (`Panes.liveMarks`).
+    private var live: [String: SessionStatus] {
+        Panes.liveMarks(sessions.all.map {
+            Panes.Live(hostID: $0.host?.id ?? "", status: $0.status)
+        })
+    }
+
     /// The place the pane is looking at, or nil for the whole list. This is
     /// `Browsing`'s answer rather than the selection: picking a host must not
     /// move the list out from under the click that picked it.
@@ -1053,7 +1072,7 @@ struct DetailView: View {
     /// the list stays put with the selection drawn on it.
     private var hostsSide: some View {
         HostsPane(
-            store: store, group: group, selection: selection,
+            store: store, live: live, group: group, selection: selection,
             onPick: onPick, onConnect: onConnect, onEditGroup: onEditGroup,
             actions: actions, search: search, tags: tags,
             onBrowse: onBrowse, onClearFilter: onClearFilter)

@@ -890,6 +890,28 @@ credentials, which is most of it.
   text and the chosen tags belong to the window, and the pane narrows to the
   sidebar's own matches (`SidebarRows.matches`) and says so: they narrowed
   the sidebar alone, beside a pane still listing everything.
+- **A host's row says whether you are on it** (`Panes.liveMarks`,
+  `Panes.Live`, 2026-12-07): the sidebar, the pane's list and its cards each
+  draw the mark the strip draws (`StatusMark`), so six tabs open are visible
+  in the list rather than only in the strip and the inspector's Open now —
+  which both need you to be looking at the thing already. **It answers
+  "where am I", not "what happened"**: a tab that ended, was stopped, was
+  lost or never connected leaves no mark, since the strip already shows it
+  and a red dot down the host list for a failure somebody has seen makes the
+  list alarming about the past instead of useful about the present. **The
+  exception is a tab that wants somebody** — a host-key question, a password
+  turned down — which is precisely what happens in a tab nobody is looking
+  at and what the far end gives up on, so it outranks connecting, which
+  outranks connected. **At the trailing edge**, because the leading slot is
+  the operating system's mark, measured to the point and belonging to host
+  rows alone, and the trailing column is where a group's count already sits
+  while a host row has nothing there — which also puts it outside
+  `Browsing.rowShape`'s order of giving way, so the one thing saying you are
+  on this machine never drops. On a card it stands beside the OS mark rather
+  than under it, since a line of its own would make every card taller for
+  the few with a session open. `StatusMark` hides itself from accessibility
+  — in the strip a tab's own name says it — so each of the three says it
+  itself.
 - **A narrow pane drops before it squeezes.** A host's row shows what fits:
   its tags go first, then its group, then the name column narrows; and a grid
   with room for one column lets it fill the pane. In a pane about 450pt wide

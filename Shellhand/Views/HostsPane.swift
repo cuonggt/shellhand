@@ -14,6 +14,9 @@ import SwiftUI
 /// used to open on any pick, which replaced the list under the highlight.
 struct HostsPane: View {
     let store: HostStore
+    /// The mark each host's sessions earn it, by host id
+    /// (`Panes.liveMarks`). Worked out once for the list rather than per row.
+    var live: [String: SessionStatus] = [:]
     /// Whose contents to show, or nil for the whole list.
     let group: Group?
     /// What is selected, so a row can look it. The pane used to be replaced
@@ -507,6 +510,15 @@ struct HostsPane: View {
                         .background(.quaternary, in: Capsule())
                 }
             }
+            // Last, so it keeps its place as the row drops its tags and then
+            // its group: a mark saying you are on this machine is the one
+            // thing on the row that should never give way.
+            if let mark = live[host.id] {
+                StatusMark(status: mark)
+                    .accessibilityElement()
+                    .accessibilityLabel(mark.spoken)
+                    .help(mark.spoken)
+            }
         }
     }
 
@@ -564,7 +576,20 @@ struct HostsPane: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 5) {
-                HostIcon(os: host.os, named: host.osLabel, size: 22)
+                // Beside the operating system's mark rather than under it:
+                // the card is as tall as what it holds, and a line of its
+                // own would make every card taller for the few that have a
+                // session open.
+                HStack(spacing: 4) {
+                    HostIcon(os: host.os, named: host.osLabel, size: 22)
+                    Spacer(minLength: 4)
+                    if let mark = live[host.id] {
+                        StatusMark(status: mark)
+                            .accessibilityElement()
+                            .accessibilityLabel(mark.spoken)
+                            .help(mark.spoken)
+                    }
+                }
                 Text(host.name).lineLimit(1).truncationMode(.middle)
                 Text(destination(of: host))
                     .font(.caption)
