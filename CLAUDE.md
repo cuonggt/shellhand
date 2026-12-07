@@ -1692,7 +1692,15 @@ credentials, which is most of it.
   the run that passed, which is what ruled that theory out rather than
   leaving it believed, and the cause is the one already recorded here: the
   app not being in front. **Re-run before believing it, and read the two
-  markers rather than the sentence.**
+  markers rather than the sentence.** Later the same day it failed **three
+  runs in a row** after passing the first, so a re-run is no cure and a
+  repeat is still not a regression: the way to tell is the arm this project
+  already keeps for an episodic failure — run the **previous commit's copy
+  of the script** against the same build, in the same sitting. Done on
+  2026-12-07 with the snippets block just added, the pre-change script
+  answered "no group" word for word, which exonerated 310 new lines in one
+  run and cost less than reading them. Neither marker fired in any of the
+  four.
   **The number `window-check.sh` prints is not
   stable, so don't read a change in it as a regression**: on one build, one
   sitting, it came back 971 and then 838, and the 838 was reproduced against
