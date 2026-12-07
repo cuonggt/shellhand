@@ -977,6 +977,316 @@ kill -0 "$window_pid" 2>/dev/null \
     || fail "the app died opening or closing Identities: $ident_window / $ident_again"
 echo "window-check: Identities opens once, and closing it leaves the host window in front"
 
+# --- Snippets is a window of its own too ----------------------------------
+#
+# **Nothing automated had ever opened this one either.** The Snippets window
+# was built the day after Identities became a window, out of the same shape
+# and with the same traps — one at a time, `+` and `−` held to one 16pt box,
+# `−` discarding a draft, a debounced write flushed through the controller on
+# the way out — and every one of them was held by a note and a drive by hand.
+# The block above exists because a live menu item is satisfied by an item
+# that opens nothing; this one is here because that sentence was true of a
+# second window a day later, while the word "snippet" appeared in this whole
+# script exactly once, in a comment about a row in the group editor.
+#
+# **Its opening size is deliberately not asserted.**
+# `setFrameAutosaveName("SnippetsWindow")` applies a saved frame straight
+# away, and this run borrows the real preferences domain — so the 820x600 in
+# the source is what it opens at with nothing saved, which is not the state
+# any run but the first is in. An autosaved frame is no way to drive a
+# window's size, the way the sidebar's own divider is not.
+read -r -d '' SNIPPETS_ITEM <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	repeat with i in (every menu item of menu 1 of menu bar item "File" of menu bar 1)
+		try
+			if (name of i as text) is "Snippets…" then return (enabled of i as text)
+		end try
+	end repeat
+	return "missing"
+end tell
+APPLESCRIPT
+raise
+snippets_item=$(osascript -e "$SNIPPETS_ITEM" 2>&1)
+[ "$snippets_item" = "true" ] \
+    || fail "File ▸ Snippets… is $snippets_item, where it should be there and live — an
+       empty list is exactly when the first snippet gets made"
+echo "window-check: File ▸ Snippets… is there and live"
+
+# The window, its footer and the one-sheet-nowhere rule, read the way the
+# Identities block reads them and for the same reasons: the two counts are
+# each other's premise, so a failed read gives `windows=0` and fails the
+# first of them rather than passing on the silence that "no sheet" would
+# otherwise be; and `size` is destructured rather than indexed where it
+# stands, which is the one shape System Events will resolve.
+read -r -d '' SNIPPETS_WINDOW <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	click menu item "Snippets…" of menu 1 of menu bar item "File" of menu bar 1
+	set howMany to 0
+	repeat 12 times
+		delay 0.25
+		set howMany to count of (every window whose title is "Snippets")
+		if howMany > 0 then exit repeat
+	end repeat
+	if howMany is 0 then return "NO-WINDOW"
+	set g to UI element 1 of (first window whose title is "Snippets")
+	set plusBox to ""
+	set lessBox to ""
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		if (role of b as text) is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says is "New snippet" then
+				set {bw, bh} to size of b
+				set plusBox to (bw as text) & "x" & (bh as text)
+			else if says ends with "this snippet" then
+				set {bw, bh} to size of b
+				set lessBox to (bw as text) & "x" & (bh as text)
+			end if
+		end if
+	end repeat
+	if plusBox is "" or lessBox is "" then return "NO-FOOTER plus=[" & plusBox & "] minus=[" & lessBox & "]"
+	set sheeted to 0
+	set seen to ""
+	repeat with other in windows
+		set n to count of sheets of other
+		set sheeted to sheeted + n
+		set seen to seen & "[" & (title of other as text) & " sheets=" & n & "]"
+	end repeat
+	return "FOOTER windows=" & (count of windows) & " snippets=" & howMany & " sheets=" & sheeted & " plus=" & plusBox & " minus=" & lessBox & " seen=" & seen
+end tell
+APPLESCRIPT
+raise
+snip_window=$(osascript -e "$SNIPPETS_WINDOW" 2>&1)
+case "$snip_window" in
+    FOOTER*) ;;
+    NO-WINDOW) fail "File ▸ Snippets… is live and opened no window" ;;
+    NO-FOOTER*) fail "the Snippets window has no + and − pair in its footer: $snip_window" ;;
+    *) fail "the Snippets window could not be read at all: ${snip_window:-nothing}" ;;
+esac
+echo "window-check: Snippets — $snip_window"
+case "$snip_window" in
+    *"windows=2 snippets=1 "*) ;;
+    *) fail "Snippets is not one window beside the host window: $snip_window" ;;
+esac
+case "$snip_window" in
+    *" sheets=0 "*) ;;
+    *) fail "Snippets put a sheet on the host window, where it is meant to be a window
+       of its own: $snip_window" ;;
+esac
+snip_plus=${snip_window#*plus=}
+snip_plus=${snip_plus%% *}
+snip_minus=${snip_window#*minus=}
+snip_minus=${snip_minus%% *}
+[ "$snip_plus" = "$snip_minus" ] \
+    || fail "the Snippets footer's + is $snip_plus and its − is $snip_minus — the glyphs are
+       meant to be held to one 16pt box, which is what makes a 13pt plus and a 4pt
+       minus come out one size"
+awk -v box="$snip_plus" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 40 && d[2] >= 24) }' \
+    || fail "the Snippets footer's buttons are $snip_plus, under the 40x24 a 16pt glyph box
+       gives them — which is the size of the Done they were measured against"
+echo "window-check: the Snippets footer's + and − are both $snip_plus"
+
+# **The `+` makes a row, and that changes the `−`'s word.** This is the one
+# thing the Identities block does not do, and the reason it does not is that
+# the two titles `lessVerb` keeps together — "Discard this snippet" over a
+# row never saved, "Delete this snippet" over one in the list — need a draft
+# to exist, which was left to the drive by hand for want of a way to make
+# one. Clicking a button is a thing System Events can do; the close button
+# below is clicked this way already. So `+` proves it makes something rather
+# than standing live and doing nothing, which is the whole failure this
+# block is modelled on, and `−` is read again for its other verb.
+#
+# **The ⌫ hint is read for the same verb.** The button and the hint beside it
+# are one string in the source precisely so that they cannot come to
+# disagree, and nothing on screen had ever said that they do not. The verb is
+# taken off the button and the hint is required to start with it, so a build
+# that said Delete over a draft fails the first assertion and one whose hint
+# drifted fails the second — neither of them reading a literal back to
+# itself.
+read -r -d '' SNIPPETS_DRAFT <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	set g to UI element 1 of (first window whose title is "Snippets")
+	set made to "NO-PLUS"
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		if (role of b as text) is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says is "New snippet" then
+				click b
+				set made to "clicked"
+				exit repeat
+			end if
+		end if
+	end repeat
+	if made is "NO-PLUS" then return "NO-PLUS"
+	delay 1
+	set lessSays to "none"
+	set lessLive to "?"
+	set hinted to "NO-HINT"
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		set what to (role of b as text)
+		if what is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says ends with "this snippet" then
+				set lessSays to says
+				set lessLive to (enabled of b as text)
+			end if
+		else if what is "AXStaticText" then
+			set v to value of b
+			if v is not missing value then
+				if (v as text) contains "⌫" then set hinted to (v as text)
+			end if
+		else
+			-- The hint is a `Text` in the same `HStack` as the two buttons,
+			-- which SwiftUI flattens into `g` the way it flattens them --
+			-- but a group it chose to keep would hide it, and a read that
+			-- failed against a correct build is worse than a walk costing
+			-- one level. One level down is where it can be and no further,
+			-- so this stays a loop over `UI elements` rather than becoming
+			-- the recursive search that does not resolve `role of` at all.
+			try
+				repeat with inner in UI elements of b
+					if (role of inner as text) is "AXStaticText" then
+						set v to value of inner
+						if v is not missing value then
+							if (v as text) contains "⌫" then set hinted to (v as text)
+						end if
+					end if
+				end repeat
+			end try
+		end if
+	end repeat
+	return "DRAFT minusSays=[" & lessSays & "] minusLive=" & lessLive & " hint=[" & hinted & "]"
+end tell
+APPLESCRIPT
+raise
+snip_draft=$(osascript -e "$SNIPPETS_DRAFT" 2>&1)
+case "$snip_draft" in
+    DRAFT*) ;;
+    NO-PLUS) fail "the Snippets footer's + could not be found to click, where the read above
+       had just measured it" ;;
+    *) fail "the Snippets draft could not be read at all: ${snip_draft:-nothing}" ;;
+esac
+echo "window-check: Snippets — $snip_draft"
+case "$snip_draft" in
+    *"minusLive=true"*) ;;
+    *) fail "the + made no draft, or left − greyed with something to discard: $snip_draft" ;;
+esac
+case "$snip_draft" in
+    *"hint=[NO-HINT]"*) fail "the Snippets footer names no ⌫ key beside a draft: $snip_draft" ;;
+esac
+# Pulled out with `/usr/bin/sed` by path, and never with a `${x#*…[}` of
+# bash's own: an unmatched `[` in a parameter-expansion pattern is a bracket
+# expression nobody closed, which dies outright in zsh and is literal only by
+# bash's good grace. Both are required to come back non-empty before they are
+# compared, since an extraction that quietly found nothing would leave two
+# empty strings agreeing with each other.
+snip_says=$(printf '%s' "$snip_draft" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
+snip_hint=$(printf '%s' "$snip_draft" | /usr/bin/sed -n 's/.*hint=\[\([^]]*\)\].*/\1/p')
+[ -n "$snip_says" ] && [ -n "$snip_hint" ] \
+    || fail "the − and its key hint could not be pulled out of: $snip_draft"
+snip_verb=${snip_says%% *}
+[ "$snip_verb" = "Discard" ] \
+    || fail "− says \"$snip_says\" over a draft, where discarding one is not deleting it and
+       the button is meant to say which of the two it would do"
+case "$snip_hint" in
+    "$snip_verb"*) ;;
+    *) fail "the footer's − says \"$snip_says\" and its key hint says \"$snip_hint\" — one verb
+       feeds both, so these cannot disagree unless something has come apart" ;;
+esac
+echo "window-check: + makes a draft, − says $snip_verb of it, and the hint agrees — $snip_hint"
+
+# Asked again it comes forward rather than opening a second one, and the item
+# stays live while it is the window in front — `SnippetsWindowController
+# .front()` needs no store, where `AppActions` is nil whenever the host
+# window is not key, this window included. That liveness is the premise for
+# the click below landing at all: greyed, it would do nothing and one window
+# would be the right answer for the wrong reason.
+#
+# Then it is closed, which is the only way to reach the flush at all: a
+# window closes through its controller, and `windowWillClose` is where the
+# model writes what is waiting — which is why the state being flushed lives
+# in `SnippetsModel` and not in the view. Everything after this reads `front
+# window` and would otherwise measure this one, the editors' block resizing
+# it to 1220x1000 first of all.
+read -r -d '' SNIPPETS_AGAIN <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	set live to "?"
+	try
+		set live to enabled of menu item "Snippets…" of menu 1 of menu bar item "File" of menu bar 1 as text
+	end try
+	if live is not "true" then return "ITEM-DEAD " & live
+	click menu item "Snippets…" of menu 1 of menu bar item "File" of menu bar 1
+	delay 1.2
+	set again to count of (every window whose title is "Snippets")
+	set shut to "NO-CLOSE-BUTTON"
+	set w to first window whose title is "Snippets"
+	repeat with i from 1 to (count of UI elements of w)
+		set b to UI element i of w
+		try
+			if (description of b as text) is "close button" then
+				click b
+				delay 1.2
+				set shut to (count of (every window whose title is "Snippets")) as text
+				exit repeat
+			end if
+		end try
+	end repeat
+	return "AGAIN snippets=" & again & " afterClose=" & shut & " left=" & (count of windows) & " front=[" & (title of front window as text) & "]"
+end tell
+APPLESCRIPT
+raise
+snip_again=$(osascript -e "$SNIPPETS_AGAIN" 2>&1)
+case "$snip_again" in
+    AGAIN*) ;;
+    ITEM-DEAD*) fail "File ▸ Snippets… greyed out while Snippets was the window in front, so
+       nothing below it was asked: $snip_again" ;;
+    *) fail "asking for Snippets a second time could not be read: ${snip_again:-nothing}" ;;
+esac
+echo "window-check: Snippets — $snip_again"
+case "$snip_again" in
+    *"snippets=1 "*) ;;
+    *) fail "asking for Snippets twice gave more than one window: $snip_again" ;;
+esac
+case "$snip_again" in
+    *"afterClose=0 left=1 "*) ;;
+    *) fail "closing Snippets did not leave the host window alone: $snip_again" ;;
+esac
+case "$snip_again" in
+    *"front=[Snippets]") fail "closing Snippets left it in front: $snip_again" ;;
+esac
+kill -0 "$window_pid" 2>/dev/null \
+    || fail "the app died opening or closing Snippets: $snip_window / $snip_again"
+echo "window-check: Snippets opens once, and closing it leaves the host window in front"
+
+# **A draft nobody typed into is dropped rather than written**, and the close
+# above has just had its chance to get that wrong: the `+` made one, nothing
+# was typed into it, and `windowWillClose` flushed on the way out. A written
+# one leaves "New snippet" in somebody's list for ever, which is the whole of
+# why `Snippets.abandoned` is a rule and not a comment.
+#
+# The read doubles as the one thing here that says the **v16 migration ran**,
+# the way the identities table says v11 did: a store with no such table
+# answers with an error rather than a number, so the count is required to be
+# exactly `0` — never merely "not 1", which an error message satisfies.
+sleep 1.5
+snip_rows=$(sqlite3 "$db" 'select count(*) from snippets' 2>&1)
+[ "$snip_rows" = "0" ] \
+    || fail "the snippets table answers \"$snip_rows\" where it should answer 0 — either the
+       v16 migration did not run, or the draft the + made was written to the store
+       with nothing ever typed into it"
+echo "window-check: the store has a snippets table, and the abandoned draft was not written"
+
 # --- neither editor's tab scrolls -----------------------------------------
 #
 # **The rule is that neither tab of either editor ever scrolls**, and until

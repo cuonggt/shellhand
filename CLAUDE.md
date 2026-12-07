@@ -112,8 +112,32 @@ macOS that pads a bordered button differently does not fail it while one that
 shrinks the target does; and **the host window is found by elimination, never
 by title**, which this asked for first and failed against a correct build —
 with a host picked that window is `Hosts – web-1 · Production`, not the bare
-"Hosts" the Window menu lists. The `−`'s two titles and the flush on close
-are still the drive by hand. It also holds that **neither tab of
+"Hosts" the Window menu lists. The `−`'s two titles here and the flush on
+close are still the drive by hand — the snippets block below drives the two
+titles, by clicking `+`, which this one could borrow.
+
+**The same window is held for snippets**, driven for the first time on
+2026-12-07: File ▸ Snippets… there and live with an **empty** list, which is
+exactly when the first one gets made; the window titled Snippets beside the
+host window with a sheet on neither; its footer's `+` and `−` both 40×24;
+asking again giving one window; and closing it by its own close button — the
+only path to `windowWillClose`'s flush — leaving the host window in front and
+the app alive. It goes one step past the Identities block and **clicks the
+`+`**, which nothing automated had done: a button standing live and doing
+nothing is the shape of defect this check exists for, so the draft it makes is
+the premise for the two readings after it — the `−` saying **Discard** of a
+row never saved where it says Delete of a saved one, and the ⌫ hint
+agreeing, with the verb taken **off the button** rather than written out, so a
+hint that drifted fails on the disagreement rather than on a literal. Then
+`select count(*) from snippets` must answer **0**: the draft nobody typed into
+was dropped rather than written (`Snippets.abandoned`), and a store without
+the table answers with an error rather than a number, so that one read is also
+the only thing saying the **v16 migration ran**. Every assertion in it was put
+to a crafted failing reading before it was driven at all, the historical
+`plus=37x20 minus=37x11` among them, since a check nobody has watched fail is
+a check nobody has watched.
+
+It also holds that **neither tab of
 either editor scrolls**, read off each form's own scroll area with the window
 made tall enough that the sheets are not capped — **both tabs, measured for
 the first time on 2026-12-04**, which settles the walk after 0.3.0's question:
@@ -314,8 +338,11 @@ credentials, which is most of it.
   `−` does, deleting leaving the row under it selected, a debounced write
   flushed on the way out, and a draft nobody typed into dropped rather than
   written (`Snippets.abandoned`) — every one of those a lesson the
-  Identities footer paid for first. **The script takes the slack and what
-  runs it is a sentence** (`Snippets.runBy`): a dialog holding a long list
+  Identities footer paid for first. **`window-check.sh` drives this window
+  on every run** since 2026-12-07, clicking the `+` so that the `−`'s
+  Discard and the ⌫ hint are read off a real draft rather than a literal,
+  and reading the store afterwards to say the draft went nowhere.
+  **The script takes the slack and what runs it is a sentence** (`Snippets.runBy`): a dialog holding a long list
   and an editor gives each its own band, so listing every host the way
   Identities lists what points at an identity would push the editor off
   the top.
@@ -601,7 +628,9 @@ credentials, which is most of it.
   debounce, which is the path only a drive can reach. **All of that but the
   last two runs on every `window-check.sh` since 2026-12-07**: the `−`'s
   two titles need a draft made and the flush needs real keys inside the
-  debounce, so those stay the drive by hand.
+  debounce, so those stay the drive by hand **here** — the snippets block
+  makes its draft by clicking `+`, so the first of the two was drivable all
+  along and this one has simply not borrowed it yet.
   → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
