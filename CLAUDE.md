@@ -342,10 +342,10 @@ credentials, which is most of it.
   on every run** since 2026-12-07, clicking the `+` so that the `−`'s
   Discard and the ⌫ hint are read off a real draft rather than a literal,
   and reading the store afterwards to say the draft went nowhere.
-  **The script takes the slack and what runs it is a sentence** (`Snippets.runBy`): a dialog holding a long list
-  and an editor gives each its own band, so listing every host the way
-  Identities lists what points at an identity would push the editor off
-  the top.
+  **The script takes the slack and what runs it is a sentence**
+  (`Snippets.runBy`): a dialog holding a long list and an editor gives each
+  its own band, so listing every host the way Identities lists what points
+  at an identity would push the editor off the top.
   → [snippets](docs/notes/snippets.md#what-came-back-and-what-did-not)
 
 - **A script box is `ScriptEditor`, never a `TextEditor`**: an
@@ -1684,23 +1684,33 @@ credentials, which is most of it.
   after touching either**, and keep the window's `defaultSize` at it: it
   asked for 1100 beside a narrowest of 1106, so every check at "the default
   1100×720" ran at 1106.
-  **The arrow walk to a group in `window-check.sh` is flaky, and two
-  failures are not a regression**: on 2026-12-07 it answered "no group"
-  twice and then passed with nothing functional changed between the runs. A
-  sheet left open would answer exactly that way, so both halves say so
-  themselves now (`SHEET-IN-THE-WAY`, `SHEET-LEFT-OPEN`) — neither fired on
-  the run that passed, which is what ruled that theory out rather than
-  leaving it believed, and the cause is the one already recorded here: the
-  app not being in front. **Re-run before believing it, and read the two
-  markers rather than the sentence.** Later the same day it failed **three
-  runs in a row** after passing the first, so a re-run is no cure and a
-  repeat is still not a regression: the way to tell is the arm this project
-  already keeps for an episodic failure — run the **previous commit's copy
-  of the script** against the same build, in the same sitting. Done on
-  2026-12-07 with the snippets block just added, the pre-change script
-  answered "no group" word for word, which exonerated 310 new lines in one
-  run and cost less than reading them. Neither marker fired in any of the
-  four.
+  **The arrow walk to a group in `window-check.sh` was flaky until
+  2026-12-08, and the cause recorded here was wrong twice over.** It
+  answered "no group" twice on 2026-12-07 and then passed with nothing
+  functional changed, then three runs in a row the next sitting. Not a
+  sheet left open — `SHEET-IN-THE-WAY` and `SHEET-LEFT-OPEN` were added for
+  that and stayed quiet in every run — and **not the app being out of
+  front**, which is what this said next: `Edit Host…` read live at the very
+  moment `Edit Group…` read greyed, so there was a key window and
+  `AppActions` was not nil, and `raise` asserts frontmost-ness itself and
+  would have failed in its own words. **The Host menu's enablement lags the
+  sidebar's selection by nought to two presses**, measured off a title trail
+  with both items read at each stop: standing on the group EU it answered as
+  the host below it, and standing on that host it answered as EU. The walk
+  stands on a group at four of its twenty stops, so a run stale at all four
+  says "no group" about a sidebar drawing two. **The cure is the shape
+  `NARROWEST` always had** — read either side of the press, the title read
+  between them as the settle, and a yes confirmed by a second look, since a
+  stale yes stops the walk on a host and the group editor then does not open
+  at all. **"No group" is gone as an answer**: `the selection never moved`
+  is the keys not reaching SwiftUI, `the selection moved and the menu never
+  named a group` is this app's own gating, and only the second is a bug in
+  the app. The passing line names the row it stopped on.
+  **Run the previous commit's copy of the script before suspecting your
+  own**: this surfaced in the sitting that added 310 lines to it, and the
+  pre-change copy against the same build answered "no group" word for word,
+  which cleared them in one run.
+  → [the menu lags the selection](docs/notes/driving.md#the-menu-lags-the-selection)
   **The number `window-check.sh` prints is not
   stable, so don't read a change in it as a regression**: on one build, one
   sitting, it came back 971 and then 838, and the 838 was reproduced against

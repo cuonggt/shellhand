@@ -713,6 +713,67 @@ true`, then as many `key code 125` as you need, and the selection walks the
 list — groups included. A synthetic `click at` genuinely does nothing here,
 which is the part that is true.
 
+### The menu lags the selection
+
+**`Edit Group…` read off the Host menu runs nought to two presses behind
+the sidebar's selection, erratically** — and that, not focus, is what made
+`window-check.sh`'s walk to a group flaky. It answered "no group" twice on
+2026-12-07 and then passed with nothing functional changed, then three runs
+in a row on 2026-12-08.
+
+Two causes were recorded here before it was measured and **both were
+wrong**. Not a sheet left open: `SHEET-IN-THE-WAY` and `SHEET-LEFT-OPEN`
+were added for exactly that and stayed quiet through every run. And not the
+app being out of front, which is what this file said next — `raise`
+asserts frontmost-ness itself and fails in its own words, so a run that got
+as far as "no group" had already proved the app was in front.
+
+What settled it was a **title trail with both menu items read at each
+stop**, the walk made to run all twenty presses instead of returning on the
+first yes:
+
+| stop | window title | `Edit Group…` | `Edit Host…` |
+| --- | --- | --- | --- |
+| 1 | `Hosts – web-1 · Production` | false | true |
+| 2 | `Hosts – edge-1 · Production / EU` | false | true |
+| 3 | `Hosts – Production / EU` — **a group** | **false** | **true** |
+| 4 | `Hosts – Production` — a group | true | false |
+| 14 | `Hosts – edge-1 · Production / EU` — **a host** | **true** | false |
+
+Stop 3 stands on the group EU and answers as the host below it; stop 14
+stands on that host and answers as EU. So the menu is not disabled, it is
+**late**, and by a varying number of presses. The walk stands on a group at
+four of its twenty stops, so a run whose reads are stale at all four says
+"no group" about a sidebar drawing two of them.
+
+Three other readings came back `?` in the first probe — `focused of side`,
+`count of UI elements of side`, `AXSelectedRows of side` — while everything
+not going through `side` answered. That is the stale title above biting
+again: `side` came from a walk rooted at `front window`, and the first
+arrow press retitles the window out from under it.
+→ [a window retitled by its own selection](#a-window-retitled-by-its-own-selection)
+
+**The cure is the shape `NARROWEST` always had**, which is why that walk
+has never flaked though it reads the same menu sixteen times: read the menu
+**either side of the press**, with the title read between them as the
+settle, and **confirm a yes with a second look**. A stale yes cuts the
+other way — it stops the walk on a host, and the group editor then does not
+open at all, which reads as a broken editor rather than as a bad read.
+
+**And "no group" is gone as an answer**, because it said two different
+things: `the selection never moved` is the keys not reaching SwiftUI, and
+`the selection moved and the menu never named a group` is this app's own
+gating. Only the second would be a bug in the app, and the old wording
+could not tell you which you had. The passing line names the row it stopped
+on, so a run that passes is auditable too.
+
+**The arm that cleared the suspect.** The flake surfaced in the sitting
+that added 310 lines to this script, so the first question was whether the
+new lines caused it. Running the **previous commit's copy of the script**
+against the same build, in the same sitting, answered "no group" word for
+word — which exonerated the new lines in one run and cost less than reading
+them. Reach for that arm before theorising about an episodic failure.
+
 ## Capturing
 
 Capturing a window **without** taking focus does not work here: the modern

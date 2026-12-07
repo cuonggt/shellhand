@@ -1578,11 +1578,13 @@ tell application "System Events"
 		-- with nothing functional changed in between. **It was not a
 		-- sheet**: this line and `SHEET-LEFT-OPEN` in `FIT` both stayed
 		-- quiet on the run that passed, which is what rules the theory out
-		-- rather than leaving it believed. So the cause is the other one
-		-- already written down here — the app not being in front, where
-		-- `AppActions` is nil and the keys go elsewhere — and these two
-		-- lines are so that the next failure says which of the two it is
-		-- instead of being argued about.
+		-- rather than leaving it believed. **Nor was it the app being out
+		-- of front**, which is what this used to say next: measured
+		-- 2026-12-08, `Edit Host…` read live at the very moment
+		-- `Edit Group…` read greyed, so there was a key window and
+		-- `AppActions` was not nil — and `raise` asserts frontmost-ness
+		-- itself, so it would have failed with its own words rather than
+		-- with this one's. The cause is below, where the menu is read.
 		try
 			if (count of sheets of front window) > 0 then return "SHEET-IN-THE-WAY"
 		end try
@@ -1592,16 +1594,71 @@ tell application "System Events"
 		-- walk above left it, which is its last row — and Down from there
 		-- goes nowhere, so a one-way sweep reported "no group" against a
 		-- sidebar that had two of them.
+		--
+		-- **The menu is read either side of each press, and a yes has to
+		-- survive a second look.** Measured 2026-12-08: the Host menu's
+		-- enablement lags the sidebar's selection by nought to two presses,
+		-- erratically — standing on the group EU it answered as the host
+		-- below it, and standing on that host it answered as EU. This walk
+		-- stands on a group at four of its twenty stops, so a run whose
+		-- reads are stale at all four answers "no group" about a sidebar
+		-- holding two: it did exactly that three runs running, and the
+		-- previous commit's copy of this script did it in the same sitting,
+		-- which is what cleared that day's 310 new lines of suspicion. The
+		-- second read is the cure and the title read between them is both
+		-- the premise below and the settle that second read needs — the
+		-- shape `NARROWEST` has always had, which is why that walk, pressing
+		-- and reading the same menu sixteen times, has never flaked. A yes
+		-- is confirmed because a stale one cuts the other way: it would
+		-- stop the walk on a host, and the group editor would then not open
+		-- at all, which reads as a broken editor rather than a bad read.
+		set trail to ""
+		set firstTitle to ""
+		set itMoved to false
 		repeat with theKey in {126, 125}
 			repeat 10 times
 				if enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1 then
-					return "a group"
+					delay 0.5
+					if enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1 then
+						set stopTitle to ""
+						try
+							set stopTitle to (name of front window) as text
+						end try
+						return "a group | stopped on " & stopTitle & " | walked" & trail
+					end if
 				end if
 				key code (theKey as integer)
-				delay 0.45
+				delay 0.6
+				set nowTitle to ""
+				try
+					set nowTitle to (name of front window) as text
+				end try
+				set trail to trail & " / " & nowTitle
+				if firstTitle is "" then
+					set firstTitle to nowTitle
+				else if nowTitle is not firstTitle then
+					set itMoved to true
+				end if
+				if enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1 then
+					delay 0.5
+					if enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1 then
+						set stopTitle to ""
+						try
+							set stopTitle to (name of front window) as text
+						end try
+						return "a group | stopped on " & stopTitle & " | walked" & trail
+					end if
+				end if
 			end repeat
 		end repeat
-		return "no group"
+		-- **Which of the two failures this is.** "No group" said both, and
+		-- they want different fixes: a selection that never moved is the keys
+		-- not reaching SwiftUI, where one that walked the whole tree with the
+		-- menu greyed at every stop is this app's own gating. The trail is
+		-- printed either way, since an assertion whose evidence appears only
+		-- on failure cannot be audited from a passing run.
+		if itMoved then return "the selection moved and the menu never named a group |" & trail
+		return "the selection never moved |" & trail
 	end tell
 end tell
 APPLESCRIPT
@@ -1609,14 +1666,24 @@ APPLESCRIPT
 # twenty times and presses a key between the reads, and behind another app
 # both go wrong together: `AppActions` is nil with no key window, so every
 # `Edit Group…` reads as disabled, while the keys go to whatever *is* in
-# front and the selection never moves — so it answers "no group", which is
-# word for word what a sidebar with no groups in it would answer. It did,
-# against a build whose sidebar drew Production and EU twenty lines above.
+# front and the selection never moves — so it answers "the selection never
+# moved", which is word for word what a sidebar with no groups in it would
+# answer. It did, against a build whose sidebar drew Production and EU
+# twenty lines above. (It said "no group" for both then, which is half of
+# why that answer was split in two.)
 # The audit that found it found one more, before `NARROWEST`; nothing else
 # here reads a menu without raising first.
 raise
 picked=$(osascript -e "$PICK_GROUP" 2>&1)
-[ "$picked" = "a group" ] || fail "could not arrow to a group for the group editor: $picked"
+case "$picked" in
+    "a group"*) echo "window-check: arrowed to a group for the group editor — ${picked#a group | }" ;;
+    "the selection never moved"*) fail "arrowing the sidebar moved nothing, so the keys never
+       reached SwiftUI — the outline can take focus without the app hearing a thing: $picked" ;;
+    "the selection moved and the menu never named a group"*) fail "the sidebar's selection walked
+       the tree and Host ▸ Edit Group… stayed greyed at every stop, which is this app's own menu
+       gating rather than a stale read: $picked" ;;
+    *) fail "could not arrow to a group for the group editor: $picked" ;;
+esac
 
 raise
 group_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Group…}" 2>&1)
