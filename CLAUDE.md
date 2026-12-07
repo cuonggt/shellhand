@@ -342,7 +342,17 @@ credentials, which is most of it.
   own, then each group above (`Resolver.inherit`, `FromAbove`), credited to
   whatever supplied it — and the walk has a third state, because one of the
   answers is "nothing": empty already means "ask above", so a host under a
-  group that attaches to tmux needs a word of its own to opt out. That word
+  group that attaches to tmux needs a word of its own to opt out.
+  **It is offered only where inheriting would otherwise run something**
+  (`Snippets.offersTheOptOut`): where no group above names a snippet, what
+  inheriting gives reads "Nothing" and so does the opt-out, and the group
+  editor drew both one above the other with nothing to tell them apart —
+  found by using it, 2026-12-07. Hiding it there is also the better of the
+  two, by the rule agent forwarding already keeps: picking the opt-out would
+  **pin** the record to running nothing, so a group given a startup snippet
+  later would not reach it, where inheriting follows. A record already
+  holding the opt-out keeps it, and picking the one Nothing on offer moves it
+  to inheriting. That word
   stops the walk, travels in the file, and **survives the snippet being
   deleted**, since it is not an id and names none — `deleteSnippet` matches
   on the id going rather than on anything set. No id can collide with it:

@@ -126,6 +126,43 @@ name: `FromAbove.startupId`, so an editor can tell "nothing said" from "a
 group said nothing runs"; `Resolved.startup`, which is empty for both, because
 running nothing is running nothing; and the editors, which word the two apart.
 
+## Two Nothings in one menu
+
+Found by using the app on the day it shipped, which is the thing none of the
+checks above could have done.
+
+The group `capichi-dev` had no group above it naming a startup snippet, so its
+Startup snippet menu read:
+
+    Nothing
+    ---
+    capi
+    ---
+    Nothing
+
+The first is what inheriting gives -- `inheritedTitle` with nothing above
+reads "Nothing" -- and the last is the opt-out. Two items, the same word, no
+way to tell them apart.
+
+Wording them apart was the obvious fix and the wrong one. Where nothing above
+names a snippet the two choices have the **same effect**, and they differ only
+in what happens later: the opt-out pins the record to running nothing, so a
+group given a snippet afterwards would not reach it, while inheriting follows.
+One of the two is strictly better, so the menu should offer only that one --
+which is exactly the rule agent forwarding already keeps, where moving the
+switch back to what inheriting gives goes back to inheriting rather than
+writing the same answer by hand.
+
+So `Snippets.offersTheOptOut(inherited:)` is the gate, and it is one line: the
+opt-out appears where inheriting would otherwise run something. A group that
+itself opts out is the same case -- what reaches the record below is no
+snippet -- and there the words do differ ("Nothing from Production"), so that
+one is told apart by wording as well as by the same reasoning.
+
+A record already holding the opt-out keeps it. Nothing rewrites it, the row
+still reads Nothing, and picking the one Nothing on offer moves it to
+inheriting, which is where it wanted to be.
+
 ## Version 3, which was never reused
 
 A new field in the file usually means a new document version, and this one did

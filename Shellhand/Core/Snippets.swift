@@ -158,6 +158,31 @@ nonisolated enum Snippets {
     /// What the nothing-at-all choice is called wherever it is offered.
     static let nothingTitle = "Nothing"
 
+    /// Whether a record needs a word for running nothing at all.
+    ///
+    /// **Only where inheriting would otherwise run something.** The opt-out
+    /// exists so a host under a group that attaches to tmux can say it runs
+    /// nothing; where the groups above name no snippet, inheriting already
+    /// runs nothing and the two choices do the same thing — so the menu drew
+    /// **"Nothing" twice**, once as what inheriting gives and once as the
+    /// opt-out, with no way to tell them apart. Seen in the group editor on
+    /// 2026-12-07, where nothing above `capichi-dev` named a snippet.
+    ///
+    /// Hiding the opt-out there is not only tidier, it is the better of the
+    /// two: picking it would **pin** the record to running nothing, so a
+    /// group given a startup snippet later would not reach it, where
+    /// inheriting follows. That is the rule agent forwarding already keeps —
+    /// moving the switch back to what inheriting gives goes back to
+    /// inheriting rather than writing the same answer by hand.
+    ///
+    /// A record **already** holding the opt-out here keeps it: nothing
+    /// rewrites it, the row still reads Nothing, and picking the one
+    /// Nothing on offer moves it to inheriting, which is where it wanted to
+    /// be.
+    static func offersTheOptOut(inherited: String) -> Bool {
+        !inherited.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     /// Which id an old `startup` name translates to, for the one-time
     /// migration off the cut implementation's column (the store's v4, a
     /// name, to v16's `startupId`, an id).

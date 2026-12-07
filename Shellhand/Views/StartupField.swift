@@ -41,10 +41,14 @@ struct StartupField: View {
                         Button(snippet.name) { choice = snippet.id }
                     }
                 }
-                Divider()
                 // Last, and apart: this is the one that overrides a group
-                // rather than following it.
-                Button(Snippets.nothingTitle) { choice = Snippets.nothing }
+                // rather than following it — and it is offered only where
+                // there is something to override, or it reads as a second
+                // "Nothing" beside the one inheriting already gives.
+                if Snippets.offersTheOptOut(inherited: inherited) {
+                    Divider()
+                    Button(Snippets.nothingTitle) { choice = Snippets.nothing }
+                }
             } label: {
                 Text(label)
             }

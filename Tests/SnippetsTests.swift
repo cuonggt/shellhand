@@ -214,6 +214,41 @@ nonisolated struct SnippetsTests {
         #expect(Snippets.inheritedTitle("", from: "", optsOut: false) == "Nothing")
     }
 
+    @Test("with nothing above, inheriting and the opt-out would read the same word")
+    func theDuplicateNothing() {
+        // **The bug, pinned.** Where no group above names a snippet, what
+        // inheriting gives reads "Nothing" — and so does the opt-out. The
+        // group editor drew both, one above the other, with nothing to tell
+        // them apart.
+        #expect(Snippets.inheritedTitle("", from: "", optsOut: false) == Snippets.nothingTitle)
+        // So the opt-out is not offered there.
+        #expect(!Snippets.offersTheOptOut(inherited: ""))
+    }
+
+    @Test("the opt-out is offered only where inheriting would run something")
+    func offersTheOptOut() {
+        #expect(Snippets.offersTheOptOut(inherited: "capi"))
+        #expect(!Snippets.offersTheOptOut(inherited: ""))
+        #expect(!Snippets.offersTheOptOut(inherited: "   "))
+        // And where it is offered, the two read differently — which is what
+        // makes offering both honest rather than the same word twice.
+        #expect(Snippets.inheritedTitle("capi", from: "Production", optsOut: false)
+            != Snippets.nothingTitle)
+    }
+
+    @Test("a group above that runs nothing is not a reason to offer the opt-out again")
+    func optOutAboveOffersNothing() {
+        // What reaches a record under a group that opted out is **no
+        // snippet**, so inheriting already runs nothing and pinning it would
+        // only stop the record following that group if it changed its mind.
+        // The words differ here, so this is not the duplicate above — it is
+        // the same reason, which is that one of the two choices is strictly
+        // better.
+        #expect(Snippets.inheritedTitle("", from: "Production", optsOut: true)
+            == "Nothing from Production")
+        #expect(!Snippets.offersTheOptOut(inherited: ""))
+    }
+
     @Test("what runs a snippet is counted in one line")
     func runBy() {
         #expect(Snippets.runBy(hosts: 0, groups: []) == "Nothing runs it on connecting yet.")
