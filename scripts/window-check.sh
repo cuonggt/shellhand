@@ -1093,6 +1093,7 @@ on fitOf(sheetEl)
 	set formWide to -1
 	set formHeight to -1
 	set formScrolls to false
+	set formShort to 0
 	set panes to ""
 	tell application "System Events"
 		repeat with top in UI elements of sheetEl
@@ -1107,10 +1108,34 @@ on fitOf(sheetEl)
 						set thisWide to areaWide as integer
 						set thisHigh to areaHigh as integer
 						set thisScrolls to false
+						set thisShort to 0
 						repeat with b in UI elements of el
 							try
 								if role of b is "AXScrollBar" then
-									if (item 2 of (size of b)) > (item 1 of (size of b)) then set thisScrolls to true
+									set {barWide, barHigh} to size of b
+									if barHigh > barWide then
+										set thisScrolls to true
+										-- **How short, in one pass.** The
+										-- thumb is to the bar as what is in
+										-- sight is to the whole, so the
+										-- content is the area over that
+										-- fraction and the shortfall is the
+										-- rest. Reported because a check
+										-- that only says "too short" costs a
+										-- second run of this whole script to
+										-- find out by how much, and this
+										-- script takes the screen.
+										repeat with t in UI elements of b
+											try
+												if role of t is "AXValueIndicator" then
+													set {thumbWide, thumbHigh} to size of t
+													if thumbHigh > 0 and barHigh > 0 then
+														set thisShort to ((areaHigh * barHigh) / thumbHigh) - areaHigh
+													end if
+												end if
+											end try
+										end repeat
+									end if
 								end if
 							end try
 						end repeat
@@ -1122,6 +1147,7 @@ on fitOf(sheetEl)
 							set formWide to thisWide
 							set formHeight to thisHigh
 							set formScrolls to thisScrolls
+							set formShort to thisShort
 						else
 							set panes to panes & " pane " & thisHigh
 						end if
@@ -1133,7 +1159,7 @@ on fitOf(sheetEl)
 	if formWide is -1 then return ""
 	set said to " form " & formHeight
 	if formScrolls then
-		set said to said & " SCROLLS"
+		set said to said & " SCROLLS short by " & ((formShort + 0.5) div 1)
 	else
 		set said to said & " fits"
 	end if

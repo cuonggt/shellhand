@@ -2244,7 +2244,15 @@ credentials, which is most of it.
   Password row is 41pt, and at 516 both had 45.5, so it is 517. **A row's
   worth added by eye is a band of nothing shipped**: read it off the form's
   own scroll area instead — which `window-check.sh` now does on every run,
-  so this rule is checked rather than remembered. **The Startup snippet row
+  so this rule is checked rather than remembered.
+  **The group editor is 585 since 2026-12-07**, and Advanced is its taller
+  tab now: a `FieldHelp` line under agent forwarding and under the startup
+  snippet, each wrapping to two lines, took Advanced to `SCROLLS short by
+  62`, so 517 + 62 is 579 and 585 leaves six against the rounding in that
+  read. General fits at 368 in the 436 it then has, which is not a band of
+  nothing — the sheet is drawn at its taller tab's height on both, so the
+  height follows whichever tab needs more, and the help lines are on
+  Advanced. **The Startup snippet row
   (2026-12-07) moved neither height**, which is the one outcome worth
   measuring rather than assuming: it lands on Advanced in both, where the
   host editor's General was already the taller tab by over 80pt and where
@@ -2290,7 +2298,11 @@ credentials, which is most of it.
   bar when it overflows.
 - **Whether a form fits is its own scroll area** — the sheet's direct child,
   not a recursive search — where no scroll bar means it fits, and a thumb's
-  size gives the missing height in one pass.
+  size gives the missing height in one pass. **`window-check.sh` reports
+  that number since 2026-12-07** (`SCROLLS short by 62`), the thumb read
+  against its bar: a check that only says "too short" costs a second run of
+  a script that takes the screen to find out by how much, and the first
+  thing it measured was the group editor it had just failed.
   → [does it fit](docs/notes/driving.md#does-it-fit)
 - **Focus the outline once, then arrow**: re-focusing before each press puts
   the selection back where it started. Group rows are reachable that way;
@@ -2359,6 +2371,24 @@ credentials, which is most of it.
   host's key field — a key compared as a path, tilde expanded and `.pub`
   dropped (`settledKey`). The tag field asks "add a tag", empty or not, where
   "web, eu" named two tags in use in the comma form it turns into tokens.
+- **A setting that would be got wrong gets a line under it**
+  (`FieldHelp`, `FieldHelpText`), and only those: agent forwarding, because
+  it lends this host the keys on your Mac and anyone with root there can use
+  them while you are connected — ssh's own manual warns about it and nothing
+  here said so — and the startup snippet, because it is typed at a prompt
+  and a prompt this app does not recognise means it is not sent at all,
+  which is what somebody stares at an unchanged terminal wondering. **Not
+  the rest**: Colours is a swatch you choose by looking at it, and the user,
+  key and password rows already say where their value came from, so a line
+  under those would be a sentence about a feature rather than about this
+  host. The idiom is `SSHOptionsField`'s own, which has had one since it was
+  drawn — `.caption2`, secondary, wrapping rather than truncating — and the
+  wording lives in one place because both editors show both settings, which
+  is the same reason one setting has one name. **It is a row of its own,
+  never inside the `LabeledContent`**: a grouped form trailing-aligns what it
+  is handed, so a caption in the value column comes out right-aligned, and
+  leading-aligning the stack to fix that drags the control over with it —
+  the fight the segmented "Logs in with" already lost once.
 - **One setting has one name** wherever it is shown: Jump host and Agent
   forwarding, in both editors and the inspectors, and Colours in Settings as
   well. The host editor called the first two Through and Agent up to 0.1.5,

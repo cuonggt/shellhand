@@ -845,6 +845,17 @@ window from outside:
   band of nothing again; the pane beside takes it instead, and the form keeps
   the 492 it fit in with about 28pt to spare.
 
+**The group editor's own walk** ends at **585**, where the host editor's
+ends at 641. It was 570, then 486 when its rows went, then 516, 476 and 517
+as the Identity and Password rows came and went. On 2026-12-07 the Startup
+snippet row landed inside the room it had, and then two `FieldHelp` lines did
+not: Advanced came back `SCROLLS short by 62`, read off the scroll bar's
+thumb against its bar, so 579 plus six for the rounding. Advanced is the
+taller tab now, where General had been since 476 -- the help lines are on
+Advanced and General has none -- and General's slack is the price of a sheet
+drawn at one height on both tabs, which is itself the price of not moving the
+tab control under the pointer.
+
 **What the rationing was.** The box could not simply have whatever it wanted,
 because the sheet is a fixed height and the form was measured to need most of
 it. So `commandCap` took `commandRoom`'s 116 and gave back whatever the window

@@ -195,6 +195,7 @@
 		E904FCF5F9BF28756823BCFE /* InheritanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0CDBD7BC02AA4AA42BB142 /* InheritanceTests.swift */; };
 		E992959C29691765F5012A8C /* os-gentoo.svg in Resources */ = {isa = PBXBuildFile; fileRef = 86761F5CC23867EE2CB3F10A /* os-gentoo.svg */; };
 		E9AE1D908530CE6B4B5A923B /* SFTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE0A277FFB387246A7C1825 /* SFTPClient.swift */; };
+		EB883F3D044E131267377F3B /* FieldHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5686F0B2EDD80835B8A851 /* FieldHelp.swift */; };
 		ED8FF6F6F6CCC514E6DFAEFE /* CSVHostsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07131B8D84FE1C530C9F1F67 /* CSVHostsTests.swift */; };
 		EDCDB2BB04830C51132FA5C4 /* os-opensuse-leap.svg in Resources */ = {isa = PBXBuildFile; fileRef = B4072F4E05827C82AF9EBCCF /* os-opensuse-leap.svg */; };
 		EF2A0E3D9F71930E1FD2D64A /* Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11557A4783217279E63F09A /* Validation.swift */; };
@@ -281,6 +282,7 @@
 		4A821BEB7E13FCB01D4775B9 /* RowMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowMark.swift; sourceTree = "<group>"; };
 		4B379F54A855878D59FB8389 /* LaunchOptionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchOptionsTests.swift; sourceTree = "<group>"; };
 		4D05B62E7B658B3DDBB3926F /* Descriptors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Descriptors.swift; sourceTree = "<group>"; };
+		4F5686F0B2EDD80835B8A851 /* FieldHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldHelp.swift; sourceTree = "<group>"; };
 		5036D3284B9FA79B3C49516B /* RowMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowMenuTests.swift; sourceTree = "<group>"; };
 		512570C863871D171BD66EB6 /* IncludeCycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncludeCycleTests.swift; sourceTree = "<group>"; };
 		5272D1A98C5EF7FEC3959C5E /* os-zorin.svg */ = {isa = PBXFileReference; path = "os-zorin.svg"; sourceTree = "<group>"; };
@@ -678,6 +680,7 @@
 				18AEC282492A0EB7F7C69600 /* ContentView.swift */,
 				3B79AFFE8A661B7E00AB94A2 /* ControlIcon.swift */,
 				86C158FFD9640188D5F7CB00 /* DialogSize.swift */,
+				4F5686F0B2EDD80835B8A851 /* FieldHelp.swift */,
 				F27F9464EAD6829A527CCBD7 /* FilesWindow.swift */,
 				56CBAF06EEAEC36794910612 /* FilesWindowController.swift */,
 				DA96D946715413445668CB3B /* FindBar.swift */,
@@ -952,6 +955,7 @@
 				7C288F30D5BD84EE03371F5D /* Core.swift in Sources */,
 				A044E587C5DBA2004A69D3FF /* Descriptors.swift in Sources */,
 				23D9FD59E64FF01321E6E42C /* DialogSize.swift in Sources */,
+				EB883F3D044E131267377F3B /* FieldHelp.swift in Sources */,
 				A5222C311175118B3748066D /* Files.swift in Sources */,
 				DCFF1E8C2E394C68C08EF932 /* FilesWindow.swift in Sources */,
 				90D0957B423696CB8F482045 /* FilesWindowController.swift in Sources */,

@@ -114,7 +114,23 @@ struct GroupEditorSheet: View {
         // Driven from outside at 516, Edge — a password of its own — and Lab
         // — none — both had 45.5pt under General's last row, a point short
         // of that margin, and Advanced 108: one more point gives it back.
-        .frame(width: DialogSize.medium, height: SheetHeight.fitted(517, in: room.height))
+        //
+        // **585 since 2026-12-07, and Advanced is the taller tab now.** The
+        // Startup snippet row came first (2026-12-07), which 517 still held,
+        // and then a `FieldHelp` line under it and under agent forwarding,
+        // each wrapping to two lines in a 560pt form. Driven from outside,
+        // Advanced came back `SCROLLS short by 62` — the shortfall read off
+        // the scroll bar's thumb against its bar, which is what makes this
+        // one measurement rather than two runs of guessing — so 517 + 62 is
+        // 579, and 585 leaves six points against the rounding in that read.
+        //
+        // **General's slack is not a band of nothing.** It fits at 368 and
+        // now sits in 436, because a sheet is drawn at its taller tab's
+        // height on both: one that changed height with the tab would move
+        // the tab control under the pointer. The height follows whichever
+        // tab needs more, and since this editor gained two help lines on
+        // Advanced and none on General, that is Advanced.
+        .frame(width: DialogSize.medium, height: SheetHeight.fitted(585, in: room.height))
         .onAppear { nameFocused = isNew }
         .confirmationDialog(
             "Delete \(group.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
@@ -240,6 +256,7 @@ struct GroupEditorSheet: View {
                                 inherited: above.forwardAgent,
                                 from: above.forwardAgentFrom)
                 }
+                FieldHelp(FieldHelpText.agentForwarding)
                 // What every host beneath this group types on connecting,
                 // unless it says otherwise — including saying it runs
                 // nothing, which is what Nothing is for.
@@ -251,6 +268,7 @@ struct GroupEditorSheet: View {
                         inheritedFrom: above.startupFrom,
                         inheritedOptsOut: Snippets.optsOut(above.startupId))
                 }
+                FieldHelp(FieldHelpText.startupSnippet)
             }
 
             // No section header: the field writes its own label, and two of

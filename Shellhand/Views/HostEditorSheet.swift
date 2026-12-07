@@ -303,6 +303,7 @@ struct HostEditorSheet: View {
                                 inherited: above.forwardAgent,
                                 from: above.forwardAgentFrom)
                 }
+                FieldHelp(FieldHelpText.agentForwarding)
                 // On Advanced rather than General, by this tab's own line:
                 // General is what you call the host, how to reach it and
                 // where you file it, and a script that runs once you are on
@@ -315,6 +316,7 @@ struct HostEditorSheet: View {
                         inheritedFrom: above.startupFrom,
                         inheritedOptsOut: Snippets.optsOut(above.startupId))
                 }
+                FieldHelp(FieldHelpText.startupSnippet)
             }
 
             // No section header: the field writes its own label, and the two
