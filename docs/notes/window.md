@@ -795,6 +795,74 @@ the `NSWindow`. A window made in code is released when it closes, which
 would leave the controller holding a freed one, so it sets
 `isReleasedWhenClosed = false`.
 
+## The editors' heights, and the command that used to ration them
+
+Moved here on 2026-12-07, when the host editor's command preview went from a
+box along its foot into a pane beside the form. The measurements below are
+why the sheet is the height it is; the rationing they describe is gone, and
+is kept because it says what the form was tuned to need.
+
+**One height, both tabs.** Measured by tab -- General carried nine rows and
+Advanced four -- but drawn at the taller tab's height on both: a sheet is
+centred on its window, so one that changed height with the tab moved the tab
+control under the pointer, 27pt over a tall window.
+
+**Sized for editing rather than for new.** An editor opened on a host has a
+Delete in the footer, which costs the form 23pt, and more in it to show. At
+600/480 both tabs of an edit scrolled, and so did Advanced on a new one.
+Editing is the case that has to fit, so a new host sits with some slack --
+the right way round, a scroll bar being the thing worth avoiding.
+
+Then the walk of the number itself, each step measured by driving the real
+window from outside:
+
+- **650/570** left both tabs of a host behind a jump host 41pt short, read off
+  the scroll bars' thumbs. 45pt more fitted it with 4 to spare, which a
+  problem along the foot then overran by 19, so each went 70pt taller.
+- **736**: the caption under Connect to, saying where the user came from,
+  added 17pt to General's form.
+- **741**: the Identity row at the head of Connect with, one grouped-form row
+  more than General had been measured with. A first guess of 766 -- a row's
+  worth added by eye -- left db-01's General fitting with **87pt** of empty
+  form under its last row. The box was 82 there, four lines of command, so at
+  the six lines `commandRoom` allowed, that spare was 53 against the 28 it had
+  been tuned to. 741 put it back, and the 25pt is the band of nothing a guess
+  would have shipped.
+- **724**: the user took a line of its own above the key and the identity went
+  into it, so the Identity row and the caption under Connect to both went.
+  Driven before and after on the same host behind a jump host: 28.5pt to spare
+  at the six lines, as tuned, and 45.5 after. With an identity picked, the
+  token's box stood 4pt lower than a field and its row 4pt taller, until the
+  box took its frame from a field (`UserField.tokenBox`).
+- **765**: the Password row under the key (2026-11-10), one row of 41pt. At
+  765, db-01 -- a password kept and an identity picked -- and web-01 --
+  neither -- both left General 28.5pt at the six lines, and neither tab
+  scrolled.
+- **641 since 2026-12-07**: 765 less the 124 the command's box and its spacing
+  took at `commandRoom`. That 124 was the difference between the room the form
+  was **guaranteed** -- 492, the box at its fullest -- and the room it had
+  when the box was short. Giving the form the 124 back would have been the
+  band of nothing again; the pane beside takes it instead, and the form keeps
+  the 492 it fit in with about 28pt to spare.
+
+**What the rationing was.** The box could not simply have whatever it wanted,
+because the sheet is a fixed height and the form was measured to need most of
+it. So `commandCap` took `commandRoom`'s 116 and gave back whatever the window
+could not supply and the form could not spare; `formSpare` was what db-01's
+General had over its measured height; `footLine` was 23, a problem or a rename
+note along the foot, each line taking room the form would otherwise have
+spared the command; `leastCommand` was two lines, below which the box went
+altogether, because held to one line it left the form 39pt short with New
+group... chosen; and `commandShown` cut the box partway down a line, because
+cut on a line's edge macOS shows no scroll bar and three lines read as the
+whole command with a jump host's ProxyCommand out of sight beneath. A second
+`commandCap` read the room off the form as drawn rather than from the
+estimate, after a guess from db-01's General cut Save as Host...'s three-line
+command under 58pt of empty form.
+
+All of that was one fixed height divided between two things. Beside the form,
+the command has the sheet's whole height, and there is nothing to divide.
+
 ## Dialog widths
 
 **Dialogs come in three widths**, in `Views/DialogSize.swift`: 460 for one

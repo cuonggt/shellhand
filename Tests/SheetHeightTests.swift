@@ -26,69 +26,23 @@ nonisolated struct SheetHeightTests {
         #expect(SheetHeight.fitted(300, in: 200) == 300)
     }
 
-    @Test("the host editor's command gives way before its form does")
-    func commandGivesWay() {
-        let room = HostEditorSheet.commandRoom
-        let spare = HostEditorSheet.formSpare
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 736) == room)
-        // Less short than the form can spare: the form gives it all.
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 736 - spare) == room)
-        // 84 short, at the window's default: the box gives what the form
-        // cannot, where it gave all of it and kept two lines and a half.
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 652) == room - (84 - spare))
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 400) == HostEditorSheet.leastCommand)
-    }
-
-    @Test("a line along the foot takes what the form could spare the command")
-    func footLinesTakeTheSpare() {
-        let room = HostEditorSheet.commandRoom
-        let spare = HostEditorSheet.formSpare - HostEditorSheet.footLine
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 652, lines: 1) == room - (84 - spare))
-        // Two lines take more than there is to spare, down to the least.
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 652, lines: 2)
-            == HostEditorSheet.leastCommand)
-        // With room enough, a line along the foot changes nothing.
-        #expect(HostEditorSheet.commandCap(wanted: 736, height: 736, lines: 2) == room)
-    }
-
-    /// Cut on a line's edge, the editor at the window's default size showed
-    /// three lines that read as the whole command.
-    @Test("a command cut short ends partway down a line, and one that fits is whole")
-    func cutPartway() {
-        let inset = HostEditorSheet.commandInset
-        let line = HostEditorSheet.commandLine
-        // Two lines in a box that holds three: whole.
-        #expect(HostEditorSheet.commandShown(48, cap: 56) == 48)
-        // The window's default, 84 short: two lines and half the third.
-        let atDefault = HostEditorSheet.commandCap(wanted: 736, height: 652)
-        #expect(HostEditorSheet.commandShown(140, cap: atDefault) == inset + 2 * line + 8)
-        // However the cap falls, what is shown stops inside a line, some of
-        // it in sight, and never past the cap.
-        for cap in stride(from: HostEditorSheet.leastCommand, through: HostEditorSheet.commandRoom, by: 1) {
-            let shown = HostEditorSheet.commandShown(400, cap: cap)
-            #expect(shown <= cap)
-            let into = (shown - inset).truncatingRemainder(dividingBy: line)
-            #expect(into >= 4 && into <= 9, "a cap of \(cap) shows \(into) of a line")
-        }
-    }
-
-    /// Read off the form as drawn, the box takes what the form leaves, up to
-    /// six lines — and nothing where not a line fits, which held to a line
-    /// left New group…'s form scrolling at the window's default size.
-    /// Guessed from db-01's General, Save as Host… cut a three-line command
-    /// under 58pt of empty form.
-    @Test("the command's box takes what the form as drawn leaves it")
-    func commandTakesWhatIsLeft() {
-        #expect(HostEditorSheet.commandCap(room: 108) == 108)
-        #expect(HostEditorSheet.commandCap(room: 400) == HostEditorSheet.commandRoom)
-        #expect(HostEditorSheet.commandCap(room: HostEditorSheet.leastCommand)
-            == HostEditorSheet.leastCommand)
-        #expect(HostEditorSheet.commandCap(room: 10) == 0)
-        #expect(HostEditorSheet.commandCap(room: -7) == 0)
-        #expect(HostEditorSheet.commandShown(140, cap: 0) == 0)
-        // Save as Host…'s three lines, whole in its 50pt of box and 58 of form.
-        let three = 2 * HostEditorSheet.commandInset + 3 * HostEditorSheet.commandLine
-        #expect(HostEditorSheet.commandShown(three, cap: HostEditorSheet.commandCap(room: 50 + 58))
-            == three)
+    /// **Five suites of rationing used to live here** — `commandCap` both
+    /// ways, `commandShown`, how a line along the foot ate the form's spare,
+    /// and where a command got cut partway down a line. All of it went on
+    /// 2026-12-07 with the thing it rationed: the command moved out of the
+    /// host editor's foot and into a pane beside the form, where it has the
+    /// sheet's whole height and there is nothing to divide.
+    ///
+    /// What is left above is the rule that still has a job: a sheet fits the
+    /// room the window has under its toolbar, which is why the host editor at
+    /// 720 hung below the window in 0.1.7.
+    @Test("the host editor asks for a height that fits the window at its default")
+    func hostEditorFitsTheDefaultWindow() {
+        // 641 over the 668 a 1106×720 window leaves below its toolbar: it
+        // fits whole, where every height this editor had before 2026-12-07
+        // was cut short there and had to decide what gave way.
+        #expect(SheetHeight.fitted(641, in: 668) == 641)
+        // And over the README's window, which has more room still.
+        #expect(SheetHeight.fitted(641, in: 746) == 641)
     }
 }

@@ -979,8 +979,9 @@ credentials, which is most of it.
   inspector's What will run and along the host editor's foot alike — while
   Copy gives the quoted line: wrapped to the margin, a jump host read as a
   second destination, and the editor's quoted line, cut to two, hid a jump
-  chain's middle in `'"'"'`. The editor's box hugs the command up to six
-  lines and scrolls past that.
+  chain's middle in `'"'"'`. The editor draws it in a pane beside the form,
+  headed What will run as the inspector's section is, scrolling when it
+  overflows.
 - **A host is drawn with its operating system's mark**, learned by reading
   `/etc/os-release` over a connection of its own (`Core.osOf`), once a day per
   host — `Host.shouldAskOS`, on `osSeen`, which records the asking and not the
@@ -1524,7 +1525,17 @@ credentials, which is most of it.
   up, so 500 made the narrowest window 1532 — **measure the narrowest window
   after touching either**, and keep the window's `defaultSize` at it: it
   asked for 1100 beside a narrowest of 1106, so every check at "the default
-  1100×720" ran at 1106. **The number `window-check.sh` prints is not
+  1100×720" ran at 1106.
+  **The arrow walk to a group in `window-check.sh` is flaky, and two
+  failures are not a regression**: on 2026-12-07 it answered "no group"
+  twice and then passed with nothing functional changed between the runs. A
+  sheet left open would answer exactly that way, so both halves say so
+  themselves now (`SHEET-IN-THE-WAY`, `SHEET-LEFT-OPEN`) — neither fired on
+  the run that passed, which is what ruled that theory out rather than
+  leaving it believed, and the cause is the one already recorded here: the
+  app not being in front. **Re-run before believing it, and read the two
+  markers rather than the sentence.**
+  **The number `window-check.sh` prints is not
   stable, so don't read a change in it as a regression**: on one build, one
   sitting, it came back 971 and then 838, and the 838 was reproduced against
   the previous build after stashing a day's changes to find out. It asks for
@@ -2110,6 +2121,16 @@ credentials, which is most of it.
   "At once 2" sat with its label at the left and the arrows 330pt away.
   Both numbers are black, as a value set there is: grey, beside "SF Mono"
   and "System" in black, they read as inherited, which grey says here.
+- **The host editor is 820 wide since 2026-12-07**, where every other record
+  editor is 560: the command moved out of its foot into a pane beside the
+  form, so it is a record beside its detail, which is what 820 is for. **The
+  form column stays at 560**, exactly the width every field in it was
+  measured at — the captions' column, the room kept for a field's menu, where
+  the fields end — so the pane takes what is left rather than being carved
+  out of the form. **The sheet does not change width**, and there is no
+  toggle for the pane, for the reason it does not change height with the tab:
+  it is centred on its window, so growing would move the control under the
+  pointer.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
@@ -2244,29 +2265,29 @@ credentials, which is most of it.
   off twice — and held in `SheetRoom`, so a resize redraws an open sheet
   rather than the whole window and its menus): the editors
   and the import are what they were measured to need where that fits, and
-  otherwise the room less a margin, with what scrolls in them giving way —
-  in the host editor the command's box first, so the form keeps its room —
-  but only what the form cannot spare (`commandCap`, with the lines along
-  the foot taking that spare): giving up all of it left the box two lines and
-  a half under 55pt of empty form. What it can spare is read off the form as
-  drawn (`commandCap(room:)`: its scroll area less its content, with the
-  box), the estimate standing in until it is laid out — guessed from db-01's
-  General, Save as Host… cut a three-line command under 58pt of empty form.
-  Where not a line of it fits beside the form, the box gives way altogether,
-  and New group…'s name sits in the Group row under its menu, not a row of
-  its own: held to a line beside a Called row, the form scrolled 39pt at the
-  window's default size, its Tags under the foot.
+  otherwise the room less a margin, **with the form scrolling**. New group…'s
+  name sits in the Group row under its menu, not a row of its own: given one,
+  the form scrolled 39pt at the window's default size with its Tags under the
+  foot. **Two things used to give way and the order between them was a
+  machine**: the host editor's command sat in a box along its foot and gave
+  up room before the form did, but only what the form could not spare, read
+  off the form as drawn. All of it went on 2026-12-07 with the box itself —
+  the command is a pane beside the form now, so one thing gives way and it is
+  the one with a scroll bar to say so.
+  → [the editors' heights](docs/notes/window.md#the-editors-heights-and-the-command-that-used-to-ration-them)
   At 720, 0.1.7's host editor hung below
   the window at its default
   1100×720, where every check had run at the README's 1220×798. **Check a
   sheet at the window's default size as well.**
-- **A list or a command cut short ends partway down a row, never on its
-  edge** (`PalettePicker.height`, `HostEditorSheet.commandShown`): macOS
-  shows no scroll bar until something scrolls, so a scroll area that ends on
-  a row's edge says it holds nothing more. Settings' picker showed five
-  palettes of six and nothing of the sixth, and the host editor at the
-  window's default size three lines of the command that read as all of it,
-  the ProxyCommand and the destination out of sight beneath.
+- **A list cut short ends partway down a row, never on its edge**
+  (`PalettePicker.height`): macOS shows no scroll bar until something
+  scrolls, so a scroll area that ends on a row's edge says it holds nothing
+  more. Settings' picker showed five palettes of six and nothing of the
+  sixth. **The host editor's command had the same rule and no longer needs
+  it**: cut on a line's edge it showed three lines that read as the whole
+  command, the ProxyCommand and the destination out of sight beneath — and
+  since 2026-12-07 it is a pane as tall as the sheet, with an honest scroll
+  bar when it overflows.
 - **Whether a form fits is its own scroll area** — the sheet's direct child,
   not a recursive search — where no scroll bar means it fits, and a thumb's
   size gives the missing height in one pass.

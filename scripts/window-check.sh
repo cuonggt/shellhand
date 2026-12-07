@@ -1057,21 +1057,26 @@ end sheetOf
 --
 -- A sheet has the **form**, and the host editor has the command's **box**
 -- beside it. Only the form is what "does it fit" means. The box scrolls
--- **on purpose**: it shows the command up to `HostEditorSheet.commandRoom`
--- and cuts it partway down a line past that, so a jump chain's seventh
--- line puts a live scroll bar in it with nothing wrong anywhere. Read as
--- the form's, that bar fails a correct build — which is what this handler
--- was one host's short command away from doing, db-01's filling three of
--- the six lines the box holds.
+-- **on purpose**: it holds the command, which can be longer than the pane
+-- is tall, so a jump chain's seventh line puts a live scroll bar in it with
+-- nothing wrong anywhere. Read as the form's, that bar fails a correct
+-- build — which is what this handler was one host's short command away from
+-- doing when the command sat in a box along the foot.
 --
 -- **The form is the tallest, measured 2026-12-06** at two window heights,
 -- the app driven from outside. The host editor's form is 560x553 at the
 -- top of the sheet and its box 528x59 under it, the same on both tabs —
 -- the sheet being drawn at its taller tab's height — and the group
 -- editor has the form alone at 560x372 — **368 since 2026-12-07**, the
--- Startup snippet row having changed what the footer draws. A box is never
--- taller than `commandRoom`'s 116 and a form never shorter than 360, so
--- ranking by
+-- Startup snippet row having changed what the footer draws.
+--
+-- **Ranked by width since 2026-12-07, where it was height.** The command
+-- moved out of the host editor's foot and into a pane beside the form, so
+-- the two are now side by side and both are as tall as the sheet — height
+-- cannot tell them apart at all. Width can, and far better than height
+-- ever did: the form is `DialogSize.medium`'s 560 and the pane is what is
+-- left of `DialogSize.large`, about 259, so the gap is not 2pt as the old
+-- form-versus-box bound had become but
 -- height holds however much of the command the box is showing, including
 -- none: at a 700pt window the box came back 528x0 and the form still
 -- towered over it.
@@ -1085,9 +1090,10 @@ end sheetOf
 -- every area would tie at nought and the first would be taken for the
 -- form.
 on fitOf(sheetEl)
+	set formWide to -1
 	set formHeight to -1
 	set formScrolls to false
-	set boxes to ""
+	set panes to ""
 	tell application "System Events"
 		repeat with top in UI elements of sheetEl
 			try
@@ -1098,6 +1104,7 @@ on fitOf(sheetEl)
 						on error
 							return "NO-SIZE"
 						end try
+						set thisWide to areaWide as integer
 						set thisHigh to areaHigh as integer
 						set thisScrolls to false
 						repeat with b in UI elements of el
@@ -1107,29 +1114,30 @@ on fitOf(sheetEl)
 								end if
 							end try
 						end repeat
-						if thisHigh > formHeight then
-							-- Taller, so whatever was the form is a box.
-							if formHeight is not -1 then
-								set boxes to boxes & " box " & formHeight
+						if thisWide > formWide then
+							-- Wider, so whatever was the form is a pane.
+							if formWide is not -1 then
+								set panes to panes & " pane " & formHeight
 							end if
+							set formWide to thisWide
 							set formHeight to thisHigh
 							set formScrolls to thisScrolls
 						else
-							set boxes to boxes & " box " & thisHigh
+							set panes to panes & " pane " & thisHigh
 						end if
 					end if
 				end repeat
 			end try
 		end repeat
 	end tell
-	if formHeight is -1 then return ""
+	if formWide is -1 then return ""
 	set said to " form " & formHeight
 	if formScrolls then
 		set said to said & " SCROLLS"
 	else
 		set said to said & " fits"
 	end if
-	return said & boxes
+	return said & panes
 end fitOf
 
 tell application "System Events"
@@ -1165,6 +1173,14 @@ tell application "System Events"
 		set said to said & ", " & tabName & advancedFit
 		key code 53
 		delay 0.9
+		-- Whether the Escape above actually dismissed it. A sheet left
+		-- open is not this check's business, but it is the next check's,
+		-- and a reading that says so beats one that does not. It has not
+		-- fired yet; it is here so that "no group" below can be told from
+		-- "this editor would not close".
+		try
+			if (count of sheets of front window) > 0 then set said to said & " SHEET-LEFT-OPEN"
+		end try
 		return said
 	end tell
 end tell
@@ -1180,17 +1196,17 @@ case "$host_fit" in
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
     NO-SIZE*) fail "a scroll area in the host editor would not give its size, so which one is the form cannot be told: $host_fit" ;;
     *SCROLLS*) fail "the host editor's form scrolls — it is too short for what it holds: $host_fit" ;;
-    # A form read on **each** tab, and the command's box beside it.
+    # A form read on **each** tab, and the command's pane beside it.
     # Matching "fits" twice anywhere would pass on one tab read twice,
     # which is the mistake the Advanced segment made here for a year. And
-    # the box is named on both because a form that lost it would fit more
-    # easily, not less: the editor is measured to hold the command along
-    # its foot, so a box gone missing has to fail rather than pass twice
-    # over.
-    *form*fits*box*form*fits*box*) ;;
+    # the pane is named on both because a form that lost it would fit more
+    # easily, not less: with the pane gone the form would be the sheet's
+    # whole width and fit whatever it held, so a pane gone missing has to
+    # fail rather than pass twice over.
+    *form*fits*pane*form*fits*pane*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
 esac
-echo "window-check: the host editor's form fits on both tabs, the command's box beside it — $host_fit"
+echo "window-check: the host editor's form fits on both tabs, the command's pane beside it — $host_fit"
 
 # And a group, arrowed to in the sidebar: `select` on a row sets AXSelected
 # and SwiftUI never hears it, so the keyboard is the only way to a selection
@@ -1216,6 +1232,24 @@ tell application "System Events"
 	tell process "Shellhand"
 		set side to my findOutline(front window, 0)
 		if side is missing value then return "NO-SIDEBAR"
+		-- **A sheet left open would answer "no group" word for word.** It
+		-- is modal, so focusing the outline does nothing and every arrow
+		-- goes to the sheet, while `Edit Group…` reads disabled throughout
+		-- — which is what a sidebar with no groups in it looks like from
+		-- here.
+		--
+		-- Added 2026-12-07, after this step failed twice and then passed
+		-- with nothing functional changed in between. **It was not a
+		-- sheet**: this line and `SHEET-LEFT-OPEN` in `FIT` both stayed
+		-- quiet on the run that passed, which is what rules the theory out
+		-- rather than leaving it believed. So the cause is the other one
+		-- already written down here — the app not being in front, where
+		-- `AppActions` is nil and the keys go elsewhere — and these two
+		-- lines are so that the next failure says which of the two it is
+		-- instead of being argued about.
+		try
+			if (count of sheets of front window) > 0 then return "SHEET-IN-THE-WAY"
+		end try
 		set focused of side to true
 		delay 0.5
 		-- **Up first, then down.** The sidebar's selection is wherever the

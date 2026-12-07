@@ -11,9 +11,23 @@ import SwiftUI
 /// A field left empty takes its value from the group above, and the row says
 /// where from — worked out again whenever the group changes,
 /// so it describes the host being typed rather than the one that was opened.
-/// Along the bottom is the command the whole of it adds up to, which is the
+/// **Beside the form** is the command the whole of it adds up to, which is the
 /// only honest way to show what a form full of inherited values will actually
 /// do.
+///
+/// **The command moved out of the foot on 2026-12-07.** Under the form it was
+/// in a fixed-height sheet competing with the form for points, and the
+/// rationing that took — `commandRoom`, `leastCommand`, `formSpare`,
+/// `footLine`, two `commandCap` overloads, `commandShown`, a `formRoom`
+/// dictionary fed by an `onScrollGeometryChange` — is all gone. Beside it,
+/// the command has the sheet's whole height, so a jump chain's seventh line
+/// is no longer a layout problem to solve.
+///
+/// **The sheet does not change width**, for the reason it does not change
+/// height with the tab: it is centred on its window, so growing would move
+/// the control under the pointer. The form column stays at
+/// `DialogSize.medium`, exactly the width every field in it was measured at,
+/// and the pane takes what is left of `DialogSize.large`.
 struct HostEditorSheet: View {
     let store: HostStore
     @State private var host: Host
@@ -40,12 +54,6 @@ struct HostEditorSheet: View {
     /// Whether Save forgets the one the host keeps.
     @State private var forgettingPassword = false
     @State private var tab: Tab = .general
-    /// How tall the command along the bottom is, whole.
-    @State private var commandHeight: CGFloat = 0
-    /// What the command's box may have on each tab, read off the form as
-    /// drawn (`commandCap(room:)`); until a tab's form is laid out, the
-    /// estimate stands in.
-    @State private var formRoom: [Tab: CGFloat] = [:]
     @FocusState private var focus: Field?
     @Environment(\.dismiss) private var dismiss
 
@@ -67,87 +75,13 @@ struct HostEditorSheet: View {
 
     private var isNew: Bool { host.id.isEmpty }
 
-    /// The most of the command the foot shows before it scrolls: six lines,
-    /// which a host behind a jump host fills. The heights below make room
-    /// for it.
-    nonisolated static let commandRoom: CGFloat = 116
-
-    /// One line of the command, the least the foot shows while it shows any:
-    /// two left the form scrolling at the window's default size with a
-    /// problem along the foot. Read off the form as drawn, less than a line
-    /// shows none (`commandCap(room:)`).
-    nonisolated static let leastCommand: CGFloat = 32
-
-    /// What the form has over db-01's General at the height it was measured
-    /// for, with nothing along the foot but the command: 28pt, less 4 kept.
-    nonisolated static let formSpare: CGFloat = 24
-
-    /// One line along the foot — a problem, a rename note, a refused save.
-    nonisolated static let footLine: CGFloat = 23
-
-    /// How much of the command the foot shows in an editor `height` tall that
-    /// wanted `wanted`, with `lines` lines along the foot above it:
-    /// `commandRoom`, less whatever the window could not give and the form
-    /// cannot spare, so the form keeps the room it was measured to fit and
-    /// the command scrolls in its box instead — never less than two lines.
-    /// It gave up all of the shortfall, leaving the box two lines and a half
-    /// under 55pt of the form standing empty.
-    nonisolated static func commandCap(wanted: CGFloat, height: CGFloat, lines: Int = 0) -> CGFloat {
-        let spare = max(0, formSpare - footLine * CGFloat(lines))
-        return max(leastCommand, commandRoom - max(0, wanted - height - spare))
-    }
-
-    /// The same, read off the sheet as drawn: `room` is the box's height and
-    /// whatever the form above it leaves unused, together — which stays put
-    /// as the box grows or shrinks, since the form gives or takes the same.
-    /// The estimate guesses the form's spare from db-01's General as it was
-    /// measured, which carried a caption under Connect to that a host typed
-    /// into ⌘K did not: Save as Host… cut a three-line command under 58pt of
-    /// empty form.
-    ///
-    /// Where not even a line fits without scrolling the form, the box gives
-    /// way altogether: held to a line, it left the form 39pt short with New
-    /// group… chosen at the window's default size, its Tags under the foot.
-    nonisolated static func commandCap(room: CGFloat) -> CGFloat {
-        room < leastCommand ? 0 : min(commandRoom, room)
-    }
-
-    /// The box's inset around the command, and one of its lines with the gap
-    /// to the next: six lines inside the inset are `commandRoom`'s 116.
+    /// The pane's inset around the command.
     nonisolated static let commandInset: CGFloat = 8
-    nonisolated static let commandLine: CGFloat = 17
 
-    /// How tall the command's box is under `cap`: the command whole where it
-    /// fits, and otherwise ending partway down a line, so the line cut off
-    /// says there is more. Cut on a line's edge, the editor at the window's
-    /// default size showed three lines that read as the whole command, the
-    /// jump host's ProxyCommand and the destination out of sight beneath.
-    nonisolated static func commandShown(_ content: CGFloat, cap: CGFloat) -> CGFloat {
-        guard cap > 0 else { return 0 }
-        guard content > cap else { return content }
-        let whole = ((cap - commandInset - 4) / commandLine).rounded(.down)
-        return min(cap, commandInset + commandLine * whole + 8)
-    }
-
-    /// What each tab was measured to need; see the frame for how.
-    private var wanted: CGFloat { tab == .general ? 765 : 640 }
-
-    /// How much of the command the foot shows: from the form as drawn once
-    /// this tab's has been laid out, and the estimate until then.
-    private var commandCap: CGFloat {
-        if let room = formRoom[tab] { return Self.commandCap(room: room) }
-        return Self.commandCap(wanted: wanted, height: height, lines: footLines)
-    }
-
-    /// Whether the foot shows the command: once there is an address to put
+    /// Whether the pane shows the command: once there is an address to put
     /// in it, since `ssh ''` for an empty form says nothing anyone needs.
     private var showsCommand: Bool {
         !preview.argv.isEmpty && !host.addr.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    /// The command's box as this layout draws it, from the state alone.
-    private var boxShown: CGFloat {
-        showsCommand ? Self.commandShown(commandHeight, cap: commandCap) : 0
     }
 
     /// Where the user this host logs in as comes from, said beside the User
@@ -159,14 +93,7 @@ struct HostEditorSheet: View {
     }
 
     /// What it gets, over the window it opens over.
-    private var height: CGFloat { SheetHeight.fitted(765, in: room.height) }
-
-    /// The lines along the foot above the command, each taking room the form
-    /// could otherwise spare it.
-    private var footLines: Int {
-        [saveFailure != nil, problem != nil, store.renameNote(for: host) != nil]
-            .filter { $0 }.count
-    }
+    private var height: CGFloat { SheetHeight.fitted(641, in: room.height) }
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -186,79 +113,48 @@ struct HostEditorSheet: View {
             header
             tabs
             Divider()
-            // SwiftUI's Group: the model has one of its own.
-            SwiftUI.Group {
-                switch tab {
-                case .general: general
-                case .advanced: advanced
+            HStack(spacing: 0) {
+                // SwiftUI's Group: the model has one of its own.
+                SwiftUI.Group {
+                    switch tab {
+                    case .general: general
+                    case .advanced: advanced
+                    }
                 }
-            }
-            // What the form leaves unused, with the box as this layout drew
-            // it: the room the command may have (`commandCap(room:)`).
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.containerSize.height - geometry.contentInsets.top
-                    - geometry.contentInsets.bottom - geometry.contentSize.height
-            } action: { _, unused in
-                formRoom[tab] = boxShown + unused
+                // **Fixed, and fixed at what it always was.** Every field in
+                // here was measured in a 560pt sheet — the captions' column,
+                // the room kept for a field's menu, where the fields end —
+                // so the pane is given the rest rather than taken out of the
+                // form.
+                .frame(width: DialogSize.medium)
+                Divider()
+                commandPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Divider()
             footer
         }
-        // Measured by tab — General carries nine rows and Advanced four —
-        // but drawn at the taller tab's height on both: a sheet is centred
-        // on its window, so one that changed height with the tab moved the
-        // tab control under the pointer, 27pt over a tall window. What each
-        // tab was measured to need still says how much of the command its
-        // foot shows (`wanted`).
+        // **One height, both tabs, and the command no longer in the stack.**
+        // Drawn at the taller tab's height on both: a sheet is centred on
+        // its window, so one that changed height with the tab moved the tab
+        // control under the pointer, 27pt over a tall window.
         //
-        // Measured on screen, and sized for **editing** rather than for new:
-        // an editor opened on a host has a Delete in the footer, which costs
-        // the form 23pt, and more in it to show. At 600/480 both tabs of an
-        // edit scrolled, and so did Advanced on a new one. Editing is the
-        // case that has to fit, so a new host sits with some slack — which is
-        // the right way round, a scroll bar being the thing worth avoiding.
+        // 641 is 765 less the 124 the command's box and its spacing took at
+        // `commandRoom`, which is the room the form was **guaranteed** under
+        // the old layout — 492 — and fit in with about 28pt to spare. So the
+        // form keeps exactly the tuning six months of measurement bought it,
+        // and the points the box used go to the pane beside rather than
+        // being handed to the form as a band of nothing.
         //
-        // The command along the bottom takes up to `commandRoom` where it
-        // took two lines, and at 650/570 that left both tabs of a host behind
-        // a jump host 41pt short, read off the scroll bars' thumbs. 45pt more
-        // fitted it with 4 to spare, which a problem along the foot then
-        // overran by 19 — where 650/570 had room for one — so each is 70pt
-        // taller. The caption under Connect to saying where the user comes
-        // from added 17pt to General's form, so it was 736 — the spare back
-        // to within a point.
+        // The history of 600 → 650 → 736 → 741 → 724 → 765, and of the
+        // rationing that went with it, is in `docs/notes/window.md`.
         //
-        // **741 since, and this one is measured.** The Identity row at the
-        // head of Connect with is one grouped-form row more than General was
-        // measured with. A first guess of 766 — a row's worth added by eye —
-        // left db-01's General fitting with **87pt** of empty form under its
-        // last row, read off the form's own scroll area with the app driven
-        // from outside. The box was 82 there, four lines of command, so at
-        // the six lines `commandRoom` allows that spare is 53 against the 28
-        // this was tuned to; 741 puts it back. Neither tab scrolls, and the
-        // 25pt is the band of nothing a guess would have shipped.
-        //
-        // **724 since, measured before and after the same way.** The user
-        // took a line of its own above the key, and the identity went into
-        // it, so both the Identity row and the caption under Connect to
-        // went. Driven from outside, the last build and this one on the same
-        // host behind a jump host: db-01's General had 28.5pt to spare at
-        // the six lines, as tuned, and this one 45.5 with a user typed; 724
-        // puts it back. With an identity picked, the token's box stood 4pt
-        // lower than a field and its row 4pt taller, until the box took its
-        // frame from a field (`UserField.tokenBox`). Measured again at 724,
-        // a user typed, an identity picked and one logging in as another
-        // user all left General 28.5pt, its rows on the same lines.
-        //
-        // **765 since**: the Password row under the key (2026-11-10), one
-        // row of 41pt. Measured at 765, db-01 — a password kept and an
-        // identity picked — and web-01 — neither — both leave General 28.5pt
-        // at the six lines, as tuned, and neither tab scrolls.
-        //
-        // Where the window has less room than that below its toolbar — 668
-        // at its default 1106×720 — the editor is the room less a margin, and
-        // the command's box gives up the difference: at 720 General hung
-        // below the window's bottom edge.
-        .frame(width: DialogSize.medium, height: height)
+        // Where the window has less room than this below its toolbar, the
+        // editor is the room less a margin and **the form scrolls**, where
+        // the command's box used to give way first. One thing gives way
+        // instead of two, and the thing that gives way is the one with a
+        // scroll bar to say so.
+        .frame(width: DialogSize.large, height: height)
         .task(id: previewKey) {
             // Its own palette left out, so what the preview inherits is what
             // inheriting would give — `HostDetailView.inheriting`.
@@ -672,6 +568,45 @@ struct HostEditorSheet: View {
                 avoiding: store.snapshot.hosts.map(\.name) + [host.name])))
     }
 
+    /// What the form adds up to, beside it.
+    ///
+    /// **Headed in the inspector's own words**, since one thing has one name
+    /// wherever it is shown: the inspector's section is What will run, and
+    /// this is the same command worked out the same way.
+    ///
+    /// One argument a line, as the inspector draws it (`CommandLines`), and
+    /// here it simply scrolls — the pane has the sheet's whole height, so
+    /// there is nothing to ration and no line to cut partway down.
+    private var commandPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("What will run")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Self.commandInset + 4)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+            if showsCommand {
+                ScrollView {
+                    CommandLines(preview: preview)
+                        .padding(.horizontal, Self.commandInset + 4)
+                        .padding(.bottom, 14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                // Said rather than left blank: an empty pane beside a form
+                // somebody is halfway through reads as something failing.
+                Text("The ssh command appears here once this host has an address.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Self.commandInset + 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let saveFailure {
@@ -699,23 +634,6 @@ struct HostEditorSheet: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // What the form adds up to, once there is an address to put in it:
-            // `ssh ''` for an empty form says nothing anyone needs. One
-            // argument a line, as the inspector draws it, in a box as tall as
-            // the command up to `commandCap` and scrolled past that: the
-            // quoted line, cut to two, hid a jump chain's middle in `'"'"'`.
-            if showsCommand {
-                ScrollView {
-                    CommandLines(preview: preview)
-                        .padding(Self.commandInset)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                            commandHeight = $0
-                        }
-                }
-                .frame(height: boxShown)
-                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 6))
-            }
-
             HStack {
                 if !isNew {
                     Button("Delete", role: .destructive) { confirmingDelete = true }
