@@ -407,6 +407,18 @@ struct HostEditorSheet: View {
                                 inherited: above.forwardAgent,
                                 from: above.forwardAgentFrom)
                 }
+                // On Advanced rather than General, by this tab's own line:
+                // General is what you call the host, how to reach it and
+                // where you file it, and a script that runs once you are on
+                // it is the other thing.
+                LabeledContent("Startup snippet") {
+                    StartupField(
+                        choice: $host.startupId,
+                        snippets: store.snippetsByName,
+                        inherited: above.startup,
+                        inheritedFrom: above.startupFrom,
+                        inheritedOptsOut: Snippets.optsOut(above.startupId))
+                }
             }
 
             // No section header: the field writes its own label, and the two

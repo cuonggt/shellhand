@@ -279,6 +279,70 @@ nonisolated final class Store: Sendable {
                 t.column("at", .integer).notNull().defaults(to: 0)
             }
         }
+        // Snippets, and the one a host or a group runs on connecting, at the
+        // owner's word (2026-12-07). The feature was built before the MVP cut
+        // and taken out with keys and credentials; what comes back is the
+        // list and the startup snippet, not the hosts a snippet remembered
+        // running on.
+        //
+        // **The table is already there, and so are the rows.** v1 creates
+        // `snippets` with these very three columns and v5 added `targets` to
+        // it; migrations here are append-only, so the cut took the code and
+        // left every row — which means anybody who wrote snippets before it
+        // gets them back by this app simply reading its own store again.
+        // `targets` stays, unread, as `revised` and `deletions` do.
+        // `ifNotExists` is therefore belt and braces rather than the point.
+        //
+        // The pointer is `startupId` and holds an **id**, as `identityId`
+        // does, so renaming a snippet takes nothing with it. `Snippets
+        // .nothing` stands in it for a record that runs nothing under a group
+        // that runs something — empty already means "ask above", so opting
+        // out needed a word of its own, and no id can collide with it since
+        // `newID` writes sixteen hex characters.
+        //
+        // **The old `startup` column holds a name**, which is how the cut
+        // implementation pointed at one (v4), and it is translated here
+        // rather than left behind: without this a store from 0.0.x would get
+        // its snippets back with nothing attached to anything, which is worse
+        // than either having them or not. In Swift rather than SQL so the
+        // names are matched the way `Snippets.named` matches them — SQLite's
+        // own `lower()` is ASCII-only. The column itself stays, unread, for
+        // the reason every other dead column here does.
+        migrator.registerMigration("v16") { db in
+            try db.create(table: "snippets", options: .ifNotExists) { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull().defaults(to: "")
+                t.column("script", .text).notNull().defaults(to: "")
+            }
+            for table in ["host_groups", "hosts"] {
+                let held = try String.fetchAll(
+                    db, sql: "SELECT name FROM pragma_table_info(?)", arguments: [table])
+                if !held.contains("startupId") {
+                    try db.alter(table: table) { t in
+                        t.add(column: "startupId", .text).notNull().defaults(to: "")
+                    }
+                }
+            }
+            try db.create(indexOn: "hosts", columns: ["startupId"])
+
+            let snippets = try Snippet.fetchAll(db)
+            for table in ["host_groups", "hosts"] {
+                let held = try String.fetchAll(
+                    db, sql: "SELECT name FROM pragma_table_info(?)", arguments: [table])
+                guard held.contains("startup") else { continue }
+                let rows = try Row.fetchAll(
+                    db, sql: "SELECT id, startup FROM \(table) WHERE startup <> ''")
+                for row in rows {
+                    let id: String = row["id"]
+                    let said: String = row["startup"]
+                    let now = Snippets.translate(startup: said, among: snippets)
+                    guard !now.isEmpty else { continue }
+                    try db.execute(
+                        sql: "UPDATE \(table) SET startupId = ? WHERE id = ?",
+                        arguments: [now, id])
+                }
+            }
+        }
         return migrator
     }
 
@@ -293,7 +357,8 @@ nonisolated final class Store: Sendable {
             Snapshot(
                 groups: try Group.fetchAll(db),
                 hosts: try Host.fetchAll(db),
-                identities: try Identity.fetchAll(db))
+                identities: try Identity.fetchAll(db),
+                snippets: try Snippet.fetchAll(db))
         }
     }
 
@@ -355,9 +420,39 @@ nonisolated final class Store: Sendable {
         return out
     }
 
+    /// Saves a snippet, giving it an id if it arrived without one, as the
+    /// identity above it is saved and for the same reason: what points at it
+    /// points by id, so the caller needs the one it was written under.
+    @discardableResult
+    func save(_ snippet: Snippet) throws -> Snippet {
+        var out = snippet
+        out.id = out.id.isEmpty ? Store.newID() : out.id
+        out.name = out.name.trimmingCharacters(in: .whitespaces)
+        try db.write { db in try out.upsert(db) }
+        return out
+    }
+
     func deleteHost(id: String) throws {
         try db.write { db in
             try db.execute(sql: "DELETE FROM hosts WHERE id = ?", arguments: [id])
+        }
+    }
+
+    /// Deleting a snippet leaves nothing pointing at a record that is gone,
+    /// in one transaction, exactly as `deleteIdentity` does.
+    ///
+    /// **The opt-out is left alone.** `Snippets.nothing` is not an id and
+    /// names no snippet, so a host that says it runs nothing goes on saying
+    /// it: matching on the id being deleted and not on "anything set" is what
+    /// keeps the two apart.
+    func deleteSnippet(id: String) throws {
+        try db.write { db in
+            try db.execute(
+                sql: "UPDATE hosts SET startupId = '' WHERE startupId = ?", arguments: [id])
+            try db.execute(
+                sql: "UPDATE host_groups SET startupId = '' WHERE startupId = ?",
+                arguments: [id])
+            try db.execute(sql: "DELETE FROM snippets WHERE id = ?", arguments: [id])
         }
     }
 
@@ -403,10 +498,12 @@ nonisolated final class Store: Sendable {
     /// be exactly this.
     func apply(_ plan: Portable.Plan) throws {
         try db.write { db in
-            // Identities first: a host in the same plan may point at one, and
-            // a pointer written before its record would be a dangling id for
-            // as long as the transaction lasts.
+            // Identities and snippets first: a host or a group in the same
+            // plan may point at either, and a pointer written before its
+            // record would be a dangling id for as long as the transaction
+            // lasts.
             for identity in plan.identities { try identity.upsert(db) }
+            for snippet in plan.snippets { try snippet.upsert(db) }
             for group in plan.groups { try group.upsert(db) }
             for host in plan.hosts { try host.upsert(db) }
         }
@@ -443,6 +540,7 @@ nonisolated extension Group: FetchableRecord, PersistableRecord {
         sshOptions = Host.decodeTags(row["sshOptions"])
         forwardAgent = row["forwardAgent"]
         theme = row["theme"]
+        startupId = row["startupId"]
         revised = row["revised"]
     }
 
@@ -458,6 +556,7 @@ nonisolated extension Group: FetchableRecord, PersistableRecord {
         container["sshOptions"] = Host.encodeTags(sshOptions)
         container["forwardAgent"] = forwardAgent
         container["theme"] = theme
+        container["startupId"] = startupId
         container["revised"] = revised
     }
 }
@@ -481,6 +580,7 @@ nonisolated extension Host: FetchableRecord, PersistableRecord {
         sshOptions = Host.decodeTags(row["sshOptions"])
         forwardAgent = row["forwardAgent"]
         theme = row["theme"]
+        startupId = row["startupId"]
         os = row["os"]
         osSeen = row["osSeen"]
         osName = row["osName"]
@@ -502,6 +602,7 @@ nonisolated extension Host: FetchableRecord, PersistableRecord {
         container["sshOptions"] = Host.encodeTags(sshOptions)
         container["forwardAgent"] = forwardAgent
         container["theme"] = theme
+        container["startupId"] = startupId
         // The third edit. Missing it is the recorded trap: the field reads and
         // writes as its default for ever, with no error anywhere.
         container["os"] = os
@@ -553,6 +654,25 @@ nonisolated extension Identity: FetchableRecord, PersistableRecord {
         container["user"] = user
         container["keyPath"] = keyPath
         container["revised"] = revised
+    }
+}
+
+// A snippet. Mapped by hand like the rest, so that adding a field to it is
+// the same three edits — the model, a migration, and here.
+nonisolated extension Snippet: FetchableRecord, PersistableRecord {
+    static var databaseTableName: String { "snippets" }
+
+    init(row: Row) {
+        self.init()
+        id = row["id"]
+        name = row["name"]
+        script = row["script"]
+    }
+
+    func encode(to container: inout PersistenceContainer) {
+        container["id"] = id
+        container["name"] = name
+        container["script"] = script
     }
 }
 

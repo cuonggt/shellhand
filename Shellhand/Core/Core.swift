@@ -36,7 +36,8 @@ actor Core {
     private func resolver(_ snapshot: Snapshot) -> Resolver {
         let config = sshConfig()
         return Resolver(
-            groups: snapshot.groups, hosts: snapshot.hosts, identities: snapshot.identities)
+            groups: snapshot.groups, hosts: snapshot.hosts, identities: snapshot.identities,
+            snippets: snapshot.snippets)
             .withAliases(config.aliases)
             .withProxies(config.proxy)
     }
@@ -136,14 +137,20 @@ actor Core {
     func connection(db: String, hostID: String) throws -> Connection {
         let resolved = try resolved(db: db, hostID: hostID)
         return Connection(
-            argv: SSHArgs.build(resolved, fixed: TestRun.sshFixed), route: resolved.route)
+            argv: SSHArgs.build(resolved, fixed: TestRun.sshFixed), route: resolved.route,
+            startup: resolved.startupScript)
     }
 
     /// The same for a machine typed into ⌘K, resolved as it stands.
+    ///
+    /// A machine typed there has an empty id and no groups above it, so it
+    /// inherits nothing and runs nothing — `startupScript` comes back empty
+    /// of its own accord rather than being left out here.
     func connection(db: String, unsaved host: Host) throws -> Connection {
         let resolved = resolver(try store(db).snapshot()).resolve(host)
         return Connection(
-            argv: SSHArgs.build(resolved, fixed: TestRun.sshFixed), route: resolved.route)
+            argv: SSHArgs.build(resolved, fixed: TestRun.sshFixed), route: resolved.route,
+            startup: resolved.startupScript)
     }
 
     @discardableResult
@@ -155,6 +162,8 @@ actor Core {
     func deleteHost(db: String, id: String) throws { try store(db).deleteHost(id: id) }
     func deleteGroup(db: String, id: String) throws { try store(db).deleteGroup(id: id) }
     func deleteIdentity(db: String, id: String) throws { try store(db).deleteIdentity(id: id) }
+    func save(db: String, snippet: Snippet) throws -> Snippet { try store(db).save(snippet) }
+    func deleteSnippet(db: String, id: String) throws { try store(db).deleteSnippet(id: id) }
 
     // MARK: settings
 
@@ -183,7 +192,8 @@ actor Core {
         let store = try store(db)
         let snapshot = try store.snapshot()
         return try Portable.export(
-            groups: snapshot.groups, hosts: snapshot.hosts, identities: snapshot.identities)
+            groups: snapshot.groups, hosts: snapshot.hosts, identities: snapshot.identities,
+            snippets: snapshot.snippets)
     }
 
     func importYAML(db: String, text: String, group: String = "", dryRun: Bool) throws

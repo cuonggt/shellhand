@@ -63,8 +63,9 @@ you. Key and agent authentication work everywhere.
 
 - **A host list that inherits.** A host takes its own value first, then the
   nearest group above it that sets one. Groups pass down an identity, the
-  user, the key, a password, the jump host, ssh options, the agent and the
-  terminal's colours, so production need not look like staging.
+  user, the key, a password, the jump host, a startup snippet, ssh options,
+  the agent and the terminal's colours, so production need not look like
+  staging.
 - **Tabs on real `ssh`.** Every session is `/usr/bin/ssh` on a pty, so your
   config, your jump hosts and your agent behave as they do in a terminal.
   Shellhand builds the argv — including a nested `ProxyCommand` that spells a
@@ -90,6 +91,15 @@ you. Key and agent authentication work everywhere.
   A host whose name matches a `Host` entry pointing at a different machine is
   flagged as such, and one your config routes through a bastion says so
   instead of claiming it goes straight there.
+- **Snippets**: a script kept by name — attach to tmux, tail a log, check the
+  disks — run in the session in front of you, or pasted onto its prompt to be
+  read before you press return. A host or a group can name one as its
+  **startup snippet**, typed as soon as the connection is through, and it is
+  inherited like everything else a group passes down, with an answer for a
+  host that should run nothing under a group that runs something. It waits
+  for a shell prompt rather than a stopwatch, because ssh may still be asking
+  for a password — so an unusual prompt means the snippet does not run, never
+  that it is typed somewhere it should not be.
 - **Tags**, which cut across the group tree and narrow together — `web` and
   `eu` asks for the European web servers.
 - **Import** from OpenSSH's own `~/.ssh/config`, a CSV, or Shellhand's own

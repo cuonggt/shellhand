@@ -100,6 +100,17 @@ nonisolated struct Resolved: Sendable {
     /// nothing in the chain chose one, and the Settings palette stands.
     var theme: String = ""
     var themeFrom: String = ""
+    /// The startup snippet that reaches this host: its name, what supplied it
+    /// — empty for the host's own — and the script itself, which is what a
+    /// tab types, since a session has no store to look a name up in.
+    ///
+    /// All three are empty where nothing runs, whether because nothing in the
+    /// chain names a snippet or because the nearest answer was the opt-out.
+    /// Running nothing is running nothing; what told it to is the editors'
+    /// business, and they read the stored field.
+    var startup: String = ""
+    var startupFrom: String = ""
+    var startupScript: String = ""
 
     var port: Int { Resolver.portOr22(host.port) }
     var dest: String { alias.isEmpty ? host.addr : alias }
@@ -116,7 +127,8 @@ nonisolated struct Resolved: Sendable {
             configProxyCommand: configProxyCommand,
             sshOptions: sshOptions, forwardAgent: forwardAgent,
             forwardAgentFrom: forwardAgentFrom,
-            theme: theme, themeFrom: themeFrom)
+            theme: theme, themeFrom: themeFrom,
+            startup: startup, startupFrom: startupFrom)
     }
 }
 
@@ -150,6 +162,16 @@ nonisolated struct FromAbove: Sendable, Equatable {
     var proxyJumpFrom = ""
     var theme = ""
     var themeFrom = ""
+    /// What a group above says is run on connecting, and which group that is.
+    ///
+    /// Three states, as the agent's switch has: a snippet, nothing said, and
+    /// a group above saying its hosts run nothing. `startupId` is the raw
+    /// answer so the editors can tell the last two apart — the opt-out comes
+    /// through as `Snippets.nothing` with `startup` empty — while `startup`
+    /// is the name, for the rows that show it.
+    var startup = ""
+    var startupFrom = ""
+    var startupId = ""
     /// Nothing means no group above said either way, which is a third state
     /// and not the same as one of them saying no.
     var forwardAgent: Bool?
@@ -174,23 +196,33 @@ nonisolated struct FromAbove: Sendable, Equatable {
 
     init() {}
 
-    init(of group: Group, among groups: [Group], identities: [Identity] = []) {
+    init(
+        of group: Group, among groups: [Group], identities: [Identity] = [],
+        snippets: [Snippet] = []
+    ) {
         // The group's own id seeds the guard: a group that is somehow its own
         // ancestor stops the walk rather than hanging it.
         self.init(
-            from: group.parentId, seen: [group.id], among: groups, identities: identities)
+            from: group.parentId, seen: [group.id], among: groups, identities: identities,
+            snippets: snippets)
     }
 
     /// What a host would take from the groups it is filed under if it set
     /// nothing itself, its own group first. What the host resolves to has
     /// its own choices in it, so an inherit row read off that names the
     /// host's own: chosen, the agent's read "From above — carried".
-    init(of host: Host, among groups: [Group], identities: [Identity] = []) {
-        self.init(from: host.groupId, seen: [], among: groups, identities: identities)
+    init(
+        of host: Host, among groups: [Group], identities: [Identity] = [],
+        snippets: [Snippet] = []
+    ) {
+        self.init(
+            from: host.groupId, seen: [], among: groups, identities: identities,
+            snippets: snippets)
     }
 
     private init(
-        from first: String, seen: Set<String>, among groups: [Group], identities: [Identity]
+        from first: String, seen: Set<String>, among groups: [Group], identities: [Identity],
+        snippets: [Snippet]
     ) {
         let byID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
         let identityByID = Dictionary(
@@ -245,6 +277,15 @@ nonisolated struct FromAbove: Sendable, Equatable {
                 theme = parent.theme
                 themeFrom = parent.name
             }
+            // The nearest group that says anything, and one of the things it
+            // can say is the opt-out: that is an answer, so it is recorded
+            // and the walk stops asking — a group that says its hosts run
+            // nothing is not a group that said nothing.
+            if startupId.isEmpty, !parent.startupId.isEmpty {
+                startupId = parent.startupId
+                startupFrom = parent.name
+                startup = Snippets.pointed(at: parent.startupId, in: snippets)?.name ?? ""
+            }
             if forwardAgent == nil, let says = parent.forwardAgent {
                 forwardAgent = says
                 forwardAgentFrom = parent.name
@@ -271,16 +312,22 @@ nonisolated struct Resolver: Sendable {
     private let groupsByID: [String: Group]
     private let hostsByName: [String: Host]
     private let identitiesByID: [String: Identity]
+    private let snippetsByID: [String: Snippet]
     private var aliases: [String: Alias] = [:]
     private var proxyFor: (@Sendable (String) -> SSHConfigFile.Route)?
 
-    init(groups: [Group], hosts: [Host], identities: [Identity] = []) {
+    init(
+        groups: [Group], hosts: [Host], identities: [Identity] = [],
+        snippets: [Snippet] = []
+    ) {
         groupsByID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
         // Last one wins, which matches what the list shows for a duplicate.
         hostsByName = Dictionary(
             hosts.map { ($0.name.lowercased(), $0) }, uniquingKeysWith: { _, b in b })
         identitiesByID = Dictionary(
             identities.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
+        snippetsByID = Dictionary(
+            snippets.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
     }
 
     /// The resolver knowing what ssh's own config calls machines, so a host the
@@ -341,6 +388,12 @@ nonisolated struct Resolver: Sendable {
         out.sshOptions = host.sshOptions
         out.forwardAgent = host.forwardAgent
         out.theme = host.theme
+        // The nearest answer about what runs on connecting, the host's own
+        // first. Held raw through the walk rather than resolved as it goes,
+        // because one of the answers is `Snippets.nothing` — the opt-out,
+        // which reaches no snippet and must still stop the walk. Resolved to
+        // a name and a script once the walk is done.
+        var startupSaid = host.startupId
         // Its own password, where it keeps one. One with no id has nowhere
         // it could have been filed: a machine typed into ⌘K, or a host not
         // saved yet.
@@ -388,7 +441,23 @@ nonisolated struct Resolver: Sendable {
                 out.theme = group.theme
                 out.themeFrom = group.name
             }
+            if startupSaid.isEmpty, !group.startupId.isEmpty {
+                startupSaid = group.startupId
+                out.startupFrom = group.name
+            }
             id = group.parentId
+        }
+        // Nothing runs where nothing in the chain named a snippet, where the
+        // nearest answer was the opt-out, and where the id names a snippet
+        // this list no longer has. The third is not an error: the store
+        // clears every pointer when a snippet is deleted, so it reaches here
+        // only for a list edited from outside, and connecting as the host
+        // always did beats refusing to connect at all.
+        if !Snippets.optsOut(startupSaid), let snippet = snippetsByID[startupSaid] {
+            out.startup = snippet.name
+            out.startupScript = snippet.script
+        } else {
+            out.startupFrom = ""
         }
         return out
     }

@@ -69,6 +69,17 @@ struct AppActions {
     /// The identities manager. In File because its items act on the list, as
     /// Import and Export do, and an identity is part of the list.
     var openIdentities: () -> Void = {}
+    /// The snippets manager, beside it and in File for the same reason: a
+    /// snippet is part of the list, and the export carries it.
+    var openSnippets: () -> Void = {}
+    /// The snippets, for the Terminal menu's two submenus. The records
+    /// themselves rather than names, since sending one needs its script and
+    /// a menu built from names would have to look each up again.
+    var snippets: [Snippet] = []
+    /// Sends a snippet to the session in front: `run` presses return at the
+    /// end of it, where pasting leaves the last line on the prompt for
+    /// somebody to look at first (`Snippets.forSending`).
+    var sendSnippet: (Snippet, Bool) -> Void = { _, _ in }
     var find: () -> Void = {}
     var findNext: () -> Void = {}
     var findPrevious: () -> Void = {}
@@ -168,6 +179,76 @@ struct ShellhandCommands: Commands {
         return inside.isEmpty ? "New Group…" : "New Group Inside \(inside)…"
     }
 
+    /// What acts on the connection in the session in front.
+    @ViewBuilder private var sessionItems: some View {
+        Button("Reconnect") { actions?.reconnect() }
+            // Not ⌘R while SFTP is in front, where the key is its Refresh
+            // button's: the bar named it a greyed Reconnect there.
+            .keyboardShortcut(sftp == nil ? KeyboardShortcut("r", modifiers: .command) : nil)
+            .disabled(!(actions?.canReconnect ?? false))
+        // ⌘., the Mac's key for giving up on something under way, and only
+        // while a connection is. Disabled, it still takes the key — a menu
+        // item does — which nothing else here wants.
+        Button("Stop Connecting") { actions?.stopConnecting() }
+            .keyboardShortcut(".", modifiers: .command)
+            .disabled(!(actions?.canStopConnecting ?? false))
+        Divider()
+        Button(Panes.splitTitle(besideOpen: actions?.besideOpen ?? false)) { actions?.toggleSplit() }
+            .keyboardShortcut("d", modifiers: .command)
+            .disabled(!(actions?.canSplit ?? false))
+        Divider()
+        // ⌥⌘K, Terminal.app's own key for this. ⌘K, which clears in
+        // Terminal.app, iTerm2 and Ghostty, stays Quick Connect's.
+        Button("Clear Scrollback") { actions?.clearScrollback() }
+            .keyboardShortcut("k", modifiers: [.command, .option])
+            .disabled(!(actions?.hasSession ?? false))
+    }
+
+    /// The snippets, as two submenus rather than one with a modifier on it.
+    ///
+    /// **Two actions, said rather than hidden.** Running types the script and
+    /// presses return; pasting leaves it on the prompt to be looked at and
+    /// returned by hand, which is what somebody does with a script that
+    /// deletes things. A held-down Option would make the second
+    /// undiscoverable, and this app's rule about shortcuts is that a key
+    /// nobody can see is a key nobody finds.
+    ///
+    /// Here rather than in Host, where the cut implementation had them: a
+    /// menu is named for what its items act on, and these act on the session
+    /// in front. That is also what gates them, and why both grey out with no
+    /// terminal — and with no snippets, where an empty submenu is a dead end
+    /// rather than an invitation.
+    @ViewBuilder private var snippetItems: some View {
+        Divider()
+        Menu("Run Snippet") {
+            ForEach(actions?.snippets ?? []) { snippet in
+                Button(snippet.name) { actions?.sendSnippet(snippet, true) }
+            }
+        }
+        .disabled(!(actions?.hasSession ?? false) || (actions?.snippets ?? []).isEmpty)
+        Menu("Paste Snippet") {
+            ForEach(actions?.snippets ?? []) { snippet in
+                Button(snippet.name) { actions?.sendSnippet(snippet, false) }
+            }
+        }
+        .disabled(!(actions?.hasSession ?? false) || (actions?.snippets ?? []).isEmpty)
+    }
+
+    /// Here rather than in View, where "Bigger Text" does not say bigger than
+    /// what. These size the terminal and nothing else.
+    @ViewBuilder private var textSizeItems: some View {
+        Divider()
+        Button("Bigger Text") { actions?.biggerText() }
+            .keyboardShortcut("+", modifiers: .command)
+            .disabled(!(actions?.hasSession ?? false))
+        Button("Smaller Text") { actions?.smallerText() }
+            .keyboardShortcut("-", modifiers: .command)
+            .disabled(!(actions?.hasSession ?? false))
+        Button("Actual Size") { actions?.actualSize() }
+            .keyboardShortcut("0", modifiers: .command)
+            .disabled(!(actions?.hasSession ?? false))
+    }
+
     /// **A `Commands` body takes ten at most on CI's Xcode 26**, whose
     /// `CommandsBuilder` stops at ten where Xcode 27's back-deploys one
     /// taking any number — so a body of eleven, then twelve, built here and
@@ -217,40 +298,16 @@ struct ShellhandCommands: Commands {
         // not — so the whole menu greys out together when there is no
         // terminal, rather than items greying out one by one inside a menu
         // about something else.
+        // **Gathered into three properties, not written out flat.** This
+        // menu stood at exactly ten children, which is all CI's Xcode 26
+        // gives a `ViewBuilder` as well as a `CommandsBuilder` — so the two
+        // snippet submenus would have made twelve and failed every run on the
+        // runner while building here, which is the trap c76121f recorded for
+        // the body above.
         CommandMenu("Terminal") {
-            Button("Reconnect") { actions?.reconnect() }
-                // Not ⌘R while SFTP is in front, where the key is its Refresh
-                // button's: the bar named it a greyed Reconnect there.
-                .keyboardShortcut(sftp == nil ? KeyboardShortcut("r", modifiers: .command) : nil)
-                .disabled(!(actions?.canReconnect ?? false))
-            // ⌘., the Mac's key for giving up on something under way, and
-            // only while a connection is. Disabled, it still takes the key —
-            // a menu item does — which nothing else here wants.
-            Button("Stop Connecting") { actions?.stopConnecting() }
-                .keyboardShortcut(".", modifiers: .command)
-                .disabled(!(actions?.canStopConnecting ?? false))
-            Divider()
-            Button(Panes.splitTitle(besideOpen: actions?.besideOpen ?? false)) { actions?.toggleSplit() }
-                .keyboardShortcut("d", modifiers: .command)
-                .disabled(!(actions?.canSplit ?? false))
-            Divider()
-            // ⌥⌘K, Terminal.app's own key for this. ⌘K, which clears in
-            // Terminal.app, iTerm2 and Ghostty, stays Quick Connect's.
-            Button("Clear Scrollback") { actions?.clearScrollback() }
-                .keyboardShortcut("k", modifiers: [.command, .option])
-                .disabled(!(actions?.hasSession ?? false))
-            Divider()
-            // Here rather than in View, where "Bigger Text" does not say
-            // bigger than what. These size the terminal and nothing else.
-            Button("Bigger Text") { actions?.biggerText() }
-                .keyboardShortcut("+", modifiers: .command)
-                .disabled(!(actions?.hasSession ?? false))
-            Button("Smaller Text") { actions?.smallerText() }
-                .keyboardShortcut("-", modifiers: .command)
-                .disabled(!(actions?.hasSession ?? false))
-            Button("Actual Size") { actions?.actualSize() }
-                .keyboardShortcut("0", modifiers: .command)
-                .disabled(!(actions?.hasSession ?? false))
+            sessionItems
+            snippetItems
+            textSizeItems
         }
 
         // The sessions, above the window list, with ⌘1 to ⌘9 for the first
@@ -404,6 +461,13 @@ struct ShellhandCommands: Commands {
             // in the identities window itself, which is the one window this
             // item is about. Opening needs the store the host window holds;
             // bringing an open one forward does not.
+            Button("Snippets…") {
+                if !SnippetsWindowController.front() { actions?.openSnippets() }
+            }
+            // Live while its own window is in front, as Identities is:
+            // `AppActions` is nil whenever the host window is not, so without
+            // this the item greyed out on the one window it is about.
+            .disabled(actions == nil && !SnippetsWindowController.isOpen)
             Button("Identities…") {
                 if !IdentitiesWindowController.front() { actions?.openIdentities() }
             }

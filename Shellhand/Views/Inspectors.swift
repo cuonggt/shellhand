@@ -108,6 +108,7 @@ struct GroupInspector: View {
                     passed("Jump host", own: group.proxyJump, above: above.proxyJump,
                            from: above.proxyJumpFrom)
                     agent(above)
+                    startup(above)
                     colours(above)
                     options(above)
 
@@ -201,6 +202,26 @@ struct GroupInspector: View {
             ? Effective.agent(group.forwardAgent, from: "")
             : Effective.agent(above.forwardAgent, from: above.forwardAgentFrom)
         return ValueRow("Agent forwarding", value, from: from)
+    }
+
+    /// What the hosts beneath it type on connecting: its own choice, or what
+    /// reaches it from above with where from, in the editors' words.
+    ///
+    /// Three answers like the editor's menu, and the opt-out is said as
+    /// itself: a group that says its hosts run nothing is a decision, and
+    /// "—" beside it would read as nobody having chosen.
+    private func startup(_ above: FromAbove) -> ValueRow {
+        if Snippets.optsOut(group.startupId) {
+            return ValueRow("Startup snippet", Snippets.nothingTitle)
+        }
+        if let own = store.snippet(group.startupId) {
+            return ValueRow("Startup snippet", own.name)
+        }
+        return ValueRow(
+            "Startup snippet",
+            Snippets.inheritedTitle(
+                above.startup, from: "", optsOut: Snippets.optsOut(above.startupId)),
+            from: above.startup.isEmpty ? "" : above.startupFrom)
     }
 
     /// A swatch that opens the picker, as a host's row is, and the group's

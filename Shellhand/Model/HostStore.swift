@@ -52,6 +52,7 @@ final class HostStore {
     /// holding nothing.
     var canExport: Bool {
         !snapshot.hosts.isEmpty || !snapshot.groups.isEmpty || !snapshot.identities.isEmpty
+            || !snapshot.snippets.isEmpty
     }
 
     func refresh() async {
@@ -219,6 +220,35 @@ final class HostStore {
         return (hosts, groups)
     }
 
+    func deletionWarning(for snippet: Snippet) -> String {
+        Validation.deletionWarning(
+            for: snippet, hosts: snapshot.hosts, groups: snapshot.groups)
+    }
+
+    /// What a snippet reaches, for the Snippets window's Used by and the
+    /// count beside its name: the hosts that run it on connecting — by what
+    /// the resolver says reaches them, so a host under a group that runs it
+    /// is counted — and the groups that point at it, which is where that
+    /// pointer would be changed.
+    func using(_ snippet: Snippet) -> (hosts: [Host], groups: [Group]) {
+        let name = snippet.name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return ([], []) }
+        let hosts = snapshot.hosts.filter {
+            !$0.effective.startup.isEmpty
+                && $0.effective.startup.caseInsensitiveCompare(name) == .orderedSame
+        }
+        let groups = snapshot.groups.filter {
+            !snippet.id.isEmpty && $0.startupId == snippet.id
+        }
+        return (hosts, groups)
+    }
+
+    /// The snippet a host or a group runs on connecting, where it names one.
+    /// Nil for the opt-out, which names none on purpose.
+    func snippet(_ id: String) -> Snippet? {
+        Snippets.pointed(at: id, in: snapshot.snippets)
+    }
+
     /// The identity a host or a group points at, where it points at one.
     func identity(_ id: String) -> Identity? {
         guard !id.isEmpty else { return nil }
@@ -228,6 +258,13 @@ final class HostStore {
     /// The identities as a menu lists them, by name.
     var identitiesByName: [Identity] {
         snapshot.identities.sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    /// The snippets as a menu and the Snippets window list them, by name.
+    var snippetsByName: [Snippet] {
+        snapshot.snippets.sorted {
             $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
     }
@@ -260,6 +297,11 @@ final class HostStore {
     @discardableResult
     func save(_ identity: Identity) async -> Identity? {
         await write { try await Core.shared.save(db: $0, identity: identity) }
+    }
+
+    @discardableResult
+    func save(_ snippet: Snippet) async -> Snippet? {
+        await write { try await Core.shared.save(db: $0, snippet: snippet) }
     }
 
     /// What an editor does on Save to a host's or a group's own password:
@@ -345,6 +387,10 @@ final class HostStore {
 
     func delete(_ identity: Identity) async {
         await write { try await Core.shared.deleteIdentity(db: $0, id: identity.id) }
+    }
+
+    func delete(_ snippet: Snippet) async {
+        await write { try await Core.shared.deleteSnippet(db: $0, id: snippet.id) }
     }
 
     /// What a host would inherit and what it would run, for a host being

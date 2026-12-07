@@ -240,6 +240,17 @@ struct GroupEditorSheet: View {
                                 inherited: above.forwardAgent,
                                 from: above.forwardAgentFrom)
                 }
+                // What every host beneath this group types on connecting,
+                // unless it says otherwise — including saying it runs
+                // nothing, which is what Nothing is for.
+                LabeledContent("Startup snippet") {
+                    StartupField(
+                        choice: $group.startupId,
+                        snippets: store.snippetsByName,
+                        inherited: above.startup,
+                        inheritedFrom: above.startupFrom,
+                        inheritedOptsOut: Snippets.optsOut(above.startupId))
+                }
             }
 
             // No section header: the field writes its own label, and two of
@@ -523,6 +534,7 @@ struct GroupEditorSheet: View {
     /// Whether anything on Advanced has been set, which is what the dot says.
     private var advancedCarriesSomething: Bool {
         !group.theme.isEmpty || group.forwardAgent != nil
+            || !group.startupId.isEmpty
             || !SSHOptionsField.parse(optionsText).isEmpty
     }
 

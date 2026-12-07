@@ -11,6 +11,9 @@ nonisolated enum Portable {
         var version = 1
         /// The logins the file declares, which its hosts and groups name.
         var identities: [Identity] = []
+        /// The scripts the file declares, which its hosts and groups name as
+        /// the one to run on connecting.
+        var snippets: [Snippet] = []
         var groups: [Group] = []
         var hosts: [Host] = []
         /// What the Mac that wrote this file has deleted — only from version
@@ -19,12 +22,14 @@ nonisolated enum Portable {
         /// bookkeeping between two Macs.
         var deleted: [Shellhand.Deletion] = []
         /// What the file said that this app no longer keeps, in words an
-        /// import can list — "credentials", "snippets", "startup snippets".
-        /// Accepted and dropped rather than refused, for the reason the
-        /// parser gives, and said rather than passed over in silence.
+        /// import can list — "credentials", "forwarding rules". Accepted and
+        /// dropped rather than refused, for the reason the parser gives, and
+        /// said rather than passed over in silence.
         var passedOver: [String] = []
 
-        var isEmpty: Bool { groups.isEmpty && hosts.isEmpty && identities.isEmpty }
+        var isEmpty: Bool {
+            groups.isEmpty && hosts.isEmpty && identities.isEmpty && snippets.isEmpty
+        }
     }
 
     /// A login the file declares, named by the hosts and groups that use it.
@@ -50,6 +55,15 @@ nonisolated enum Portable {
         var keyPath = ""
     }
 
+    /// A script the file declares, named by the hosts and groups that run it.
+    ///
+    /// No id and no stamp: the snippet section came in at version 3, long
+    /// before the sync file added either, and an export names records.
+    struct Snippet: Sendable, Equatable {
+        var name = ""
+        var script = ""
+    }
+
     struct Group: Sendable, Equatable {
         /// See `Identity.id`.
         var id = ""
@@ -67,6 +81,9 @@ nonisolated enum Portable {
         var options: [String] = []
         var forwardAgent: Bool?
         var theme = ""
+        /// The snippet its hosts run on connecting, by name, or
+        /// `Snippets.nothing` for a group that says they run none.
+        var startup = ""
     }
 
     struct Host: Sendable, Equatable {
@@ -86,6 +103,9 @@ nonisolated enum Portable {
         var options: [String] = []
         var forwardAgent: Bool?
         var theme = ""
+        /// The snippet it runs on connecting, by name, or `Snippets.nothing`
+        /// for a host that says it runs none.
+        var startup = ""
         /// Whether the file carried forwarding rules for this host. The rules
         /// themselves are not kept — this app no longer forwards ports — but
         /// the key is accepted rather than refused, and what was passed over
@@ -129,10 +149,10 @@ nonisolated enum Portable {
             guard let n = version as? Int else { throw PortableError("version should be a number") }
             out.version = n
         }
-        // Keys, credentials and snippets are gone, but every export written
-        // before they were cut carries the sections. A file is refused whole
-        // when it holds something unknown, so refusing these would make those
-        // files unimportable over features that no longer exist — the rule
+        // Keys and credentials are gone, but every export written before they
+        // were cut carries the sections. A file is refused whole when it holds
+        // something unknown, so refusing these would make those files
+        // unimportable over features that no longer exist — the rule
         // `forwards` already set. They are accepted, dropped, and listed in
         // `passedOver`.
         //
@@ -140,8 +160,12 @@ nonisolated enum Portable {
         // one of the two things a credential filled in, which is exactly why
         // an import says so rather than quietly importing a host that cannot
         // log in.
+        //
+        // **Snippets are no longer among them.** They came back at the
+        // owner's word on 2026-12-07, so a file that carries the section —
+        // one written before the cut, or by this app since — has it read
+        // rather than reported as passed over.
         if top["credentials"] != nil { out.passedOver.append("credentials") }
-        if top["snippets"] != nil { out.passedOver.append("snippets") }
 
         // **What `identity` means depends on the version the file declares.**
         // From 5 it names one of the identities above and `key` carries the
@@ -210,6 +234,18 @@ nonisolated enum Portable {
                     + "version \(identitiesFrom)")
         }
 
+        // **Not gated on the version.** The section came in at 3 and has
+        // meant the same thing ever since — unlike `identity`, which gates
+        // because the word changed meaning at 5. Every file that carries it
+        // says 3 or more anyway, and a 1 that carries one is a file somebody
+        // wrote by hand whose snippets are better read than refused.
+        out.snippets = try each(top["snippets"], "snippets") { fields in
+            try reject(unknown: fields, allowed: ["name", "script"], in: "a snippet")
+            return Snippet(
+                name: try text(fields, "name", required: true, in: "a snippet"),
+                script: try text(fields, "script", in: "a snippet"))
+        }
+
         out.groups = try each(top["groups"], "groups") { fields in
             try reject(unknown: fields,
                        allowed: Set(["name", "parent", "user", "identity", "jump", "credential",
@@ -218,7 +254,6 @@ nonisolated enum Portable {
                            .union(stamped ? ["id", "revised"] : []),
                        in: "a group")
             if fields["credential"] != nil { dropped.insert("credentials") }
-            if fields["startup"] != nil { dropped.insert("startup snippets") }
             return Group(
                 id: try text(fields, "id", in: "a group"),
                 revised: try number(fields, "revised", in: "a group"),
@@ -230,7 +265,8 @@ nonisolated enum Portable {
                 jump: try text(fields, "jump", in: "a group"),
                 options: try strings(fields, "options", in: "a group"),
                 forwardAgent: try flag(fields, "forward_agent", in: "a group"),
-                theme: try text(fields, "theme", in: "a group"))
+                theme: try text(fields, "theme", in: "a group"),
+                startup: try text(fields, "startup", in: "a group"))
         }
         out.hosts = try each(top["hosts"], "hosts") { fields in
             try reject(unknown: fields,
@@ -241,7 +277,6 @@ nonisolated enum Portable {
                            .union(stamped ? ["id", "revised"] : []),
                        in: "a host")
             if fields["credential"] != nil { dropped.insert("credentials") }
-            if fields["startup"] != nil { dropped.insert("startup snippets") }
             var host = Host(
                 id: try text(fields, "id", in: "a host"),
                 revised: try number(fields, "revised", in: "a host"),
@@ -267,12 +302,13 @@ nonisolated enum Portable {
             host.options = try strings(fields, "options", in: "a host")
             host.forwardAgent = try flag(fields, "forward_agent", in: "a host")
             host.theme = try text(fields, "theme", in: "a host")
+            host.startup = try text(fields, "startup", in: "a host")
             // Accepted, dropped and reported, for the reason above.
             host.hadForwards = fields["forwards"] != nil
             return host
         }
         // Whatever any record named, after the sections, each said once.
-        for what in ["credentials", "startup snippets"] where dropped.contains(what) {
+        for what in ["credentials"] where dropped.contains(what) {
             if !out.passedOver.contains(what) { out.passedOver.append(what) }
         }
         try out.validate()
@@ -291,11 +327,13 @@ nonisolated enum Portable {
     /// a copy of this app that has never heard of them.
     static func export(
         groups: [Shellhand.Group], hosts: [Shellhand.Host],
-        identities: [Shellhand.Identity] = []
+        identities: [Shellhand.Identity] = [], snippets: [Shellhand.Snippet] = []
     ) throws -> String {
         let groupByID = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let identityByID = Dictionary(
             identities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let snippetByID = Dictionary(
+            snippets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let sorted = { (a: String, b: String) in a.lowercased() < b.lowercased() }
         let groups = groups.sorted { sorted($0.name, $1.name) }
         let hosts = hosts.sorted { sorted($0.name, $1.name) }
@@ -303,11 +341,15 @@ nonisolated enum Portable {
         // an identity nothing uses is still worth carrying, since it is a
         // record somebody made, so this is every one of them.
         let identities = identities.sorted { sorted($0.name, $1.name) }
+        // Every one of them, as the identities are, and for the same reason:
+        // a snippet nothing runs is still a record somebody made.
+        let snippets = snippets.sorted { sorted($0.name, $1.name) }
 
         let number = version(
             settings: hosts.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil }
                 || groups.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil },
-            identities: !identities.isEmpty)
+            identities: !identities.isEmpty,
+            snippets: !snippets.isEmpty)
         let named = number >= identitiesFrom
         /// What this file calls a key path.
         let keyField = named ? "key" : "identity"
@@ -329,6 +371,19 @@ nonisolated enum Portable {
                 return mapping(fields)
             })))
         }
+        if !snippets.isEmpty {
+            top.append(("snippets", sequence(snippets.map { snippet in
+                var fields: [(String, Node)] = []
+                fields.append(("name", Node(snippet.name)))
+                // Written whatever it holds, where every other optional field
+                // here is written only when it is set: a snippet with no
+                // script is a record somebody started, and a `script:` key
+                // that comes and goes would make the file's shape depend on
+                // how far they got.
+                fields.append(("script", Node(snippet.script)))
+                return mapping(fields)
+            })))
+        }
         if !groups.isEmpty {
             top.append(("groups", sequence(groups.map { group in
                 var fields: [(String, Node)] = []
@@ -342,7 +397,9 @@ nonisolated enum Portable {
                 }
                 if !group.keyPath.isEmpty { fields.append((keyField, Node(group.keyPath))) }
                 if !group.proxyJump.isEmpty { fields.append(("jump", Node(group.proxyJump))) }
-                fields += written(group.sshOptions, group.forwardAgent, group.theme)
+                fields += written(
+                    group.sshOptions, group.forwardAgent, group.theme,
+                    startup(group.startupId, in: snippetByID))
                 return mapping(fields)
             })))
         }
@@ -367,7 +424,9 @@ nonisolated enum Portable {
                     fields.append(("tags", Node.sequence(
                         Node.Sequence(host.tags.map { Node($0) }, Tag(.seq), .flow))))
                 }
-                fields += written(host.sshOptions, host.forwardAgent, host.theme)
+                fields += written(
+                    host.sshOptions, host.forwardAgent, host.theme,
+                    startup(host.startupId, in: snippetByID))
                 return mapping(fields)
             })))
         }
@@ -382,10 +441,25 @@ nonisolated enum Portable {
         return header + (try Yams.serialize(node: mapping(top)))
     }
 
-    /// The `-o` settings, the agent flag and the palette, where there are any
-    /// to write.
+    /// What a record's `startup:` says: the snippet's name, the opt-out as
+    /// itself, or nothing.
+    ///
+    /// **The opt-out travels and a dangling pointer does not.** A host that
+    /// says it runs nothing means it on the far machine too, so the word goes
+    /// in the file; an id naming a snippet this list no longer has writes no
+    /// key at all, since a name is all the file has to go on and there is
+    /// none to write.
+    private static func startup(
+        _ id: String, in snippets: [String: Shellhand.Snippet]
+    ) -> String {
+        if Snippets.optsOut(id) { return Snippets.nothing }
+        return snippets[id]?.name ?? ""
+    }
+
+    /// The `-o` settings, the agent flag, the palette and the startup
+    /// snippet, where there are any to write.
     private static func written(
-        _ options: [String], _ forwardAgent: Bool?, _ theme: String
+        _ options: [String], _ forwardAgent: Bool?, _ theme: String, _ startup: String = ""
     ) -> [(String, Node)] {
         var out: [(String, Node)] = []
         if !options.isEmpty {
@@ -395,6 +469,7 @@ nonisolated enum Portable {
             out.append(("forward_agent", Node(forwardAgent ? "true" : "false", Tag(.bool))))
         }
         if !theme.isEmpty { out.append(("theme", Node(theme))) }
+        if !startup.isEmpty { out.append(("startup", Node(startup))) }
         return out
     }
 
@@ -420,17 +495,30 @@ nonisolated enum Portable {
     /// As permanent as the files written under it, like the number above.
     static let syncFrom = 6
 
-    /// What a reader has to understand to read this file.
+    /// The version the snippet section came in at — and came back at, since
+    /// the number was never reused while snippets were cut.
     ///
-    /// 2 and 3 were the credential and snippet sections, which this app no
-    /// longer writes. The numbers are not reused: a file announcing 3 means
-    /// those sections wherever it came from, and the sections are still read.
+    /// 2 was the credential section, which this app still does not write. A
+    /// file announcing either means those sections wherever it came from, so
+    /// writing 3 for a list with snippets in it says exactly what it did
+    /// before the cut, and the files written then import now.
+    static let snippetsFrom = 3
+
+    /// What a reader has to understand to read this file: the highest version
+    /// of any section or field this list actually uses.
     ///
-    /// A list with no identities is still a 1 or a 4, so nothing that could
-    /// read it before stops being able to.
-    static func version(settings: Bool = false, identities: Bool = false) -> Int {
-        if identities { return identitiesFrom }
-        return settings ? 4 : 1
+    /// **The highest, not the newest thing thought of.** A list with no
+    /// identities is still a 1 or a 4, so nothing that could read it before
+    /// stops being able to — and a list with snippets and no identities is a
+    /// 3, which is what it would have been in 0.0.x.
+    static func version(
+        settings: Bool = false, identities: Bool = false, snippets: Bool = false
+    ) -> Int {
+        var out = 1
+        if snippets { out = max(out, snippetsFrom) }
+        if settings { out = max(out, 4) }
+        if identities { out = max(out, identitiesFrom) }
+        return out
     }
 
     // MARK: reading helpers
@@ -528,6 +616,7 @@ extension Portable.Document {
         try unique(groups.map(\.name), "group")
         try unique(hosts.map(\.name), "host")
         try unique(identities.map(\.name), "identity")
+        try unique(snippets.map(\.name), "snippet")
         for host in hosts where host.addr.trimmingCharacters(in: .whitespaces).isEmpty {
             throw PortableError("host \"\(host.name)\" has no addr")
         }

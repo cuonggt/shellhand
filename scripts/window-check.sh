@@ -1068,8 +1068,10 @@ end sheetOf
 -- the app driven from outside. The host editor's form is 560x553 at the
 -- top of the sheet and its box 528x59 under it, the same on both tabs —
 -- the sheet being drawn at its taller tab's height — and the group
--- editor has the form alone at 560x372. A box is never taller than
--- `commandRoom`'s 116 and a form never shorter than 370, so ranking by
+-- editor has the form alone at 560x372 — **368 since 2026-12-07**, the
+-- Startup snippet row having changed what the footer draws. A box is never
+-- taller than `commandRoom`'s 116 and a form never shorter than 360, so
+-- ranking by
 -- height holds however much of the command the box is showing, including
 -- none: at a 700pt window the box came back 528x0 and the form still
 -- towered over it.

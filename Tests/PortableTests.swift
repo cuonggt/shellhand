@@ -30,7 +30,12 @@ nonisolated struct PortableTests {
     /// written before these were cut still carries them, and refusing a file
     /// whole over a feature that no longer exists would make somebody's own
     /// export unimportable.
-    @Test("a file still carrying keys, credentials and snippets imports, without them")
+    /// **Snippets are no longer among them**, since 2026-12-07: they came
+    /// back at the owner's word, so a file that carries the section has it
+    /// read. Credentials are still passed over, and this file carries both,
+    /// which is what makes it worth keeping — one section read and one
+    /// dropped out of the same document.
+    @Test("a file still carrying keys and credentials imports, without them")
     func recordsArePassedOver() throws {
         let document = try Portable.parse("""
             version: 3
@@ -55,11 +60,19 @@ nonisolated struct PortableTests {
         #expect(document.hosts.count == 1)
         #expect(document.hosts.first?.addr == "10.0.0.1")
         #expect(document.groups.count == 1)
-        #expect(document.passedOver == ["credentials", "snippets", "startup snippets"])
+        #expect(document.passedOver == ["credentials"])
+        // Read, not dropped: the section and both records' `startup`.
+        #expect(document.snippets.map(\.name) == ["Warm up"])
+        #expect(document.hosts.first?.startup == "Warm up")
+        #expect(document.groups.first?.startup == "Warm up")
 
         let plan = try Portable.merge(document, into: Snapshot())
         #expect(plan.hosts.count == 1)
-        #expect(plan.result.passedOver == ["credentials", "snippets", "startup snippets"])
+        #expect(plan.result.passedOver == ["credentials"])
+        // The host really is pointed at the snippet the same file declared,
+        // by the id the import minted for it.
+        let snippet = try #require(plan.snippets.first)
+        #expect(plan.hosts.first?.startupId == snippet.id)
         // Apart from the changes, because nothing is written for them: a row
         // in that list would leave Import enabled with nothing to do.
         #expect(!plan.result.changes.contains { $0.kind == "credential" })

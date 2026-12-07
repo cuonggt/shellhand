@@ -74,6 +74,21 @@ leaving the prompt to the person; anything else asked, a code or `sudo`, is
 the person's too. A tab never forces `SSH_ASKPASS`: forced, ssh hands the
 host-key question to the helper as well, and the pty never sees it.
 
+**A host's startup snippet is typed at a shell prompt**, by the tab itself,
+once (`Terminal/StartupSnippet.swift`). Which snippet that is comes down the
+resolver like everything else a group hands down, and the script rides on the
+`Connection` the window opens the session with, since a session has no store.
+**The prompt is the signal, deliberately not a timer**: a session reads as
+through the moment a host-key question is answered, and a banner the far side
+prints arrives before authentication, so ssh's password prompt can still be
+seconds away — and characters typed at a pty before a prompt appears are
+handed to it when it comes, with echo off. A script sent on a timer could
+therefore be sent to the far end as a password. The rule asks for the last
+non-blank row to end on a shell's own character, with no host-key question and
+no password prompt up, and it is asked every look until it is true, so a
+script held back goes when the shell is really there. A prompt it does not
+recognise means the snippet does not run, which is the way round to be wrong.
+
 **A connection nobody is in front of is answered by the app itself**, run as
 ssh's own askpass helper (`Core/Askpass.swift`). The SFTP window's `sftp`
 child has no pty, so it is started with `SSH_ASKPASS_REQUIRE=force` and the

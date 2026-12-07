@@ -12,6 +12,11 @@ nonisolated struct Snapshot: Codable, Sendable, Equatable {
     /// than asked for per host: there are a handful of them and every
     /// resolve needs all of them.
     var identities: [Identity] = []
+    /// The scripts worth keeping, which a host or a group can point at as the
+    /// one run on connecting. Read with the list for the reason the
+    /// identities are: a handful of them, and every resolve needs all of them
+    /// to say what a host runs.
+    var snippets: [Snippet] = []
 }
 
 nonisolated struct Host: Codable, Sendable, Identifiable, Hashable {
@@ -131,6 +136,15 @@ nonisolated struct Host: Codable, Sendable, Identifiable, Hashable {
     /// from above", and nothing anywhere in the chain means the one chosen in
     /// Settings.
     var theme: String = ""
+    /// The snippet a tab types once it is through, by id — the host's startup
+    /// snippet. Empty means "take it from above"; `Snippets.nothing` means
+    /// this host runs nothing, whatever its groups say.
+    ///
+    /// By id rather than by name, as the identity beside it is: renaming a
+    /// snippet then takes nothing with it and there is no rename to follow.
+    /// The export carries the **name**, since a file names things rather than
+    /// carrying ids.
+    var startupId: String = ""
     var effective = Effective()
 }
 
@@ -184,6 +198,17 @@ nonisolated struct Effective: Codable, Sendable, Hashable {
     /// The palette that reaches this host, and what supplied it.
     var theme: String = ""
     var themeFrom: String = ""
+    /// The startup snippet that reaches this host — its **name**, as the
+    /// identity above is a name — and what supplied it: empty for the host's
+    /// own, a group's name otherwise.
+    ///
+    /// Empty where nothing in the chain names one, and where the nearest
+    /// answer was `Snippets.nothing`: a host that runs nothing and a host
+    /// nobody gave a snippet both run nothing, and the rows that say so read
+    /// the same. What differs is only what the editors show, which read the
+    /// stored field rather than this.
+    var startup: String = ""
+    var startupFrom: String = ""
 
     /// What a host would come up in if it chose no palette of its own: the
     /// nearest group that names one, or the one in Settings.
@@ -265,6 +290,13 @@ nonisolated struct Group: Codable, Sendable, Identifiable, Hashable {
     /// The palette every host beneath it comes up in unless it says otherwise.
     /// Production not looking like staging is the point.
     var theme: String = ""
+    /// The snippet every host beneath it types on connecting, by id, unless
+    /// the host says otherwise — reaching them after the host's own and
+    /// before the group above this one, as everything else here does.
+    ///
+    /// `Snippets.nothing` is a group saying its hosts run nothing, which is
+    /// not the same as saying nothing and letting the group above answer.
+    var startupId: String = ""
     /// When somebody last changed this group, as whole seconds since 1970.
     /// See `Host.revised`.
     var revised: Int = 0
@@ -387,6 +419,35 @@ nonisolated struct Identity: Codable, Sendable, Identifiable, Hashable {
     }
 }
 
+/// A script worth keeping: a name and the lines it stands for.
+///
+/// **It is used two ways, and they are not the same thing.** Typed into a
+/// session somebody is sitting in front of, it is typing — it goes down the
+/// pty and the shell there runs it, with the output on the screen like
+/// anything else. Named as a host's startup snippet, it is typed by the tab
+/// itself once the connection is through. Either way the shell on the far
+/// side runs it; nothing here parses a script or knows what it does.
+///
+/// Nothing here is a secret, and the export carries these as they stand. A
+/// script is a good place to put a password and a bad place to keep one:
+/// what goes in one is the person's to decide, and this app neither hides it
+/// nor pretends to.
+nonisolated struct Snippet: Codable, Sendable, Identifiable, Hashable {
+    var id: String = ""
+    var name: String = ""
+    var script: String = ""
+
+    /// Whether it would do anything. One that says nothing is not a failure
+    /// — it is a record somebody has started — but a host pointed at it runs
+    /// nothing, which is worth saying where a row has room.
+    var saysNothing: Bool {
+        script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The first line, for a list that has one line to describe a script in.
+    var summary: String { Snippets.summary(script) }
+}
+
 /// What an import did, or would do with `dryRun`.
 nonisolated struct MergeResult: Codable, Sendable {
     var changes: [Change] = []
@@ -394,9 +455,12 @@ nonisolated struct MergeResult: Codable, Sendable {
     var updated = 0
     var unchanged = 0
     /// What the file said that this app no longer keeps — "credentials",
-    /// "snippets", "startup snippets". Apart from `changes` rather than among
-    /// them, because nothing is written for these: a row in the list of what
-    /// will change would leave Import enabled with nothing to do.
+    /// "forwarding rules". Apart from `changes` rather than among them,
+    /// because nothing is written for these: a row in the list of what will
+    /// change would leave Import enabled with nothing to do.
+    ///
+    /// **Snippets left this list on 2026-12-07**, when they came back at the
+    /// owner's word: a file that carries the section now has it read.
     var passedOver: [String] = []
 
     /// What a dry run would do, which is all the import sheet ever shows:

@@ -90,6 +90,16 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
     /// The prompts typed into, as `PasswordPrompt` holds them, which the
     /// watchdog does not take for the far side.
     private var typedPrompts: [String] = []
+    /// The script this session types once it is through — the host's startup
+    /// snippet, already resolved. **The script, not its name**: a session has
+    /// no store to look a name up in, and the group a host inherits it from
+    /// is the resolver's business.
+    var startup = ""
+    /// Set only once the script has really gone down the pty, never when the
+    /// decision to send it is taken: `StartupSnippet.readyToType` is asked
+    /// every look so that a script held back by a password prompt goes when
+    /// the prompt clears, and a flag set early would abandon it instead.
+    private(set) var startupSent = false
     /// Where a stop's password is read from, by its keychain account: the
     /// keychain, unless a test hands the session one of its own.
     var passwordFor: (String) -> String? = { account in (try? Keychain.password(for: account)) ?? nil }
@@ -437,6 +447,11 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
                         self.turnedDown = nil
                     }
                 }
+                // After the state has moved, so the look that brings a
+                // session through has `connectedAt` set — and so that the
+                // settle in `readyToType` is measured from it rather than
+                // from whenever this happened to be asked.
+                self.typeStartup(seeing: screen)
             }
         }
     }
@@ -472,6 +487,28 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
         typedPrompts.append(asked.tight)
         typedFor = stop.name
         send(password + "\r")
+    }
+
+    /// Types the host's startup snippet, once, when it is safe to
+    /// (`StartupSnippet.readyToType`).
+    ///
+    /// The run is a real return at the end, as a person pressing it would:
+    /// `Snippets.forSending(run: true)` strips whatever trailing newlines the
+    /// editor left and puts back exactly one.
+    private func typeStartup(seeing screen: String) {
+        guard !startupSent, !startup.isEmpty,
+              StartupSnippet.readyToType(
+                  state: state, screen: screen, route: route, typed: typedPrompts)
+        else { return }
+        let script = Snippets.forSending(startup, run: true)
+        // A snippet whose script is blank is nothing to type. Marked sent
+        // rather than asked again five times a second for two minutes.
+        guard !script.isEmpty else {
+            startupSent = true
+            return
+        }
+        startupSent = true
+        send(script)
     }
 
     private func readDiagnostics() {
@@ -620,8 +657,11 @@ final class Sessions {
     }
 
     @discardableResult
-    func open(host: Host, argv: [String], route: Route = Route()) -> TerminalSession {
+    func open(
+        host: Host, argv: [String], route: Route = Route(), startup: String = ""
+    ) -> TerminalSession {
         let session = TerminalSession(title: host.name, host: host, route: route)
+        session.startup = startup
         all.append(session)
         selected = session.id
         session.start(argv: argv)
@@ -630,13 +670,20 @@ final class Sessions {
 
     @discardableResult
     func open(host: Host, connection: Connection) -> TerminalSession {
-        open(host: host, argv: connection.argv, route: connection.route)
+        open(
+            host: host, argv: connection.argv, route: connection.route,
+            startup: connection.startup)
     }
 
     /// Reconnecting: a new session in the old one's place, started.
+    ///
+    /// It runs the startup snippet again, as a connection made any other way
+    /// does: reconnecting is connecting, and a snippet that puts you in the
+    /// right directory is wanted most by somebody whose connection dropped.
     @discardableResult
     func reopen(_ old: TerminalSession, host: Host, connection: Connection) -> TerminalSession {
         let session = TerminalSession(title: host.name, host: host, route: connection.route)
+        session.startup = connection.startup
         replace(old, with: session)
         session.start(argv: connection.argv)
         return session

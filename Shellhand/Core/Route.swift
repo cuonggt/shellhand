@@ -89,6 +89,13 @@ nonisolated struct Route: Sendable, Equatable {
 nonisolated struct Connection: Sendable, Equatable {
     var argv: [String]
     var route: Route
+    /// The script the tab types once it is through — the host's startup
+    /// snippet as the resolver settled it, which may have come from a group
+    /// above. Empty where nothing runs.
+    ///
+    /// Carried here rather than looked up by the session, because this is
+    /// built where the host is resolved and a session has no store.
+    var startup: String = ""
 }
 
 extension Resolved {

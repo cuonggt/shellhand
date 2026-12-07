@@ -65,6 +65,21 @@ struct HostDetailView: View {
         return ValueRow("Agent forwarding", value, from: from)
     }
 
+    /// What this host types as soon as it connects: the snippet that reaches
+    /// it and what supplied it, as every other inherited value here reads.
+    ///
+    /// **Not shown at all where nothing runs**, which is how the rows above
+    /// treat a value nothing gives: a row reading "Nothing" on every host in
+    /// a list with no snippets in it is a row about a feature rather than
+    /// about the host. The editors are where the three answers are told
+    /// apart, because that is where one is chosen.
+    @ViewBuilder private var startup: some View {
+        if !host.effective.startup.isEmpty {
+            ValueRow("Startup snippet", host.effective.startup,
+                     from: host.effective.startupFrom)
+        }
+    }
+
     /// What an inspector says of a password that reaches a host or a group:
     /// that one is kept, and nothing of it.
     nonisolated static let kept = "Kept in this Mac's keychain"
@@ -157,6 +172,7 @@ struct HostDetailView: View {
                                  from: "your SSH config")
                     }
                     agent
+                    startup
                     colours
                 }
                 .font(.callout)

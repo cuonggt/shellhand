@@ -72,7 +72,15 @@ gives a row, what deleting one says, and the file's two readings of
 **passwords** — where a host's or a group's sits in the walk, the prompt a
 tab types one at and how often, against a terminal fed by hand, and the
 store's keychain writes under a service of the test's own, in
-`Tests/PasswordTests.swift` —
+`Tests/PasswordTests.swift` — **snippets** — what goes down the pty and what
+a row shows of a script, where a startup snippet sits in the walk and what
+the opt-out does to it, the file's version-3 section both ways and the
+store's pointers surviving a delete, in `Tests/SnippetsTests.swift` and
+`Tests/SnippetsFileTests.swift`; and **when a tab may type one**, in
+`Tests/StartupTypingTests.swift`, as a rule and against a terminal fed by
+hand with the real watchdog over it — where every expectation of `false`
+pins the screen it refuses as one that really does take a session through,
+since refusing a screen that was never connected is worth nothing —
 **agent forwarding as a switch** — two positions for three states, in
 `Tests/AgentSwitchTests.swift`: where the switch stands, and that moving it
 back to what inheriting gives goes back to inheriting rather than pinning
@@ -131,7 +139,12 @@ height**, measured 2026-12-06 at two window heights: the host editor's sheet
 has two scroll areas as direct children, the form 560×553 and the box
 528×59 under it, where the group editor, drawing no command, has the form
 alone at 560×372 — so the taller is the form, a box never passing
-`commandRoom`'s 116 and a form never under 370. It matters because **the box
+`commandRoom`'s 116 and a form never under 360. **370 was the written bound
+until 2026-12-07**, when the group editor's form came back 368 with the
+Startup snippet row in it: two points, and the ranking was never near
+wrong — the forms measured 526 and 368 against a box of 82 and none at
+all — but the bound is the stated premise of that ranking, so the bound
+moves rather than the measurement being rounded to suit it. It matters because **the box
 scrolls on purpose**, cutting the command partway down a line past its cap,
 so a jump chain's seventh line would have failed a correct build; the check
 counted the word "fits" twice without saying which reading was which, and
@@ -266,11 +279,116 @@ credentials, which is most of it.
   without a reason from someone other than us** — the exceptions being the
   owner's own word: **identities**, and with them the keychain and the
   askpass helper for **unattended connections**, so the SFTP window logs in
-  with a stored password; and then **a host's or a group's own password**
-  (2026-11-08), which **a terminal tab types** at ssh's own prompt for it.
-  Key generation, `ssh-copy-id`, the Keys manager, snippets and startup
-  scripts stayed cut.
-  → [the MVP cut](docs/notes/cuts-and-sweeps.md#the-mvp-cut)
+  with a stored password; then **a host's or a group's own password**
+  (2026-11-08), which **a terminal tab types** at ssh's own prompt for it;
+  and then **snippets, with a startup snippet per host** (2026-12-07).
+  Key generation, `ssh-copy-id` and the Keys manager stayed cut, and so did
+  the hosts a snippet remembered running on.
+  → [the MVP cut](docs/notes/cuts-and-sweeps.md#the-mvp-cut),
+  [snippets](docs/notes/snippets.md)
+
+- **A snippet is a script kept by name**, at the owner's word (2026-12-07),
+  after being cut with keys and credentials: a name and a script
+  (`Snippet`, the store's v16) and nothing else — no folders and no
+  variables, neither of which Termius has either. It reaches a shell two
+  ways and they are not the same thing: **Terminal ▸ Run Snippet** types it
+  into the session in front and presses return, **Paste Snippet** leaves
+  the last line on the prompt to be read and returned by hand, and a
+  **host's startup snippet** is typed by the tab itself (below). Both
+  submenus are in Terminal because that is what they act on, which is also
+  what gates them — the cut implementation had them in Host, which is the
+  menu that had grown to nineteen items. What goes down the pty is
+  `Snippets.forSending(run:)`: trailing newlines stripped and exactly one
+  put back when running, none when pasting, and **nothing but whitespace is
+  nothing**, which `Snippet.saysNothing` already said of the same script
+  while this sent three spaces and a return. Pasting several lines runs all
+  but the last however it is sent, because a shell runs a line when it sees
+  the newline ending it, and the window says so rather than surprising
+  somebody. It is **File ▸ Snippets…**, a window as Identities is
+  (`SnippetsWindowController`, one at a time, opening 820×600 — Identities'
+  520 left the editor eight lines — remembering its frame as
+  `SnippetsWindow`), with what it is in the middle of in `SnippetsModel`
+  rather than the view, since a window closes through its controller:
+  the footer's `+` and `−` held to one 16pt box so both come out 40×24, `−`
+  discarding a draft and saying which it would do, ⌫ on the list doing what
+  `−` does, deleting leaving the row under it selected, a debounced write
+  flushed on the way out, and a draft nobody typed into dropped rather than
+  written (`Snippets.abandoned`) — every one of those a lesson the
+  Identities footer paid for first. **The script takes the slack and what
+  runs it is a sentence** (`Snippets.runBy`): a dialog holding a long list
+  and an editor gives each its own band, so listing every host the way
+  Identities lists what points at an identity would push the editor off
+  the top.
+  → [snippets](docs/notes/snippets.md#what-came-back-and-what-did-not)
+
+- **A script box is `ScriptEditor`, never a `TextEditor`**: an
+  `NSTextView` has the system's "Smart quotes and dashes" on by default, so
+  a box whose whole purpose is shell script turned `"` into `"` and `--`
+  into an en dash as it was typed — and the script then fails on the far
+  side with a message about an unexpected token, several hops from the
+  window that wrote it. SwiftUI has no modifier for it here:
+  `textInputAutocapitalization` is iOS-only and `autocorrectionDisabled`
+  reaches spelling rather than substitution, so the view is made by hand
+  and six switches are thrown. Its own trap is `updateNSView`, where
+  assigning `string` unguarded rewrites the document as somebody types in
+  it and sends the insertion point to the end.
+  → [macOS was rewriting the script](docs/notes/snippets.md#macos-was-rewriting-the-script)
+
+- **A host or a group names a startup snippet by id, and `-` means it runs
+  nothing** (`Host.startupId`, `Group.startupId`, `Snippets.nothing`). By
+  id as an identity is, so renaming a snippet takes nothing with it and
+  there is no rename to follow; the export carries the **name**, as it does
+  an identity's. **It is inherited as everything else is** — the host's
+  own, then each group above (`Resolver.inherit`, `FromAbove`), credited to
+  whatever supplied it — and the walk has a third state, because one of the
+  answers is "nothing": empty already means "ask above", so a host under a
+  group that attaches to tmux needs a word of its own to opt out. That word
+  stops the walk, travels in the file, and **survives the snippet being
+  deleted**, since it is not an id and names none — `deleteSnippet` matches
+  on the id going rather than on anything set. No id can collide with it:
+  `Store.newID` writes sixteen hex characters, which a test pins rather
+  than assumes. Three places read the raw pointer rather than the resolved
+  name, so the editors can tell "nothing said" from "a group said nothing
+  runs" and word the two apart; `Resolved.startup` is empty for both,
+  because running nothing is running nothing. A pointer nothing answers to
+  falls through rather than resolving to nothing, as an unknown identity
+  does. Deleting a snippet clears every pointer in the same transaction and
+  says what stops running it (`Validation.deletionWarning`).
+  → [by id, and the word for nothing](docs/notes/snippets.md#by-id-and-the-word-for-nothing)
+
+- **A startup snippet is typed at a shell prompt, never on a timer**
+  (`StartupSnippet.readyToType`, `looksLikeAPrompt`). **The cut
+  implementation sent it 400ms after `.connected` and that is a password
+  given away**: `.connected` is `heardFromTheFarSide`, which is true of an
+  answered host-key question's own text and of a `Banner` the far side
+  prints **before** authentication — and characters typed at a pty before a
+  prompt arrives are buffered and handed to it when it comes, with echo
+  off, so the script's first line goes to the far end as a password
+  attempt in plain text, the only trace being a failure in that host's auth
+  log. Nothing noticed then because a tab typing a password came in on
+  2026-11-08, after that code was written. **No delay fixes it** — nothing
+  distinguishes "banner, then shell" from "banner, then password prompt" by
+  timing — and subtracting the host-key exchange from "the far side spoke"
+  closes only half of it, since a banner really is the far side. So the
+  signal is a **shell prompt**, which nothing prints before authentication
+  is done: the last non-blank row, trailing whitespace dropped, ending on
+  one of `$ # % > ❯`. The set is deliberately short, because every
+  character added is one more thing a banner could end a line with, and the
+  two kinds of wrong are not equal — a false positive is the failure this
+  exists to prevent, a false negative is a snippet that does not run, so an
+  exotic `PS1` costs the snippet and that is the way round to be wrong.
+  Beside it, no host-key question and no password prompt may be up: both
+  end on characters the prompt test would reject anyway, and are read for
+  themselves rather than trusted to fail it by luck. Asked **every look**,
+  with `startupSent` set only once the script has really gone, so one held
+  back by a prompt goes when the shell is there rather than being
+  abandoned; past `SessionProgress.settling` the watchdog stops reading the
+  screen and so stops asking. **ssh's own log with `-v` was the more honest
+  answer and was turned down on cost**: `diagnostics` is that log and
+  `SessionEnding` reads its last words, so filling it with `debug1:` lines
+  means filtering it, and the failure cards are too walked to risk for
+  this.
+  → [a prompt, not a timer](docs/notes/snippets.md#a-prompt-not-a-timer)
 - **A host or a group keeps a password of its own** beside its key, at the
   owner's word: the password in this Mac's keychain under
   `Keychain.account(host:)` or `(group:)` — an identity's under its bare id,
@@ -376,6 +494,20 @@ credentials, which is most of it.
   land in columns nothing reads and the tombstones are dropped.
   `Portable.export` writes 5 or below, names and no ids, as it always did for
   a dotfiles repository.
+- **Snippets went back to version 3, which was never reused.** 2 and 3 were
+  the credential and snippet sections, and `Portable` had already written
+  down that the numbers are not reused and the sections are still read — so
+  bringing snippets back needed no new version, nothing added to the
+  reader's range, and every export written before the cut now imports with
+  its snippets, where until 2026-12-07 both `snippets:` and `startup:` were
+  accepted, dropped and reported in `passedOver`. `Portable.version` is now
+  the **highest** version of anything a list uses rather than a cascade,
+  since one list can hold snippets (3), settings (4) and identities (5); a
+  list with no snippets is still a 1 or a 4. The section is **not** gated on
+  the version, where identities are: that gate exists because `identity`
+  changed meaning at 5, and `snippets:` has meant one thing wherever it
+  appears.
+  → [version 3](docs/notes/snippets.md#version-3-which-was-never-reused)
 - **The additive merge deletes nothing and blanks nothing, on purpose.**
   `Portable.merge` is what lets an ssh config be imported twice without the
   second pass wiping a tag added here in between. The fold was a second mode
@@ -2091,7 +2223,14 @@ credentials, which is most of it.
   Password row is 41pt, and at 516 both had 45.5, so it is 517. **A row's
   worth added by eye is a band of nothing shipped**: read it off the form's
   own scroll area instead — which `window-check.sh` now does on every run,
-  so this rule is checked rather than remembered.
+  so this rule is checked rather than remembered. **The Startup snippet row
+  (2026-12-07) moved neither height**, which is the one outcome worth
+  measuring rather than assuming: it lands on Advanced in both, where the
+  host editor's General was already the taller tab by over 80pt and where
+  the group editor had 45.5pt of spare against a row's 41. Driven that day
+  with each segment's click read back, both fit on both tabs — 765pt,
+  General form 526 and box 82, Advanced the same; 517pt, both tabs' form
+  368.
   **Each editor is drawn at its taller tab's height on both tabs**: a
   sheet is centred on its window, so one that changed height with the tab
   moved the tab control under the pointer, 7pt in the group editor and 27
@@ -2494,13 +2633,34 @@ credentials, which is most of it.
 
 ## Where it stands
 
-**This is cut back to an MVP.** Keys, credentials and snippets were built and
-have been taken out again; the convention above says what went and what it
-costs. What is left is the host list, the editor, tabs on real `ssh`, files
-over SFTP, and import and export — and that is what to finish before anything
-is added back.
+**This is cut back to an MVP.** Keys and credentials were built and have been
+taken out again; the convention above says what went and what it costs. What
+is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
+import and export — and, back at the owner's word, identities, passwords and
+snippets.
 
-**The newest of it is a sweep over the window** (2026-12-06), at the owner's
+**The newest of it is snippets** (2026-12-07), at the owner's word, in
+Termius' shape: a script kept by name, run in the session in front from
+Terminal ▸ Run Snippet or pasted onto its prompt, and attached to a host or a
+group as the one typed as soon as it connects — inherited as everything else
+is, with `-` for a host that runs nothing under a group that runs something.
+The manager is File ▸ Snippets…, a window like Identities. The hosts a
+snippet remembered running on did not come back, nor Termius' snippet
+packages, nor variables, which Termius does not have either.
+
+Two things in it are worth knowing before touching it. **The cut
+implementation's startup snippet was a password given away**: it typed 400ms
+after the session read as through, and "through" here is satisfied by an
+answered host-key question and by a banner the far side prints *before*
+authentication — so the script's first line could be handed to ssh's next
+password prompt, in plain text, with the only trace a failure in that host's
+auth log. It waits for a shell prompt now, which nothing prints before
+authentication is done. And **the store never dropped the old tables**: a list
+from 0.0.x still holds its snippets and its `startup` names, so v16 finds them
+there and translates the names into ids rather than handing somebody their
+scripts back with nothing attached to anything.
+
+**Before that was a sweep over the window** (2026-12-06), at the owner's
 word, and the first thing it did was take **syncing between Macs out**. It
 was built on 2026-11-30 and shipped in 0.3.0 and 0.4.0: a file in a folder
 they choose, or on one of their own hosts over SFTP, folded back in when it

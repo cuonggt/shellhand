@@ -340,4 +340,68 @@ nonisolated enum Validation {
         }
         return said + ". Nothing is deleted but the identity itself. \(cannotBeUndone)"
     }
+
+    /// What stops a snippet being saved, in words a form can show.
+    static func problem(with snippet: Snippet, among others: [Snippet]) -> String? {
+        let name = snippet.name.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty { return "A snippet needs a name." }
+        // `Snippets.nothing` is how a record says it runs nothing, and the
+        // export writes that word in the very field that otherwise names a
+        // snippet — so a snippet called it could not be told from the
+        // opt-out in a file. The store points by id and would not care; the
+        // file is why this rule exists.
+        if name == Snippets.nothing {
+            return "\(Snippets.nothing) is how a host says it runs nothing, so a snippet "
+                + "cannot be called that."
+        }
+        // The name is how an export names a host's startup snippet, so two
+        // the same would be ambiguous in any file this writes.
+        if others.contains(where: {
+            $0.id != snippet.id && $0.name.caseInsensitiveCompare(name) == .orderedSame
+        }) {
+            return "There is already a snippet called \(name)."
+        }
+        return nil
+    }
+
+    /// What deleting a snippet takes with it: everything pointing at it stops
+    /// pointing at anything, and stops running it on connecting.
+    ///
+    /// **There is no rename to follow**, for the reason the identity above
+    /// gives: a host and a group point at a snippet by id.
+    ///
+    /// The hosts counted are the ones it **reaches**, as the identity's are,
+    /// so a group that runs it on everything beneath says how many machines
+    /// that is rather than "1 group".
+    static func deletionWarning(
+        for snippet: Snippet, hosts: [Host] = [], groups: [Group] = []
+    ) -> String {
+        let name = snippet.name.trimmingCharacters(in: .whitespaces)
+        let reached = hosts.count {
+            !$0.effective.startup.isEmpty
+                && $0.effective.startup.caseInsensitiveCompare(name) == .orderedSame
+        }
+        let pointing = groups.filter { !snippet.id.isEmpty && $0.startupId == snippet.id }
+            .map(\.name)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+
+        var who: [String] = []
+        if reached > 0 { who.append(reached == 1 ? "1 host" : "\(reached) hosts") }
+        switch pointing.count {
+        case 0: break
+        case 1: who.append("the group \(pointing[0])")
+        case 2...3:
+            who.append(
+                "the groups \(pointing.dropLast().joined(separator: ", ")) and \(pointing.last!)")
+        default: who.append("\(pointing.count) groups")
+        }
+        guard !who.isEmpty else { return "Nothing runs it. \(cannotBeUndone)" }
+
+        let one = reached + pointing.count == 1
+        let whom = who.joined(separator: " and ")
+        let said = whom.prefix(1).uppercased() + whom.dropFirst()
+            + (one ? " runs" : " run") + " it on connecting, and "
+            + (one ? "stops" : "stop") + "."
+        return said + " Nothing is deleted but the snippet itself. \(cannotBeUndone)"
+    }
 }

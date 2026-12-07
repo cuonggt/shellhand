@@ -610,6 +610,19 @@ struct ContentView: View {
             // sit beside the hosts that use what it lists rather than
             // pinning them behind a sheet.
             openIdentities: { IdentitiesWindowController.show(store: store) },
+            // A window of its own too, for the reason Identities has one: a
+            // script is checked against the machine it is about to run on.
+            openSnippets: { SnippetsWindowController.show(store: store) },
+            snippets: store.snippetsByName,
+            // Straight onto the pty of the session in front, which is what
+            // running a snippet means: that shell has your directory, your
+            // variables and your sudo still cached, and a connection made
+            // fresh for the script would have none of it.
+            sendSnippet: { snippet, run in
+                let text = Snippets.forSending(snippet.script, run: run)
+                guard !text.isEmpty else { return }
+                frontSession?.send(text)
+            },
             // In a terminal, its scrollback; with the hosts in front, the
             // hosts — where ⌘F did nothing.
             find: {

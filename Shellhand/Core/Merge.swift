@@ -11,6 +11,7 @@ nonisolated extension Portable {
         var groups: [Shellhand.Group] = []
         var hosts: [Shellhand.Host] = []
         var identities: [Shellhand.Identity] = []
+        var snippets: [Shellhand.Snippet] = []
         var changes: [Change] = []
         var unchanged = 0
         /// Sections and fields the file carried that this app no longer
@@ -99,6 +100,55 @@ nonisolated extension Portable {
             identitiesByName[k] = now
         }
 
+        // The snippets next, for the reason the identities came first: a
+        // group or a host may name one. Matched by name against what is
+        // already here, so importing the same file twice points at the same
+        // record rather than making a second.
+        var snippetsByName: [String: Shellhand.Snippet] = [:]
+        for snippet in snapshot.snippets { snippetsByName[key(snippet.name)] = snippet }
+        for input in document.snippets {
+            let k = key(input.name)
+            let was = snippetsByName[k]
+            var now = was ?? Shellhand.Snippet()
+            now.name = input.name
+            // A file that says nothing keeps the script already here, as
+            // every other field works: import fills in and corrects, and
+            // never blanks.
+            now.script = pick(input.script, was?.script ?? "")
+            if was == nil {
+                now.id = Store.newID()
+                plan.snippets.append(now)
+                plan.note("snippet", now.name, "add")
+            } else if now != was! {
+                plan.snippets.append(now)
+                plan.note("snippet", now.name, "update")
+            } else {
+                plan.unchanged += 1
+            }
+            snippetsByName[k] = now
+        }
+
+        /// The id of the snippet a record runs on connecting, the opt-out as
+        /// itself, or nothing where the file says nothing.
+        ///
+        /// A name nothing answers to is **refused**, as an unknown identity
+        /// is and for the same reason: inventing an empty snippet would
+        /// leave the host running nothing while the import reported success.
+        func runs(_ name: String, by what: String) throws -> String {
+            let name = name.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { return "" }
+            // The opt-out is not a name and names no snippet: it travels as
+            // itself, so a host that runs nothing on one Mac runs nothing on
+            // the next.
+            guard !Snippets.optsOut(name) else { return Snippets.nothing }
+            guard let snippet = snippetsByName[key(name)] else {
+                throw PortableError(
+                    "\(what) runs snippet \"\(name)\" on connecting, which is neither in this "
+                        + "document nor already here")
+            }
+            return snippet.id
+        }
+
         /// The id of the identity a record names, or nothing where it names
         /// none.
         ///
@@ -153,6 +203,8 @@ nonisolated extension Portable {
             now.sshOptions = input.options.isEmpty ? was.sshOptions : input.options
             now.forwardAgent = input.forwardAgent ?? was.forwardAgent
             now.theme = pick(input.theme, was.theme)
+            now.startupId = pick(
+                try runs(input.startup, by: "group \"\(input.name)\""), was.startupId)
             if !input.parent.isEmpty {
                 guard let parent = groupsByName[key(input.parent)] else {
                     throw PortableError(
@@ -192,6 +244,8 @@ nonisolated extension Portable {
             if !input.options.isEmpty { now.sshOptions = input.options }
             now.forwardAgent = input.forwardAgent ?? was?.forwardAgent
             now.theme = pick(input.theme, was?.theme ?? "")
+            now.startupId = pick(
+                try runs(input.startup, by: "host \"\(input.name)\""), was?.startupId ?? "")
             // Where the file files it, or — a new host it leaves loose — the
             // group the import was given. A host naming a group nothing has
             // heard of creates it, exactly as typing an unknown group into
@@ -285,6 +339,7 @@ nonisolated extension Portable {
             || a.proxyJump != b.proxyJump
             || a.groupId != b.groupId || a.tags != b.tags || a.sshOptions != b.sshOptions
             || a.forwardAgent != b.forwardAgent || a.theme != b.theme
+            || a.startupId != b.startupId
     }
 
     static func edited(_ a: Shellhand.Group, from b: Shellhand.Group) -> Bool {
@@ -292,7 +347,7 @@ nonisolated extension Portable {
             || a.keyPath != b.keyPath || a.identityId != b.identityId
             || a.proxyJump != b.proxyJump
             || a.sshOptions != b.sshOptions || a.forwardAgent != b.forwardAgent
-            || a.theme != b.theme
+            || a.theme != b.theme || a.startupId != b.startupId
     }
 
     static func edited(_ a: Shellhand.Identity, from b: Shellhand.Identity) -> Bool {
