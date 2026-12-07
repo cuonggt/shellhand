@@ -39,7 +39,36 @@ nonisolated struct Host: Codable, Sendable, Identifiable, Hashable {
     /// keychain (`Keychain.account(host:)`). The password itself is never
     /// here, nor in the export: this says only that there is one, so the
     /// resolver can say whose reaches a host without a keychain read per row.
+    ///
+    /// **Kept whatever `logsInWith` says**, as the key path is: it records
+    /// that the keychain holds one, not that it is in use.
     var hasPassword: Bool = false
+    /// How it proves who it is, at the owner's word (2026-12-07): a key on
+    /// disk or a password in this Mac's keychain, never both.
+    ///
+    /// **A host used to give both**, and ssh tried the key and fell back on
+    /// the password — `SSHArgs.answering` builds the argv for exactly that.
+    /// What that cost was a form with two rows where only one of them was
+    /// ever the answer, and no way to say which. The same choice an identity
+    /// has had since v12, in the same words.
+    ///
+    /// `.key` by default, which is what every record written before this
+    /// reads as — and what nearly all of them meant.
+    var logsInWith: Identity.Kind = .key
+
+    /// The key path it **gives**, which is nothing where it logs in with a
+    /// password.
+    ///
+    /// The field keeps whatever was typed in it, so switching back restores
+    /// it; what changes is only what reaches a connection. That is
+    /// `Identity.keyGiven`'s rule, and it is here for the reason that one
+    /// exists: a path left in a hidden field went on being inherited with
+    /// nothing on screen showing it.
+    var keyGiven: String { logsInWith == .key ? keyPath : "" }
+
+    /// Whether a password of its own reaches it: one kept, and chosen.
+    var passwordGiven: Bool { logsInWith == .password && hasPassword }
+
     var proxyJump: String = ""
     var groupId: String = ""
     var tags: [String] = []
@@ -282,7 +311,34 @@ nonisolated struct Group: Codable, Sendable, Identifiable, Hashable {
     var identityId: String = ""
     /// Whether a password of the group's own is kept in this Mac's keychain
     /// (`Keychain.account(group:)`), for every host beneath that sets none.
+    /// Kept whatever `logsInWith` says, as the key path is.
     var hasPassword: Bool = false
+    /// How it proves who it is, at the owner's word (2026-12-07): a key on
+    /// disk or a password in this Mac's keychain, never both.
+    ///
+    /// **A host used to give both**, and ssh tried the key and fell back on
+    /// the password — `SSHArgs.answering` builds the argv for exactly that.
+    /// What that cost was a form with two rows where only one of them was
+    /// ever the answer, and no way to say which. The same choice an identity
+    /// has had since v12, in the same words.
+    ///
+    /// `.key` by default, which is what every record written before this
+    /// reads as — and what nearly all of them meant.
+    var logsInWith: Identity.Kind = .key
+
+    /// The key path it **gives**, which is nothing where it logs in with a
+    /// password.
+    ///
+    /// The field keeps whatever was typed in it, so switching back restores
+    /// it; what changes is only what reaches a connection. That is
+    /// `Identity.keyGiven`'s rule, and it is here for the reason that one
+    /// exists: a path left in a hidden field went on being inherited with
+    /// nothing on screen showing it.
+    var keyGiven: String { logsInWith == .key ? keyPath : "" }
+
+    /// Whether a password of its own reaches it: one kept, and chosen.
+    var passwordGiven: Bool { logsInWith == .password && hasPassword }
+
     var proxyJump: String = ""
     /// Reaches every host beneath it, after each host's own.
     var sshOptions: [String] = []

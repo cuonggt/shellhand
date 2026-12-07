@@ -236,11 +236,11 @@ nonisolated struct FromAbove: Sendable, Equatable {
                 user = parent.user
                 userFrom = parent.name
             }
-            if keyPath.isEmpty, !parent.keyPath.isEmpty {
-                keyPath = parent.keyPath
+            if keyPath.isEmpty, !parent.keyGiven.isEmpty {
+                keyPath = parent.keyGiven
                 keyPathFrom = parent.name
             }
-            if passwordAccount.isEmpty, parent.hasPassword, !parent.id.isEmpty {
+            if passwordAccount.isEmpty, parent.passwordGiven, !parent.id.isEmpty {
                 passwordAccount = Keychain.account(group: parent.id)
                 passwordFrom = parent.name
             }
@@ -381,7 +381,9 @@ nonisolated struct Resolver: Sendable {
     private func inherit(_ host: Host) -> Resolved {
         var out = Resolved(host: host)
         out.user = host.user
-        out.keyPath = host.keyPath
+        // `keyGiven`, not `keyPath`: a host that logs in with a password
+        // hands on no key, however much is left in the field it keeps.
+        out.keyPath = host.keyGiven
         out.proxyJump = host.proxyJump
         // Its own first: ssh keeps the first value it sees for a setting, so
         // gathering them nearest-first is the whole of the precedence.
@@ -397,7 +399,7 @@ nonisolated struct Resolver: Sendable {
         // Its own password, where it keeps one. One with no id has nowhere
         // it could have been filed: a machine typed into ⌘K, or a host not
         // saved yet.
-        if host.hasPassword, !host.id.isEmpty {
+        if host.passwordGiven, !host.id.isEmpty {
             out.passwordAccount = Keychain.account(host: host.id)
         }
 
@@ -417,11 +419,11 @@ nonisolated struct Resolver: Sendable {
                 out.user = group.user
                 out.userFrom = group.name
             }
-            if out.keyPath.isEmpty, !group.keyPath.isEmpty {
-                out.keyPath = group.keyPath
+            if out.keyPath.isEmpty, !group.keyGiven.isEmpty {
+                out.keyPath = group.keyGiven
                 out.keyPathFrom = group.name
             }
-            if out.passwordAccount.isEmpty, group.hasPassword, !group.id.isEmpty {
+            if out.passwordAccount.isEmpty, group.passwordGiven, !group.id.isEmpty {
                 out.passwordAccount = Keychain.account(group: group.id)
                 out.passwordFrom = group.name
             }

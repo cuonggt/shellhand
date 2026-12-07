@@ -84,6 +84,9 @@ nonisolated enum Portable {
         /// The snippet its hosts run on connecting, by name, or
         /// `Snippets.nothing` for a group that says they run none.
         var startup = ""
+        /// Nil where the file says nothing, which keeps what the store
+        /// already holds: an import fills in and corrects, and never blanks.
+        var logsInWith: Shellhand.Identity.Kind?
     }
 
     struct Host: Sendable, Equatable {
@@ -106,6 +109,8 @@ nonisolated enum Portable {
         /// The snippet it runs on connecting, by name, or `Snippets.nothing`
         /// for a host that says it runs none.
         var startup = ""
+        /// See `Group.logsInWith`.
+        var logsInWith: Shellhand.Identity.Kind?
         /// Whether the file carried forwarding rules for this host. The rules
         /// themselves are not kept — this app no longer forwards ports — but
         /// the key is accepted rather than refused, and what was passed over
@@ -182,6 +187,10 @@ nonisolated enum Portable {
         // claiming 5 and carrying an id is refused with the usual list
         // rather than half read.
         let stamped = out.version >= syncFrom
+        // **Gated like `key` and the stamps**, since the parser refuses a
+        // key it cannot account for: a file claiming 5 and carrying this
+        // word is refused with the usual list rather than half read.
+        let chooses = out.version >= logsInWithFrom
         if !stamped, top["deleted"] != nil {
             throw PortableError(
                 "this file says version \(out.version) and has deletions, which came in at "
@@ -251,7 +260,8 @@ nonisolated enum Portable {
                        allowed: Set(["name", "parent", "user", "identity", "jump", "credential",
                                  "options", "forward_agent", "theme", "startup"])
                            .union(named ? ["key"] : [])
-                           .union(stamped ? ["id", "revised"] : []),
+                           .union(stamped ? ["id", "revised"] : [])
+                           .union(chooses ? ["logs_in_with"] : []),
                        in: "a group")
             if fields["credential"] != nil { dropped.insert("credentials") }
             return Group(
@@ -266,7 +276,8 @@ nonisolated enum Portable {
                 options: try strings(fields, "options", in: "a group"),
                 forwardAgent: try flag(fields, "forward_agent", in: "a group"),
                 theme: try text(fields, "theme", in: "a group"),
-                startup: try text(fields, "startup", in: "a group"))
+                startup: try text(fields, "startup", in: "a group"),
+                logsInWith: try loginKind(fields, in: "a group"))
         }
         out.hosts = try each(top["hosts"], "hosts") { fields in
             try reject(unknown: fields,
@@ -274,7 +285,8 @@ nonisolated enum Portable {
                                  "credential", "tags", "options", "forward_agent", "theme",
                                  "startup", "forwards"])
                            .union(named ? ["key"] : [])
-                           .union(stamped ? ["id", "revised"] : []),
+                           .union(stamped ? ["id", "revised"] : [])
+                           .union(chooses ? ["logs_in_with"] : []),
                        in: "a host")
             if fields["credential"] != nil { dropped.insert("credentials") }
             var host = Host(
@@ -303,6 +315,7 @@ nonisolated enum Portable {
             host.forwardAgent = try flag(fields, "forward_agent", in: "a host")
             host.theme = try text(fields, "theme", in: "a host")
             host.startup = try text(fields, "startup", in: "a host")
+            host.logsInWith = try loginKind(fields, in: "a host")
             // Accepted, dropped and reported, for the reason above.
             host.hadForwards = fields["forwards"] != nil
             return host
@@ -349,7 +362,13 @@ nonisolated enum Portable {
             settings: hosts.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil }
                 || groups.contains { !$0.sshOptions.isEmpty || $0.forwardAgent != nil },
             identities: !identities.isEmpty,
-            snippets: !snippets.isEmpty)
+            snippets: !snippets.isEmpty,
+            // Only where a record actually chooses the password: a list of
+            // hosts that all log in with a key is the file it always was,
+            // and goes on importing into a copy that has never heard of
+            // this.
+            logins: hosts.contains { $0.logsInWith != .key }
+                || groups.contains { $0.logsInWith != .key })
         let named = number >= identitiesFrom
         /// What this file calls a key path.
         let keyField = named ? "key" : "identity"
@@ -399,7 +418,8 @@ nonisolated enum Portable {
                 if !group.proxyJump.isEmpty { fields.append(("jump", Node(group.proxyJump))) }
                 fields += written(
                     group.sshOptions, group.forwardAgent, group.theme,
-                    startup(group.startupId, in: snippetByID))
+                    startup(group.startupId, in: snippetByID),
+                    group.logsInWith)
                 return mapping(fields)
             })))
         }
@@ -426,7 +446,8 @@ nonisolated enum Portable {
                 }
                 fields += written(
                     host.sshOptions, host.forwardAgent, host.theme,
-                    startup(host.startupId, in: snippetByID))
+                    startup(host.startupId, in: snippetByID),
+                    host.logsInWith)
                 return mapping(fields)
             })))
         }
@@ -459,7 +480,8 @@ nonisolated enum Portable {
     /// The `-o` settings, the agent flag, the palette and the startup
     /// snippet, where there are any to write.
     private static func written(
-        _ options: [String], _ forwardAgent: Bool?, _ theme: String, _ startup: String = ""
+        _ options: [String], _ forwardAgent: Bool?, _ theme: String, _ startup: String = "",
+        _ logsInWith: Shellhand.Identity.Kind = .key
     ) -> [(String, Node)] {
         var out: [(String, Node)] = []
         if !options.isEmpty {
@@ -470,6 +492,11 @@ nonisolated enum Portable {
         }
         if !theme.isEmpty { out.append(("theme", Node(theme))) }
         if !startup.isEmpty { out.append(("startup", Node(startup))) }
+        // Only when it is not the default, as every other optional field
+        // here is written — and as an identity's own `kind` is.
+        if logsInWith != .key {
+            out.append(("logs_in_with", Node(logsInWith.rawValue)))
+        }
         return out
     }
 
@@ -504,6 +531,17 @@ nonisolated enum Portable {
     /// before the cut, and the files written then import now.
     static let snippetsFrom = 3
 
+    /// The version `logs_in_with` came in at: whether a host or a group
+    /// proves who it is with its key or its password, where before this both
+    /// reached a connection and ssh tried them in turn.
+    ///
+    /// It needs a number of its own, where snippets did not, because the
+    /// parser **refuses a key it cannot account for** — so a file carrying
+    /// this word would be turned away whole by any copy that has not heard
+    /// of it, rather than read with one field ignored. As permanent as the
+    /// files written under it.
+    static let logsInWithFrom = 7
+
     /// What a reader has to understand to read this file: the highest version
     /// of any section or field this list actually uses.
     ///
@@ -512,13 +550,35 @@ nonisolated enum Portable {
     /// stops being able to — and a list with snippets and no identities is a
     /// 3, which is what it would have been in 0.0.x.
     static func version(
-        settings: Bool = false, identities: Bool = false, snippets: Bool = false
+        settings: Bool = false, identities: Bool = false, snippets: Bool = false,
+        logins: Bool = false
     ) -> Int {
         var out = 1
         if snippets { out = max(out, snippetsFrom) }
         if settings { out = max(out, 4) }
         if identities { out = max(out, identitiesFrom) }
+        if logins { out = max(out, logsInWithFrom) }
         return out
+    }
+
+    /// How a record says it proves who it is, where it says.
+    ///
+    /// The same two words an identity's `kind` uses, read the same way: a
+    /// word that is neither is refused rather than quietly read as a key,
+    /// since the whole point of the field is which of the two reaches a
+    /// connection.
+    private static func loginKind(
+        _ fields: [String: Any], in what: String
+    ) throws -> Shellhand.Identity.Kind? {
+        let said = try text(fields, "logs_in_with", in: what)
+        guard !said.isEmpty else { return nil }
+        guard let kind = Shellhand.Identity.Kind(rawValue: said) else {
+            throw PortableError(
+                "\(what) has logs_in_with \"\(said)\" — they are "
+                    + Shellhand.Identity.Kind.allCases.map(\.rawValue)
+                        .sorted().joined(separator: " and "))
+        }
+        return kind
     }
 
     // MARK: reading helpers
@@ -608,10 +668,10 @@ extension Portable.Document {
     /// record, no two records of a kind sharing one, and an address on every
     /// host.
     nonisolated func validate() throws {
-        guard (1...Portable.syncFrom).contains(version) else {
+        guard (1...Portable.logsInWithFrom).contains(version) else {
             throw PortableError(
                 "this file says version \(version); this reads up to version "
-                    + "\(Portable.syncFrom)")
+                    + "\(Portable.logsInWithFrom)")
         }
         try unique(groups.map(\.name), "group")
         try unique(hosts.map(\.name), "host")

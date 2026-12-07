@@ -52,7 +52,12 @@ struct StartupField: View {
             } label: {
                 Text(label)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // **Trailing, with Colours and the agent's switch.** The rule
+            // the Advanced tab keeps is that what takes text is a field and
+            // what chooses from a list is a pop-up at the trailing edge —
+            // Group's picker is one, Colours' swatch is one — and this was
+            // the only one leading-aligned, so it lined up with neither.
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .help(help)
         }
     }

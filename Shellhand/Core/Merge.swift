@@ -205,6 +205,9 @@ nonisolated extension Portable {
             now.theme = pick(input.theme, was.theme)
             now.startupId = pick(
                 try runs(input.startup, by: "group \"\(input.name)\""), was.startupId)
+            // A file that says nothing keeps what is here, as every other
+            // field does.
+            now.logsInWith = input.logsInWith ?? was.logsInWith
             if !input.parent.isEmpty {
                 guard let parent = groupsByName[key(input.parent)] else {
                     throw PortableError(
@@ -246,6 +249,7 @@ nonisolated extension Portable {
             now.theme = pick(input.theme, was?.theme ?? "")
             now.startupId = pick(
                 try runs(input.startup, by: "host \"\(input.name)\""), was?.startupId ?? "")
+            now.logsInWith = input.logsInWith ?? was?.logsInWith ?? .key
             // Where the file files it, or — a new host it leaves loose — the
             // group the import was given. A host naming a group nothing has
             // heard of creates it, exactly as typing an unknown group into
@@ -339,7 +343,7 @@ nonisolated extension Portable {
             || a.proxyJump != b.proxyJump
             || a.groupId != b.groupId || a.tags != b.tags || a.sshOptions != b.sshOptions
             || a.forwardAgent != b.forwardAgent || a.theme != b.theme
-            || a.startupId != b.startupId
+            || a.startupId != b.startupId || a.logsInWith != b.logsInWith
     }
 
     static func edited(_ a: Shellhand.Group, from b: Shellhand.Group) -> Bool {
@@ -348,6 +352,7 @@ nonisolated extension Portable {
             || a.proxyJump != b.proxyJump
             || a.sshOptions != b.sshOptions || a.forwardAgent != b.forwardAgent
             || a.theme != b.theme || a.startupId != b.startupId
+            || a.logsInWith != b.logsInWith
     }
 
     static func edited(_ a: Shellhand.Identity, from b: Shellhand.Identity) -> Bool {

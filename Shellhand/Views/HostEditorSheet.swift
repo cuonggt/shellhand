@@ -98,7 +98,7 @@ struct HostEditorSheet: View {
     }
 
     /// What it gets, over the window it opens over.
-    private var height: CGFloat { SheetHeight.fitted(641, in: room.height) }
+    private var height: CGFloat { SheetHeight.fitted(718, in: room.height) }
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -144,7 +144,13 @@ struct HostEditorSheet: View {
         // its window, so one that changed height with the tab moved the tab
         // control under the pointer, 27pt over a tall window.
         //
-        // 641 is 765 less the 124 the command's box and its spacing took at
+        // **718 since 2026-12-07**, and this one does not fit the window at
+        // its default size — see below. General came back `SCROLLS short by
+        // 71` with the Identity row and Logs in with added and the Key and
+        // Password rows collapsed into one, so 641 + 71 is 712 and 718
+        // leaves six against the rounding in that read.
+        //
+        // 641 was 765 less the 124 the command's box and its spacing took at
         // `commandRoom`, which is the room the form was **guaranteed** under
         // the old layout — 492 — and fit in with about 28pt to spare. So the
         // form keeps exactly the tuning six months of measurement bought it,
@@ -159,6 +165,15 @@ struct HostEditorSheet: View {
         // the command's box used to give way first. One thing gives way
         // instead of two, and the thing that gives way is the one with a
         // scroll bar to say so.
+        //
+        // **And at 718 that is now the window's own default size**: 1106×720
+        // leaves 668 below its toolbar, so General scrolls there and fits
+        // only on a taller window — the README's 1220×798 gives 746. This
+        // editor has outgrown the sheet rather than been mis-measured: the
+        // rows it holds need more than a sheet centred on that window can
+        // ever be given. A window of its own is the answer and is planned;
+        // until then this is the honest state, and 718 is still strictly
+        // better than 641, which scrolled on every window.
         .frame(width: DialogSize.large, height: height)
         .onChange(of: previewKey) { tested = nil }
         .task(id: previewKey) {
@@ -233,21 +248,29 @@ struct HostEditorSheet: View {
             }
 
             Section("Connect with") {
-                // First, on a line of its own above the key: who logs in,
-                // typed or an identity picked, which fills the key in too.
+                // First, because it fills in the three rows under it.
+                identityRow
+                // Then who logs in, which an identity supplies where this is
+                // left empty.
                 userRow
-                row("Key", from: preview.effective.keyPathFrom, set: host.keyPath) {
-                    TextField("", text: $host.keyPath,
-                              prompt: Text(shown(preview.effective.keyPath,
-                                                 Self.keyExample(avoiding: keysInList))))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                logsInWithRow
+                // One or the other, at the owner's word (2026-12-07), where
+                // both reached a connection and ssh tried them in turn. The
+                // hidden one keeps what was typed in it.
+                if host.logsInWith == .key {
+                    row("Key", from: preview.effective.keyPathFrom, set: host.keyPath) {
+                        TextField("", text: $host.keyPath,
+                                  prompt: Text(shown(preview.effective.keyPath,
+                                                     Self.keyExample(avoiding: keysInList))))
+                            .textFieldStyle(.roundedBorder)
+                            .labelsHidden()
+                            .multilineTextAlignment(.leading)
+                    }
+                } else {
+                    passwordRow
                 }
-                // Beside the key, as ssh tries them: the key first, then this.
-                passwordRow
-                row("Jump host", from: preview.effective.proxyJumpFrom, set: host.proxyJump,
-                    picking: $host.proxyJump) {
+                row("Jump host", from: preview.effective.proxyJumpFrom,
+                    set: host.proxyJump) {
                     jumpField
                 }
             }
@@ -290,6 +313,7 @@ struct HostEditorSheet: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(EditorRowStyle())
     }
 
     /// What happens once you are on the host.
@@ -332,6 +356,7 @@ struct HostEditorSheet: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(EditorRowStyle())
     }
 
     /// `host:port`, as one row, because that is one place — two rows said
@@ -357,16 +382,48 @@ struct HostEditorSheet: View {
         .multilineTextAlignment(.leading)
     }
 
-    /// Who it logs in as, on a line of its own above the key: typed, or an
-    /// identity picked from the menu at the field's end (`UserField`), with
-    /// where an inherited user comes from beside it, as the key's says.
+    /// Which identity it logs in as, above the three rows it fills in.
+    private var identityRow: some View {
+        LabeledContent("Identity") {
+            IdentityRow(
+                identityId: $host.identityId, user: $host.user,
+                identities: store.identitiesByName)
+        }
+    }
+
+    /// Who it logs in as, on a line of its own above the key, with where an
+    /// inherited user comes from beside it, as the key's says. An identity
+    /// picked in the row above fills this in, and says so in that caption.
+    /// How it proves who it is: a key on disk or a password, never both.
+    ///
+    /// **Segmented, and starting where the fields start.** Two named answers
+    /// get a segmented control here — the shape agent forwarding was given up
+    /// for — and `alignment: .leading`, because a segmented control will not
+    /// stretch and `maxWidth: .infinity` alone centres it, which is what left
+    /// the Identities window's own "Logs in with" lined up with nothing.
+    ///
+    /// The row it hides keeps what was typed in it, so switching back
+    /// restores it; what changes is only what reaches a connection
+    /// (`Host.keyGiven`).
+    private var logsInWithRow: some View {
+        LabeledContent("Logs in with") {
+            Picker("", selection: $host.logsInWith) {
+                ForEach(Identity.Kind.allCases, id: \.self) { kind in
+                    Text(kind.title).tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private var userRow: some View {
         LabeledContent("User") {
             // On the field's baseline, as `row` sets its rows.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 UserField(
-                    user: $host.user, identityId: $host.identityId,
-                    identities: store.identitiesByName,
+                    user: $host.user,
                     prompt: shown(preview.effective.user, Self.userExample(avoiding: usersInList)))
                 if let userFrom {
                     FromCaption(
@@ -570,8 +627,8 @@ struct HostEditorSheet: View {
     /// offered — but it stays a field, because `user@bastion.example.com` is
     /// something ssh understands and the list cannot.
     private var jumpField: some View {
-        JumpHostField(
-            text: $host.proxyJump,
+        JumpHostPicker(
+            text: $host.proxyJump, hosts: otherHosts,
             prompt: shown(preview.effective.proxyJump, Self.jumpExample(
                 avoiding: store.snapshot.hosts.map(\.name) + [host.name])))
     }

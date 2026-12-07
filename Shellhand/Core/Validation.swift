@@ -214,9 +214,11 @@ nonisolated enum Validation {
         // What it gives the hosts beneath it, which goes with it.
         var gives: [String] = []
         if !group.user.trimmingCharacters(in: .whitespaces).isEmpty { gives.append("the user") }
-        if !group.keyPath.trimmingCharacters(in: .whitespaces).isEmpty { gives.append("the key") }
+        if !group.keyGiven.trimmingCharacters(in: .whitespaces).isEmpty { gives.append("the key") }
         // Its own, kept in the keychain, which deleting the group takes away.
-        if group.hasPassword { gives.append("the password") }
+        // What it **gives**, not what the keychain holds for it: a group
+        // that logs in with a key keeps its password and hands on none.
+        if group.passwordGiven { gives.append("the password") }
         if !group.proxyJump.trimmingCharacters(in: .whitespaces).isEmpty { gives.append("the jump host") }
         if group.forwardAgent != nil { gives.append("agent forwarding") }
         if !group.theme.isEmpty { gives.append("the palette") }

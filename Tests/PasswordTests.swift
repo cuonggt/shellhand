@@ -22,11 +22,17 @@ nonisolated struct PasswordTests {
         Resolver(groups: groups, hosts: hosts + [host], identities: identities).resolve(host)
     }
 
+    // **`logsInWith: .password` since 2026-12-07.** A record used to hand
+    // on both its key and its password and ssh tried them in turn; now it
+    // chooses, at the owner's word. So a fixture that keeps a password has
+    // to say it uses one — which is what the v17 migration writes for every
+    // record whose only credential was a password.
+
     // MARK: where a password sits in the walk
 
     @Test("a host's own password is filed under the host, and credited to nothing")
     func ownPassword() {
-        let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true)
+        let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true, logsInWith: .password)
         let out = resolve(host)
         #expect(out.passwordAccount == "host:h1")
         #expect(out.passwordFrom == "")
@@ -35,7 +41,7 @@ nonisolated struct PasswordTests {
 
     @Test("a group's password reaches a host that keeps none, credited to the group")
     func groupPassword() {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", groupId: "g1")
         let out = resolve(host, groups: [production])
         #expect(out.passwordAccount == "group:g1")
@@ -44,10 +50,10 @@ nonisolated struct PasswordTests {
 
     @Test("the walk is the user's: own, then the identity pointed at, then each group")
     func precedence() {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         // Its own beats everything above it.
         let own = Shellhand.Host(
-            id: "h1", name: "a", addr: "10.0.0.1", identityId: "i2", hasPassword: true, groupId: "g1")
+            id: "h1", name: "a", addr: "10.0.0.1", identityId: "i2", hasPassword: true, logsInWith: .password, groupId: "g1")
         #expect(resolve(own, groups: [production], identities: [switches]).passwordAccount == "host:h1")
         // The identity it points at beats its group's own.
         let pointed = Shellhand.Host(id: "h2", name: "b", addr: "10.0.0.2", identityId: "i2", groupId: "g1")
@@ -61,7 +67,7 @@ nonisolated struct PasswordTests {
 
     @Test("a group's own password beats the identity that same group points at")
     func groupBeforeItsIdentity() {
-        let production = Group(id: "g1", name: "Production", identityId: "i2", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", identityId: "i2", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", groupId: "g1")
         #expect(resolve(host, groups: [production], identities: [switches]).passwordAccount == "group:g1")
         // Without its own, the identity's.
@@ -73,8 +79,8 @@ nonisolated struct PasswordTests {
 
     @Test("a nearer group's password beats one further up")
     func nearerGroup() {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
-        let eu = Group(id: "g2", name: "EU", parentId: "g1", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
+        let eu = Group(id: "g2", name: "EU", parentId: "g1", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", groupId: "g2")
         let out = resolve(host, groups: [production, eu])
         #expect(out.passwordAccount == "group:g2")
@@ -85,7 +91,7 @@ nonisolated struct PasswordTests {
     /// it: a lookup under "host:" would be nobody's.
     @Test("a host with no id has no password of its own, whatever it says")
     func noID() {
-        let typed = Shellhand.Host(id: "", name: "typed", addr: "10.0.9.2", hasPassword: true)
+        let typed = Shellhand.Host(id: "", name: "typed", addr: "10.0.9.2", hasPassword: true, logsInWith: .password)
         #expect(resolve(typed).passwordAccount.isEmpty)
         #expect(!resolve(typed).effective.hasPassword)
     }
@@ -97,7 +103,7 @@ nonisolated struct PasswordTests {
         let above = FromAbove(of: eu, among: [production, eu], identities: [switches])
         #expect(above.passwordAccount == "i2")
         #expect(above.passwordFrom == "the switches identity")
-        let kept = Group(id: "g1", name: "Production", hasPassword: true)
+        let kept = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         let fromKept = FromAbove(of: eu, among: [kept, eu])
         #expect(fromKept.passwordAccount == "group:g1")
         #expect(fromKept.passwordFrom == "Production")
@@ -108,7 +114,7 @@ nonisolated struct PasswordTests {
     /// identity named Production where its hosts take the identity's.
     @Test("a group names whose password its hosts take: the identity it picks, then the groups above")
     func groupPassesDownAPassword() {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         let eu = Group(id: "g2", name: "EU", parentId: "g1")
         let above = FromAbove(of: eu, among: [production, eu], identities: [switches])
         // A password identity picked here comes before Production's own.
@@ -132,9 +138,9 @@ nonisolated struct PasswordTests {
     @Test("each stop on the way carries its own login and password, a hop's its own")
     func routeStops() {
         let bastion = Shellhand.Host(
-            id: "hb", name: "bastion", addr: "192.0.2.1", user: "ops", hasPassword: true)
+            id: "hb", name: "bastion", addr: "192.0.2.1", user: "ops", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(
-            id: "h1", name: "db-01", addr: "203.0.113.31", user: "deploy", hasPassword: true,
+            id: "h1", name: "db-01", addr: "203.0.113.31", user: "deploy", hasPassword: true, logsInWith: .password,
             proxyJump: "bastion")
         let route = resolve(host, hosts: [bastion]).route
         #expect(route.stops.map(\.user) == ["ops", "deploy"])
@@ -143,22 +149,35 @@ nonisolated struct PasswordTests {
 
     @Test("an unattended child answers a host's own password, under the host's account")
     func askpassForAHost() {
-        let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true)
+        let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true, logsInWith: .password)
         let out = Askpass.environment(for: resolve(host))
         #expect(Askpass.stops(from: out[Askpass.stopsVariable] ?? "").map(\.password) == ["host:h1"])
         #expect(out["SSH_ASKPASS_REQUIRE"] == "force")
         #expect(SSHArgs.unattended(resolve(host)) != SSHArgs.unattended)
     }
 
-    /// A host with both is meant to log in with the key and fall back on the
-    /// password, as a tab's ssh does — so the key leads where there is one.
+    /// A connection that a key **and** a password both reach is meant to log
+    /// in with the key and fall back on the password, as a tab's ssh does —
+    /// so the key leads where there is one.
+    ///
+    /// **One record can no longer carry both** (2026-12-07): it chooses. The
+    /// case is still reached the way it always mattered — the key from one
+    /// place in the walk and the password from another — which is a host
+    /// logging in with its own key under a group that keeps a password.
     @Test("an unattended child tries the key first where one is set, then the password")
     func keyFirst() {
+        let keeping = Group(
+            id: "g9", name: "Keeps one", hasPassword: true, logsInWith: .password)
         let keyed = Shellhand.Host(
-            id: "h1", name: "db-01", addr: "10.0.0.1", keyPath: "~/.ssh/id_ed25519", hasPassword: true)
-        #expect(SSHArgs.unattended(resolve(keyed)).contains(
+            id: "h1", name: "db-01", addr: "10.0.0.1", keyPath: "~/.ssh/id_ed25519",
+            groupId: "g9")
+        let both = resolve(keyed, groups: [keeping])
+        // The premise: both really do reach it, or the order below is an
+        // order over one thing.
+        #expect(!both.keyPath.isEmpty && !both.passwordAccount.isEmpty)
+        #expect(SSHArgs.unattended(both).contains(
             "PreferredAuthentications=publickey,keyboard-interactive,password"))
-        let bare = Shellhand.Host(id: "h2", name: "db-02", addr: "10.0.0.2", hasPassword: true)
+        let bare = Shellhand.Host(id: "h2", name: "db-02", addr: "10.0.0.2", hasPassword: true, logsInWith: .password)
         #expect(SSHArgs.unattended(resolve(bare)).contains(
             "PreferredAuthentications=keyboard-interactive,password"))
         // And with no password at all, every prompt off, as before.
@@ -174,7 +193,7 @@ nonisolated struct PasswordTests {
         let bastion = Shellhand.Host(
             id: "hb", name: "bastion", addr: "192.0.2.1", user: "ops", keyPath: "~/.ssh/bastion")
         let db = Shellhand.Host(
-            id: "h1", name: "db-01", addr: "203.0.113.31", user: "deploy", hasPassword: true,
+            id: "h1", name: "db-01", addr: "203.0.113.31", user: "deploy", hasPassword: true, logsInWith: .password,
             proxyJump: "bastion")
         let args = SFTPClient.arguments(resolve(db, hosts: [bastion]))
         let hop = try #require(args.first { $0.hasPrefix("ProxyCommand=") })
@@ -184,10 +203,17 @@ nonisolated struct PasswordTests {
         #expect(hop.contains("BatchMode=yes"))
         #expect(!hop.contains("PreferredAuthentications"))
 
-        // A bastion with a password of its own answers with it, key first.
+        // A bastion a password also reaches answers with it, key first —
+        // and since 2026-12-07 one record cannot carry both, so the key is
+        // the bastion's own and the password comes from the group it is
+        // filed under. That is the arrangement this was always about: each
+        // hop told its own way, worked out by its own walk.
+        let bastions = Group(
+            id: "gb", name: "Bastions", hasPassword: true, logsInWith: .password)
         var keeping = bastion
-        keeping.hasPassword = true
-        let both = SFTPClient.arguments(resolve(db, hosts: [keeping]))
+        keeping.groupId = "gb"
+        let both = SFTPClient.arguments(
+            resolve(db, groups: [bastions], hosts: [keeping]))
         let hopKeeping = try #require(both.first { $0.hasPrefix("ProxyCommand=") })
         #expect(hopKeeping.contains("PreferredAuthentications=publickey,keyboard-interactive,password"))
         #expect(!hopKeeping.contains("BatchMode=yes"))
@@ -218,7 +244,7 @@ nonisolated struct PasswordTests {
     @Test("a jump host's own password reaches the helper though the host keeps none")
     func helperForAHopOnly() {
         let bastion = Shellhand.Host(
-            id: "hb", name: "bastion", addr: "192.0.2.1", user: "ops", hasPassword: true)
+            id: "hb", name: "bastion", addr: "192.0.2.1", user: "ops", hasPassword: true, logsInWith: .password)
         let db = Shellhand.Host(
             id: "h1", name: "db-01", addr: "203.0.113.31", user: "deploy", proxyJump: "bastion")
         let out = Askpass.environment(for: resolve(db, hosts: [bastion]))
@@ -351,7 +377,7 @@ nonisolated struct PasswordTests {
 
     @Test("deleting a group that keeps a password says the password goes with it")
     func deletionSaysSo() {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(id: "h1", name: "db-01", addr: "10.0.0.1", groupId: "g1")
         let said = Validation.deletionWarning(for: production, groups: [production], hosts: [host])
         #expect(said.contains("The password it gives that host goes with it."))
@@ -359,9 +385,9 @@ nonisolated struct PasswordTests {
 
     @Test("the export carries no password, nor that there is one")
     func exportKeepsItOut() throws {
-        let production = Group(id: "g1", name: "Production", hasPassword: true)
+        let production = Group(id: "g1", name: "Production", hasPassword: true, logsInWith: .password)
         let host = Shellhand.Host(
-            id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true, groupId: "g1")
+            id: "h1", name: "db-01", addr: "10.0.0.1", hasPassword: true, logsInWith: .password, groupId: "g1")
         let text = try Portable.export(groups: [production], hosts: [host])
         // Past the header, which says none travels.
         let records = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
@@ -373,7 +399,20 @@ nonisolated struct PasswordTests {
         // being sure of.
         #expect(records.contains { $0.contains("db-01") }, "the export described no host")
         #expect(records.contains { $0.contains("Production") }, "the export described no group")
-        #expect(!records.contains { $0.lowercased().contains("password") })
+        // **The password itself, and that this Mac keeps one, never travel.**
+        // `hasPassword` is the column saying the keychain holds one, and it
+        // is written nowhere.
+        #expect(!records.contains { $0.lowercased().contains("has_password") })
+        #expect(!records.contains { $0.lowercased().contains("haspassword") })
+        // **What does travel is `logs_in_with`**, since 2026-12-07: how a
+        // record proves who it is, which is the same thing an identity's
+        // `kind` has carried since there were identities — "a password
+        // identity carries its kind and its user and no password at all".
+        // Without it a list moved to another Mac would arrive saying every
+        // host logs in with a key, and a password host would fail there with
+        // nothing to say why.
+        #expect(records.contains { $0.contains("logs_in_with: password") },
+                "the export lost how these log in")
     }
 }
 

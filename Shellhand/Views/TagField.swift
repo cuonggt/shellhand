@@ -29,6 +29,30 @@ struct TagField: View {
         return probe.firstBaselineOffsetFromTop
     }()
 
+    /// Where a **bordered** field puts its first baseline, from its top.
+    ///
+    /// The one above is borderless, which is what the typing field inside
+    /// the box is; this is what the rows around the box are — `.roundedBorder`
+    /// — and so what the row lines the box up against.
+    ///
+    /// **The box has to say this itself.** A row aligns on the first text
+    /// baseline, and the box's own came from `FlowLayout.explicitAlignment`,
+    /// which hands back its first subview's — a token's words, inset by the
+    /// capsule's own padding, where there is a token, and the typing field's
+    /// where there is not. So the row stood about 3.5pt lower than a field's
+    /// did, and moved as the first tag came and went. It is the same fault
+    /// `UserField.tokenBox` fixed by drawing its token over an unseen
+    /// rounded field; a flowing box cannot borrow a field's frame, because
+    /// it wraps, so it borrows only the baseline.
+    static let borderedBaseline: CGFloat = {
+        let probe = NSTextField(string: "")
+        probe.isBezeled = true
+        probe.bezelStyle = .roundedBezel
+        probe.font = .systemFont(ofSize: NSFont.systemFontSize)
+        probe.sizeToFit()
+        return probe.firstBaselineOffsetFromTop
+    }()
+
     var body: some View {
         // Read here, on the main actor: the alignment closure is Sendable,
         // and reading it in there was a warning on every build.
@@ -69,6 +93,10 @@ struct TagField: View {
             // from the fields above it at the left and 2pt taller.
             .padding(.vertical, 1)
             .fieldGround()
+            // Said rather than taken from whatever is first in the flow, so
+            // the row lines this up as it lines a field up — and so the box
+            // does not move when the first tag is added or taken off.
+            .alignmentGuide(.firstTextBaseline) { _ in Self.borderedBaseline }
 
             // In the room every field's menu stands in (`FieldMenu.room`), so
             // the box ends where the fields above it end: on its own, the

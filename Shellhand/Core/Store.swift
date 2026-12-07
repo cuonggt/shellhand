@@ -343,6 +343,44 @@ nonisolated final class Store: Sendable {
                 }
             }
         }
+        // How a host or a group proves who it is, at the owner's word
+        // (2026-12-07): a key on disk or a password, never both. The same
+        // column an identity has had since v12, in the same words and with
+        // the same default — so every record written before this reads as
+        // `key`, which is what nearly all of them meant.
+        //
+        // **The password column stays whatever this says.** `hasPassword`
+        // records that the keychain holds one, not that it is in use, so
+        // switching to a key and back finds it again — the rule
+        // `Identity.keyGiven` already keeps for the key path.
+        migrator.registerMigration("v17") { db in
+            for table in ["host_groups", "hosts"] {
+                let held = try String.fetchAll(
+                    db, sql: "SELECT name FROM pragma_table_info(?)", arguments: [table])
+                if !held.contains("logsInWith") {
+                    try db.alter(table: table) { t in
+                        t.add(column: "logsInWith", .text).notNull().defaults(to: "key")
+                    }
+                }
+                // **Backfilled, or an upgrade stops using somebody's
+                // password.** Before this column both a key and a password
+                // reached a connection and ssh tried them in turn, so a
+                // record whose only credential was a password worked — and
+                // defaulting it to `key` would have made it hand on nothing
+                // at all, which reads as "Permission denied" and nothing
+                // anywhere would say why.
+                //
+                // A record with **both** keeps `key`: that is the one ssh
+                // tried first, so it is the one that was working. A record
+                // with only a password is the case this has to catch. The key
+                // column is `identity`, as every store in existence spells
+                // it.
+                try db.execute(sql: """
+                    UPDATE \(table) SET logsInWith = 'password'
+                    WHERE hasPassword AND trim(identity) = ''
+                    """)
+            }
+        }
         return migrator
     }
 
@@ -541,6 +579,10 @@ nonisolated extension Group: FetchableRecord, PersistableRecord {
         forwardAgent = row["forwardAgent"]
         theme = row["theme"]
         startupId = row["startupId"]
+        // A kind nothing answers to reads as a key rather than failing the
+        // row, as an identity's does: a store written by something newer
+        // should cost at most the wrong field being shown.
+        logsInWith = Identity.Kind(rawValue: row["logsInWith"] ?? "") ?? .key
         revised = row["revised"]
     }
 
@@ -557,6 +599,7 @@ nonisolated extension Group: FetchableRecord, PersistableRecord {
         container["forwardAgent"] = forwardAgent
         container["theme"] = theme
         container["startupId"] = startupId
+        container["logsInWith"] = logsInWith.rawValue
         container["revised"] = revised
     }
 }
@@ -581,6 +624,7 @@ nonisolated extension Host: FetchableRecord, PersistableRecord {
         forwardAgent = row["forwardAgent"]
         theme = row["theme"]
         startupId = row["startupId"]
+        logsInWith = Identity.Kind(rawValue: row["logsInWith"] ?? "") ?? .key
         os = row["os"]
         osSeen = row["osSeen"]
         osName = row["osName"]
@@ -603,6 +647,7 @@ nonisolated extension Host: FetchableRecord, PersistableRecord {
         container["forwardAgent"] = forwardAgent
         container["theme"] = theme
         container["startupId"] = startupId
+        container["logsInWith"] = logsInWith.rawValue
         // The third edit. Missing it is the recorded trap: the field reads and
         // writes as its default for ever, with no error anywhere.
         container["os"] = os

@@ -437,7 +437,7 @@ nonisolated struct IdentityTests {
         #expect(UserField.caption(typed: "root", picked: nil, from: "Production") == nil)
         #expect(UserField.caption(
             typed: "root", picked: deploy, from: "the deploy identity") == nil)
-        // An identity picked here that names a user: its token says whose.
+        // An identity that names a user: the Identity row above says whose.
         #expect(UserField.caption(
             typed: "", picked: deploy, from: "the deploy identity") == nil)
         // One that names none leaves the user to whatever is above, which says so.
@@ -447,17 +447,11 @@ nonisolated struct IdentityTests {
         #expect(UserField.caption(typed: "", picked: nil, from: "") == nil)
     }
 
-    @Test("the grey user after a token is left out where it is the token's own name")
-    func typingPromptAfterAToken() {
-        // "deploy", logging in as deploy: the token says it once.
-        #expect(UserField.typingPrompt("deploy", after: deploy) == "")
-        // "operator", logging in as ops: worth saying.
-        #expect(UserField.typingPrompt("ops", after: operatorID) == "ops")
-        // One that names no user: the grey one is from above, whatever the
-        // identity is called — even a name it happens to share.
-        let laptop = Identity(id: "i5", name: "admin", keyPath: "~/.ssh/id_laptop")
-        #expect(UserField.typingPrompt("admin", after: laptop) == "admin")
-    }
+    // **`typingPrompt` went on 2026-12-07** with the token it was about: the
+    // identity moved to a row of its own (`IdentityRow`) at the owner's
+    // word, so there is no token for a grey user to stand after and no
+    // chance of saying one word twice. The rule it held is in this file's
+    // history if the choice is ever folded back into the field.
 
     @Test("a group's rows read the identity it picks before the groups above it")
     func groupPassesDownItsIdentity() {

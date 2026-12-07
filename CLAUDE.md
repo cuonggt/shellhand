@@ -413,8 +413,13 @@ credentials, which is most of it.
   record's own Add or Save (`HostStore.save(_:password:)`, the keychain
   first, then the flag, so the list never claims one the keychain refused).
   Deleting a host or a group takes its password away, and deleting a group
-  says so. **The export never carries it, nor that there is one**: a list
-  moved to another Mac arrives with nothing in its keychain. Under test the
+  says so. **The export carries neither the password nor that this Mac keeps
+  one**: `hasPassword` is written nowhere, and a list moved to another Mac
+  arrives with nothing in its keychain. **It does carry `logs_in_with`**
+  since 2026-12-07 — how a record proves who it is — which is the same thing
+  an identity's `kind` has carried since there were identities: without it a
+  list would arrive saying every host logs in with a key, and a password
+  host would fail on the far Mac with nothing to say why. Under test the
   store keeps passwords under a service of the test's own
   (`HostStore.keychainService`), or it would write the user's.
 - **A tab types a stored password at ssh's own prompt, once**
@@ -900,6 +905,61 @@ credentials, which is most of it.
   text and the chosen tags belong to the window, and the pane narrows to the
   sidebar's own matches (`SidebarRows.matches`) and says so: they narrowed
   the sidebar alone, beside a pane still listing everything.
+- **A host or a group logs in with a key or a password, never both**
+  (`logsInWith`, `keyGiven`, `passwordGiven`, the store's v17), at the
+  owner's word (2026-12-07), as an identity has since v12 and in the same
+  words. Before it both reached a connection and ssh tried them in turn —
+  which `SSHArgs.answering` still builds the argv for, since a key from one
+  place in the walk and a password from another still meet there. **The
+  hidden row keeps what was typed in it**, so switching back restores it;
+  what changes is only what reaches a connection, which is
+  `Identity.keyGiven`'s rule and exists for the same reason — a path left in
+  a hidden field went on being inherited with nothing on screen showing it.
+  **The migration backfills**, and leaving that out would have been the
+  worst bug in this app's history: a record whose only credential was a
+  password would have defaulted to `key` and handed on nothing, which reads
+  as "Permission denied" and says nothing anywhere. So a record with a
+  password and no key becomes `password`; one with both keeps `key`, since
+  that is the one ssh tried first. `hasPassword` still records that the
+  keychain holds one, not that it is in use, so `passwordGiven` is the thing
+  to read — `Validation.deletionWarning` and the group inspector both said
+  "the password" of a group that gives none until they were changed.
+- **Identity is a row of its own again** (`IdentityRow`, 2026-12-07), at the
+  owner's word, reversing the 2026-11-08 decision that folded it into the
+  User field as a token: what that bought was Termius's shape, and what it
+  cost was that the thing filling in the user, the key and the password was
+  a glyph at the end of one of them. A pop-up at the trailing edge, with
+  Group's and Colours'. `UserField` is a plain field again, and
+  `tokenBox` and `typingPrompt` went with the token — both are in the file's
+  history, and `tokenBox`'s trick of drawing over an unseen rounded field is
+  the part that took measuring.
+- **The jump host is a pop-up with Other… under it** (`JumpChoice`,
+  `JumpHostPicker`, 2026-12-07) — the shape the Group row already uses for
+  New group…, where a name typed sits under its menu rather than taking a
+  row of its own. **Other… is not decoration**: the resolver stops its walk
+  at a name it does not recognise and leaves it for ssh, so
+  `user@bastion.example.com`, or a name out of your own ssh config, is a
+  working jump host this app has never heard of — a pop-up of your hosts
+  alone would have taken it away in silence.
+- **Both editors' labels take one measured column** (`EditorLabel.column`,
+  `EditorRowStyle`, 2026-12-07): a grouped `Form` splits a `LabeledContent`
+  about half and half, and nothing in these editors asked for a width, so
+  against a 560pt form the labels — none of them long — were given 450 and
+  every field started past the middle of the sheet. The column is the widest
+  label either editor draws, in the font it is drawn in, as
+  `ValueRow.labelColumn` is for the inspector, so a label added later that
+  is wider moves it by itself. It also puts every control on one left edge,
+  which the Advanced tab did not have.
+- **A flowing box says its own baseline** (`TagField.borderedBaseline`,
+  2026-12-07): a row aligns on the first text baseline, and the tag box's
+  came from `FlowLayout.explicitAlignment`, which hands back its first
+  subview's — a token's words, inset by the capsule's own padding, where
+  there is a token, and the typing field's where there is not. So it stood
+  about 3.5pt lower than a field in its row and moved as the first tag came
+  and went. It is the fault `UserField.tokenBox` fixed by drawing over an
+  unseen rounded field; a flowing box wraps and so cannot borrow a field's
+  frame, only its baseline — and the probe for that is **bezeled**, where
+  `fieldBaseline` beside it is borderless for the typing field inside.
 - **A host's row says whether you are on it** (`Panes.liveMarks`,
   `Panes.Live`, 2026-12-07): the sidebar, the pane's list and its cards each
   draw the mark the strip draws (`StatusMark`), so six tabs open are visible

@@ -180,7 +180,7 @@ struct GroupInspector: View {
     /// own, or else whose its editor names (`GroupEditorSheet
     /// .passedPassword`) — said to be kept, and whose, and nothing of it.
     private func password(_ above: FromAbove) -> ValueRow? {
-        if group.hasPassword { return ValueRow("Password", HostDetailView.kept) }
+        if group.passwordGiven { return ValueRow("Password", HostDetailView.kept) }
         let from = GroupEditorSheet.passedPassword(picked: picked, above: above)
         return from.isEmpty ? nil : ValueRow("Password", HostDetailView.kept, from: from)
     }

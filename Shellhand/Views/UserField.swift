@@ -22,9 +22,6 @@ import SwiftUI
 /// names none leaves it, since it is then the only user there is.
 struct UserField: View {
     @Binding var user: String
-    @Binding var identityId: String
-    /// The identities to pick from, in the order the menu lists them.
-    let identities: [Identity]
     /// What leaving the field empty gives: the user inherited, the identity's
     /// own, or an example where there is none — never `—`.
     let prompt: String
@@ -33,104 +30,21 @@ struct UserField: View {
     /// one File ▸ Identities… draws.
     static let symbol = "person.badge.key"
 
-    /// The identity picked here, where the id answers to one. An id nothing
-    /// answers to is no identity to the resolver either, so the plain field
-    /// stands in its place.
-    private var picked: Identity? {
-        identityId.isEmpty ? nil : identities.first { $0.id == identityId }
-    }
-
     var body: some View {
-        // The field, then its menu in the room every field's menu stands in,
-        // as the jump host's row has them, so it ends where the key's ends.
-        HStack(spacing: 6) {
-            if let picked {
-                tokenBox(picked)
-            } else {
-                TextField("", text: $user, prompt: Text(prompt))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .multilineTextAlignment(.leading)
-            }
-            FieldMenu.room.overlay(alignment: .trailing) { menu }
-        }
-    }
-
-    /// The identity as a token that can be taken off, and room after it to
-    /// type a user in its place, drawn over a rounded field nobody sees: the
-    /// field sets the box's frame and its baseline, so the row stands as tall
-    /// with a token as with a user typed, and its label sits where a field's
-    /// words do. In the tag field's flowing box, whose baseline is its first
-    /// token's words, the box stood 4pt lower than a field and the row 4pt
-    /// taller, so picking an identity moved every row under it.
-    ///
-    /// The token is centred in the box, as a tag is; the typing field after
-    /// it stands on the unseen field's baseline, past an unseen token of the
-    /// same width. Centred with the token, its grey "cuong" after "work"
-    /// stood 3pt above the label's line: a borderless field draws its words
-    /// at its top, not its middle.
-    private func tokenBox(_ identity: Identity) -> some View {
-        // Read here, on the main actor: the alignment closure is Sendable.
-        let baseline = TagField.fieldBaseline
-        let token = Token(
-            title: identity.name, systemImage: Self.symbol,
-            removeLabel: "Stop using the \(identity.name) identity"
-        ) { identityId = "" }
-        return TextField("", text: .constant(""))
+        // **The plain field, since 2026-12-07.** The identity moved to a row
+        // of its own (`IdentityRow`), so this is a user and nothing else: no
+        // token standing in it, no menu at its end. What it still does is say
+        // in grey what leaving it empty would log in as — the identity's own
+        // user, or the one from above.
+        //
+        // The token and its menu are in this file's history if the choice is
+        // ever folded back in: `tokenBox` drew the token over an unseen
+        // rounded field so the row stood one height with it or without, which
+        // is the part that took measuring.
+        TextField("", text: $user, prompt: Text(prompt))
             .textFieldStyle(.roundedBorder)
             .labelsHidden()
-            .hidden()
-            .overlay(alignment: .leading) {
-                token
-                    .help("The \(identity.name) identity: \(identity.summary)")
-                    .padding(.horizontal, 5)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .fieldGround()
-            }
-            .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    token.hidden()
-                    TextField("", text: $user, prompt: Text(Self.typingPrompt(prompt, after: identity)))
-                        .textFieldStyle(.plain)
-                        // A grouped form's rows right-align their fields, and
-                        // that reaches in here, as it did in the tag field.
-                        .multilineTextAlignment(.leading)
-                        // The rest of the box, so a click anywhere after the
-                        // token lands in it.
-                        .frame(minWidth: 72, maxWidth: .infinity)
-                        .alignmentGuide(.firstTextBaseline) { d in d[.top] + baseline }
-                        .accessibilityLabel("User, in place of the identity's")
-                }
-                .padding(.horizontal, 5)
-            }
-    }
-
-    /// The identities, the one picked ticked; picking it again lets it go, as
-    /// a tag in the tag field's menu does.
-    private var menu: some View {
-        Menu {
-            if identities.isEmpty {
-                Text("No identities yet: File ▸ Identities… makes one")
-            }
-            ForEach(identities) { identity in
-                let on = identity.id == identityId
-                Button {
-                    if on { identityId = "" } else { pick(identity) }
-                } label: {
-                    Label(identity.name, systemImage: on ? "checkmark" : Self.symbol)
-                }
-            }
-        } label: {
-            Image(systemName: Self.symbol)
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .accessibilityLabel("Your identities")
-        .help("Log in as one of your identities")
-    }
-
-    private func pick(_ identity: Identity) {
-        (identityId, user) = Self.picking(identity, over: user)
+            .multilineTextAlignment(.leading)
     }
 
     /// What picking `identity` leaves in the field: its id, and a user typed
@@ -160,10 +74,4 @@ struct UserField: View {
     /// its own name, the usual way to name one, since the token already says
     /// it and "deploy deploy" would say one word twice. Where the identity
     /// names no user the grey one is from above, and stays whatever it is
-    /// called.
-    nonisolated static func typingPrompt(_ prompt: String, after identity: Identity) -> String {
-        let user = identity.user.trimmingCharacters(in: .whitespaces)
-        let name = identity.name.trimmingCharacters(in: .whitespaces)
-        return !user.isEmpty && user.caseInsensitiveCompare(name) == .orderedSame ? "" : prompt
-    }
 }

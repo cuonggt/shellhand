@@ -221,12 +221,25 @@ struct GroupEditorSheet: View {
                 // First, on a line of its own above the key, as in the host
                 // editor: who the hosts beneath log in as, typed or an
                 // identity picked, which fills the key in too.
+                // First, because it fills in the rows under it.
+                LabeledContent("Identity") {
+                    IdentityRow(
+                        identityId: $group.identityId, user: $group.user,
+                        identities: store.identitiesByName)
+                }
                 userRow(above)
-                let key = passedKey(above)
-                row("Key", value: key.value, from: key.from,
-                    example: HostEditorSheet.keyExample(avoiding: keysInList),
-                    text: $group.keyPath)
-                passwordRow(above)
+                logsInWithRow
+                // One or the other, as the host editor has it: the hidden
+                // row keeps what was typed in it, and only the chosen one
+                // reaches the hosts beneath.
+                if group.logsInWith == .key {
+                    let key = passedKey(above)
+                    row("Key", value: key.value, from: key.from,
+                        example: HostEditorSheet.keyExample(avoiding: keysInList),
+                        text: $group.keyPath)
+                } else {
+                    passwordRow(above)
+                }
                 row("Jump host", value: above.proxyJump, from: above.proxyJumpFrom,
                     example: HostEditorSheet.jumpExample(
                         avoiding: store.snapshot.hosts.map(\.name)),
@@ -237,6 +250,7 @@ struct GroupEditorSheet: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(EditorRowStyle())
     }
 
     /// What happens once you are on a host beneath it.
@@ -278,6 +292,7 @@ struct GroupEditorSheet: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(EditorRowStyle())
     }
 
     private var footer: some View {
@@ -357,10 +372,12 @@ struct GroupEditorSheet: View {
                 // every field in these rows ends at one edge.
                 HStack(spacing: 6) {
                     if let hosts {
-                        JumpHostField(text: text, prompt: value.isEmpty ? example : value)
-                        FieldMenu.room.overlay(alignment: .trailing) {
-                            JumpHostMenu(text: text, hosts: hosts)
-                        }
+                        // A pop-up of your hosts with Other… under it, as
+                        // the host editor has it: a jump host ssh knows and
+                        // this app does not is still a working one.
+                        JumpHostPicker(
+                            text: text, hosts: hosts,
+                            prompt: value.isEmpty ? example : value)
                     } else {
                         TextField("", text: text, prompt: Text(value.isEmpty ? example : value))
                             .textFieldStyle(.roundedBorder)
@@ -378,6 +395,22 @@ struct GroupEditorSheet: View {
         }
     }
 
+    /// How the hosts beneath prove who they are, where they say nothing
+    /// themselves: a key on disk or a password, never both. Segmented and
+    /// leading, as the host editor's is and for the reason recorded there.
+    private var logsInWithRow: some View {
+        LabeledContent("Logs in with") {
+            Picker("", selection: $group.logsInWith) {
+                ForEach(Identity.Kind.allCases, id: \.self) { kind in
+                    Text(kind.title).tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     /// Who the hosts beneath log in as, on a line of its own above the key:
     /// typed, or an identity picked in the field (`UserField`), as the host
     /// editor has it, with where an inherited user comes from beside it.
@@ -387,8 +420,7 @@ struct GroupEditorSheet: View {
             // On the field's baseline, as `row` sets its rows.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 UserField(
-                    user: $group.user, identityId: $group.identityId,
-                    identities: store.identitiesByName,
+                    user: $group.user,
                     prompt: user.value.isEmpty
                         ? HostEditorSheet.userExample(avoiding: usersInList) : user.value)
                 if let from = userFrom(above) {

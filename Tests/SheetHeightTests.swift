@@ -36,13 +36,18 @@ nonisolated struct SheetHeightTests {
     /// What is left above is the rule that still has a job: a sheet fits the
     /// room the window has under its toolbar, which is why the host editor at
     /// 720 hung below the window in 0.1.7.
-    @Test("the host editor asks for a height that fits the window at its default")
-    func hostEditorFitsTheDefaultWindow() {
-        // 641 over the 668 a 1106×720 window leaves below its toolbar: it
-        // fits whole, where every height this editor had before 2026-12-07
-        // was cut short there and had to decide what gave way.
-        #expect(SheetHeight.fitted(641, in: 668) == 641)
-        // And over the README's window, which has more room still.
-        #expect(SheetHeight.fitted(641, in: 746) == 641)
+    /// **The host editor has outgrown the sheet**, and this says so rather
+    /// than hiding it. At 718 — measured, General being `SCROLLS short by
+    /// 71` at 641 once it gained the Identity row and Logs in with — it is
+    /// taller than the 668 a 1106×720 window leaves below its toolbar, so it
+    /// is cut short there and its form scrolls. It fits on a taller window.
+    ///
+    /// A window of its own removes the cap altogether, which is the planned
+    /// answer; until then the number here is the honest one.
+    @Test("the host editor is now taller than the window's default size allows")
+    func hostEditorOutgrewTheSheet() {
+        #expect(SheetHeight.fitted(718, in: 668) == 668 - SheetHeight.margin)
+        // On the README's window it fits whole.
+        #expect(SheetHeight.fitted(718, in: 746) == 718)
     }
 }

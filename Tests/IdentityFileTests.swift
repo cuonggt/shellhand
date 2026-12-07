@@ -112,7 +112,7 @@ nonisolated struct IdentityFileTests {
     @Test("a version past what this reads is refused")
     func tooNew() {
         #expect(throws: PortableError.self) {
-            try Portable.parse("version: \(Portable.syncFrom + 1)")
+            try Portable.parse("version: \(Portable.logsInWithFrom + 1)")
         }
     }
 
