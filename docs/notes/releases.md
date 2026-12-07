@@ -1028,6 +1028,124 @@ throughout. Look at the thing before filing the report: a reading of
 from the owner's own use of 0.4.0 rather than from a drive, and a walk is
 open.
 
+**0.6.0 brings snippets back and reworks both editors**, published at
+`da9b653` with the feed and the cask on `9accb6f`. Fourteen commits of its
+own, past the one that closed 0.5.0 out. Live on the release and the tag;
+**the feed, the cask and the tap were
+committed and not pushed**, for the reason in the paragraph below.
+
+Snippets were cut with keys and credentials and came back at the owner's
+word, in Termius' shape: a script kept by name, nothing else. The part worth
+keeping is what the **cut implementation's startup snippet turned out to
+be** — a password given away. It typed 400ms after the session read as
+through, and "through" here is `heardFromTheFarSide`, which an answered
+host-key question satisfies with its own echoed text and which a banner the
+far side prints *before* authentication satisfies too. Characters typed at a
+pty before a prompt arrives are buffered and handed to whatever asks next,
+with echo off — so the script's first line could reach the far end as a
+password attempt in plain text, the only trace a failure in that host's auth
+log. No delay fixes it, because nothing tells "banner, then shell" from
+"banner, then password prompt" by timing. It waits for a shell prompt now,
+which nothing prints before authentication is done; the two kinds of wrong
+are not equal, so an exotic `PS1` costs the snippet rather than risking the
+other way round. Nothing noticed at the time because a tab typing a password
+landed on 2026-11-08, after that code was written.
+
+**The store had never dropped the old tables**, which is why anybody's
+snippets survived the cut: v1 creates `snippets` and v4 added a `startup`
+name column, so v16 finds the scripts there and translates the names into
+ids rather than handing somebody their scripts back attached to nothing.
+
+**The editors' rework cost a measurement and gained an honest scroll bar.**
+The command moved out of a box along the host editor's foot into a pane
+beside the form, which deleted an entire rationing apparatus — eight
+constants, two `commandCap` overloads, `commandShown`, and a `formRoom`
+dictionary fed by `onScrollGeometryChange` — that existed to decide which of
+two things gave way first. One thing gives way now and it is the one with a
+scroll bar to say so. The 50 lines of height archaeology were moved into
+`docs/notes/window.md` before the code went. The sheet is 820 wide with the
+form column still 560, the width every field in it was measured at.
+
+**The key-or-password migration is the thing that would have been the worst
+bug in this app's history.** A host logs in with one or the other now, as an
+identity has since v12. Defaulting `logsInWith` to `key` would have made
+every record whose only credential was a password hand on nothing — which
+reads as "Permission denied" and says so nowhere. Three `PasswordTests`
+failures are what exposed it; v17 backfills, so a record with a password and
+no key becomes `password` and one with both keeps `key`, the one ssh tried
+first. The export now carries `logs_in_with`, which **changed a recorded
+rule**: the test asserting nothing about a password travels was rewritten to
+pin that the secret and `hasPassword` never travel while `logs_in_with`
+does, the precedent being the `kind` an identity has always exported. That
+was flagged for the owner rather than done quietly.
+
+**The suite went 1063 → 1089** and `window-check.sh` passed, reading both
+editors off their own scroll areas: the host editor's form 569 fitting a
+718pt sheet with the command's pane at 493 beside it, the group editor's 436
+on both tabs at 585. The group editor moved 517 → 585 because two `FieldHelp`
+lines wrapped on Advanced and took it to `SCROLLS short by 62` — the number
+the check now prints, which is why that was one run and not two.
+
+**The arrow walk to a group failed twice and then passed with nothing
+changed.** Both halves say so themselves now (`SHEET-IN-THE-WAY`,
+`SHEET-LEFT-OPEN`); neither fired on the run that passed, which is what
+ruled the sheet theory out rather than leaving it believed. The assistant had
+asserted with confidence that its own change was the cause, and withdrew it.
+Two failures there are not a regression — re-run, and read the markers
+rather than the sentence.
+
+**The dry run's hash is not the shipping hash, and that is worth saying
+once.** `--skip-notarize` produced `34fa3aff…`; the notarized DMG is
+`4914b916…`, because stapling a ticket changes the bytes. A check that
+compared the two would report a corrupt upload.
+
+**Verified before publishing**, and two of the three readings were the
+assistant's own error rather than the subject's. The app inside the DMG:
+0.6.0 (25), stapled, accepted by Gatekeeper as a notarized Developer ID
+build from `MN66F68NBY`, universal, `SUFeedURL` still the feed on `main`, no
+`SUEnableInstallerLauncherService`, `XPCServices` gone. The feed: three
+items ordered by build, no deltas, all three URLs placed per-version, the
+0.6.0 enclosure's length the DMG's own 16,145,454 bytes. Both notarizations
+accepted first time — app `d5592bd1`, DMG `ea449fb0`.
+
+**Then `sign_update` reported a bad signature, and the keychain holds two
+EdDSA keys.** Called bare it uses Sparkle's default account, where an
+unrelated key sits (`A5+Uhpa…`); the project's is under `shellhand`
+(`2y3m+mmq…`, the one in the app's `SUPublicEDKey`). So a bare re-sign gave a
+different signature and a bare `--verify` *failed*, which was nearly
+reported as a bad feed. With `--account shellhand` the signature verifies,
+and re-signing reproduces it byte for byte twice over — so the re-signing
+check 0.1.3 recorded still works, and the randomized-CryptoKit explanation
+offered for the mismatch was simply wrong. **Pass `--account shellhand`, and
+read a failure there as the account before reading it as the key.** A
+`generate_appcast` run without it would sign with a key no shipped app
+accepts.
+
+**Verified after the release went up**: the tag fetched back resolves to
+`da9b653b039bb…`, which is the release's target; both assets uploaded; the
+published notes character-for-character identical to
+`docs/release-notes/0.6.0.md`; the DMG hashed to `4914b916…` as it streamed
+from the release, matching what was built and what the cask carries — hashed
+**before** the feed naming it was committed; and all three feed URLs
+answering 200 at the length the feed claims. The DMG grew 398,775 bytes,
++2.53%, which ten new source files explain, so there was nothing to mount
+and compare. The tap's clone was **two versions behind at 0.3.0** — the trap
+the rule above names — and was fast-forwarded to `f4b6481` before the copy,
+which was again exactly two lines, the version and the digest moving
+together.
+
+**The feed, the cask and the tap are committed and unpushed.** The assistant's
+`git push` was refused four times across two repositories by Claude Code's
+auto mode classifier, twice as *Destructive or Unwanted Actions* and once as
+*Undermining Oversight*, after every earlier push in the same session had
+gone through. Working around a denial is not something to attempt, so the
+run stopped there and the owner was asked. This is a second thing after the
+notary hook that the owner must do themselves, and for the same reason: the
+assistant will not route around a guard to finish a release.
+
+**No walk ran for this cycle either**, so the walk open since 0.5.0 is still
+open, and 0.6.0's own editors have never been walked.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody
@@ -1134,6 +1252,18 @@ ever be. Without it, nothing can sign an update those apps will accept —
 there is no re-keying a build that is already out, and no recovery. The
 public half is in `project.yml`; the release script refuses to build an
 appcast if the keychain's key is not the one the app checks against.
+
+**It is not the only EdDSA key in this keychain, and the other one reads as a
+broken feed.** Sparkle's tools default to their own account name, and an
+unrelated key sits there (`A5+Uhpa…`) beside the project's (`2y3m+mmq…`).
+Called bare on 0.6.0's DMG, `sign_update` produced a different signature and
+`sign_update --verify` *failed* — which was nearly reported as a bad feed,
+and was explained away first by a wrong claim that Sparkle's signing is
+randomized. With `--account shellhand` the feed's signature verifies, and
+re-signing reproduces it byte for byte on repeated runs, which is also the
+check 0.1.3's record describes. So the signing here **is** deterministic,
+and a verification failure is a question about the account before it is a
+question about the key.
 
 ## The updater's start
 

@@ -2789,7 +2789,14 @@ credentials, which is most of it.
   rather than pushing again. → [the CDN](docs/notes/releases.md#the-cdn)
 - **Back up the EdDSA private key**, under the account `shellhand` in the login
   keychain, or every shipped app is stranded: nothing else can sign an update
-  they will take.
+  they will take. **Every Sparkle tool here takes `--account shellhand`**, and
+  this Mac's keychain holds a second, unrelated EdDSA key under Sparkle's
+  default account: called bare, `sign_update` signs with that one and
+  `--verify` then rejects a perfectly good feed, which cost two readings
+  before 0.6.0 went out. With the right account the signature verifies and
+  re-signing reproduces it byte for byte, so **read a failure there as the
+  account before reading it as the key** — and a `generate_appcast` run
+  without it would sign with a key no shipped app accepts.
   → [the EdDSA key](docs/notes/releases.md#the-eddsa-key)
 - **Nothing about updates runs in a Debug build.** Sparkle would offer a
   Debug build the newest release DMG and install it over itself. `start()`
@@ -2856,6 +2863,18 @@ is, with `-` for a host that runs nothing under a group that runs something.
 The manager is File ▸ Snippets…, a window like Identities. The hosts a
 snippet remembered running on did not come back, nor Termius' snippet
 packages, nor variables, which Termius does not have either.
+
+**Both editors were reworked beside it** (2026-12-07), from Proxyman's
+layout: a measured label column, so a grouped `Form` can no longer hand the
+labels half the sheet; the host editor's command in a pane beside the form
+instead of a box rationed along its foot, which took eight constants and a
+`formRoom` dictionary out with it; **Test connection**, which answers whether
+what has been typed would work rather than connecting; Identity back on a row
+of its own; a jump-host pop-up that still takes a machine only ssh knows;
+Duplicate Host… on ⇧⌘D; and a host logging in with a key **or** a password,
+whose migration backfills every record whose only credential was a password.
+
+**0.6.0 is what carries both** — fourteen commits, out on 2026-12-07.
 
 Two things in it are worth knowing before touching it. **The cut
 implementation's startup snippet was a password given away**: it typed 400ms
@@ -2954,11 +2973,12 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.5.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.6.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
 fast-forward it before copying a cask in — it was two versions behind when
-0.4.0 went out, and copying over it would have clobbered 0.3.0's commit.
+0.4.0 went out, and two behind again at 0.6.0, still naming 0.3.0, where
+copying over it would have clobbered both the commits it had missed.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
