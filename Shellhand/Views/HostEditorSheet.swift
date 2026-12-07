@@ -54,6 +54,11 @@ struct HostEditorSheet: View {
     /// Whether Save forgets the one the host keeps.
     @State private var forgettingPassword = false
     @State private var tab: Tab = .general
+    /// Whether a test is running, and what the last one came to. Cleared
+    /// whenever the form changes, since a verdict about settings somebody
+    /// has since edited is a verdict about nothing.
+    @State private var testing = false
+    @State private var tested: ConnectionTest?
     @FocusState private var focus: Field?
     @Environment(\.dismiss) private var dismiss
 
@@ -155,6 +160,7 @@ struct HostEditorSheet: View {
         // instead of two, and the thing that gives way is the one with a
         // scroll bar to say so.
         .frame(width: DialogSize.large, height: height)
+        .onChange(of: previewKey) { tested = nil }
         .task(id: previewKey) {
             // Its own palette left out, so what the preview inherits is what
             // inheriting would give — `HostDetailView.inheriting`.
@@ -605,8 +611,69 @@ struct HostEditorSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
             }
+            Divider()
+            testFoot
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Trying the settings as typed, under the command they add up to.
+    ///
+    /// **Here rather than in the footer**, which holds Delete, Cancel and
+    /// Add: those commit or abandon the form, and this does neither. Under
+    /// the command is also where it means something — the thing it runs is
+    /// the line above it.
+    @ViewBuilder private var testFoot: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Button("Test connection") { test() }
+                    .controlSize(.small)
+                    .disabled(!showsCommand || testing)
+                if testing { ProgressView().controlSize(.small) }
+            }
+            if let tested {
+                Text(tested.headline(host: host.name))
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = tested.detail {
+                    Text(detail)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // ssh's own words, always, as every other card in this app
+                // shows them: what it meant is this app's reading, and the
+                // line is the thing somebody can search for.
+                if !tested.said.isEmpty {
+                    Text(tested.said)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if testing {
+                Text("Nothing is prompted for: a test that cannot ask a question waits a "
+                    + "bounded time and reports.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Self.commandInset + 4)
+        .padding(.vertical, 10)
+    }
+
+    /// Runs one, against the host as the form has it.
+    private func test() {
+        testing = true
+        tested = nil
+        Task {
+            let out = await store.test(filed)
+            testing = false
+            tested = out
+        }
     }
 
     private var footer: some View {

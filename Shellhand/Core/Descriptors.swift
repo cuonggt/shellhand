@@ -50,3 +50,24 @@ nonisolated extension Pipe {
         }
     }
 }
+
+/// A continuation that can only be resumed once.
+///
+/// `Process` can fail to start *and* — depending on when it died — still have
+/// had a termination handler attached, and resuming a checked continuation
+/// twice is a crash rather than a warning. This is the smallest thing that
+/// makes the two paths safe to write separately.
+nonisolated final class OneShot: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cont: CheckedContinuation<Int32?, Never>?
+
+    init(_ cont: CheckedContinuation<Int32?, Never>) { self.cont = cont }
+
+    func resume(_ value: Int32?) {
+        lock.lock()
+        let waiting = cont
+        cont = nil
+        lock.unlock()
+        waiting?.resume(returning: value)
+    }
+}

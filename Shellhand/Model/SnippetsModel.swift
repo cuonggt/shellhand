@@ -98,7 +98,26 @@ final class SnippetsModel {
     /// What `−` would do, which is not the same thing twice: a draft is
     /// discarded and a saved snippet is deleted, and the button says which.
     nonisolated static func lessTitle(draft: Bool) -> String {
-        draft ? "Discard this snippet" : "Delete this snippet"
+        "\(lessVerb(draft: draft)) this snippet"
+    }
+
+    /// The one verb, so the button and the key hint beside it cannot come to
+    /// disagree — which is the whole of why this is a function and not two
+    /// strings written out twice.
+    nonisolated static func lessVerb(draft: Bool) -> String {
+        draft ? "Discard" : "Delete"
+    }
+
+    /// What the footer says the ⌫ key does.
+    ///
+    /// **The only key in this window no menu shows.** Everything else here
+    /// is a button you can see or a key macOS puts in a menu of its own —
+    /// ⌘W closes it, Escape leaves it — where ⌫ on the list is a convention
+    /// the app obeys and nothing announces. Proxyman prints its list's keys
+    /// along the bottom for the same reason: its windows have no menu bar
+    /// entries to carry them.
+    nonisolated static func lessKey(draft: Bool) -> String {
+        "\(lessVerb(draft: draft)): ⌫"
     }
 
     // MARK: writing

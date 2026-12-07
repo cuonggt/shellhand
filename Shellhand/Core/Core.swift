@@ -297,6 +297,81 @@ actor Core {
         return id.isEmpty ? nil : (id, OSRelease.name(from: text))
     }
 
+    /// Tries a host's settings and says what happened, without opening a tab.
+    ///
+    /// **Resolved as typed, not as stored**: the editor asks about the form
+    /// in front of somebody, which for a host already in the list is not what
+    /// the store holds, and for a new one is not in the store at all. So the
+    /// `Host` handed in is resolved as it stands, exactly as a machine typed
+    /// into ⌘K is.
+    ///
+    /// **Plain ssh, not the sftp subsystem.** `osOf` goes through SFTP
+    /// because it wants a file; a test that did would fail every host with
+    /// the subsystem turned off, which is a false answer to the question
+    /// being asked. It runs `SSHArgs.testCommand` and comes straight back.
+    ///
+    /// Every hop gets `SSHArgs.testing(at:)`: a bounded wait, and never a
+    /// prompt — the editor is a sheet and there is nowhere in it to answer
+    /// ssh. A host whose password is in the keychain is still answered for,
+    /// since `unattended(at:)` hands those to the askpass helper; one typed
+    /// into the form and not yet saved is not, and the verdict says so.
+    func test(db: String, host: Host, fixed: [String] = []) async -> ConnectionTest {
+        let started = Date()
+        func since() -> Double { Date().timeIntervalSince(started) }
+
+        guard let snapshot = try? store(db).snapshot() else {
+            return ConnectionTest(
+                outcome: .failed, said: "the host list could not be read", seconds: since())
+        }
+        let resolved = resolver(snapshot).resolve(host)
+        let argv = SSHArgs.running(
+            resolved, SSHArgs.testCommand, fixed: TestRun.sshFixed + fixed,
+            each: { SSHArgs.testing(at: $0) })
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        process.arguments = argv
+        process.environment = Askpass.childEnvironment(for: resolved)
+        // Marked, and made where no terminal can fork in between — see
+        // `Forking`. stdin is closed rather than inherited: nothing may read
+        // from the terminal this app was launched from.
+        let errors = Pipe.marked()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errors
+
+        // **A cancel is recorded apart from a failure**, which is one of the
+        // three things the removed `Core/Command.swift` left behind for
+        // whenever something ran a program again. Here it is the deadline:
+        // ssh bounds each hop itself with ConnectTimeout, and this bounds the
+        // whole of a chain that somehow does not come back.
+        let whole = Double(SSHArgs.testConnectSeconds * max(1, resolved.endpoints.count) + 5)
+        let code: Int32? = await withCheckedContinuation { cont in
+            let once = OneShot(cont)
+            process.terminationHandler = { finished in once.resume(finished.terminationStatus) }
+            do {
+                try process.run()
+            } catch {
+                process.terminationHandler = nil
+                once.resume(nil)
+                return
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(whole))
+                if process.isRunning { process.terminate() }
+            }
+        }
+
+        // **After the child is gone, never before.** Reading ssh's stderr to
+        // the end waits for an end of file, which comes only once ssh has —
+        // the order `SFTPClient.connect` records. What ssh says here is a
+        // line or two, well inside a pipe's own buffer, so nothing is lost by
+        // waiting.
+        let said = (try? errors.fileHandleForReading.readToEnd())
+            .map { String(decoding: $0, as: UTF8.self) } ?? ""
+        return ConnectionTest.of(code: code, said: said, seconds: since())
+    }
+
     func closeSFTP(id: String) async {
         guard let client = sessions.removeValue(forKey: id) else { return }
         await client.close()

@@ -604,6 +604,22 @@ credentials, which is most of it.
   **Escape leaves**, through `onExitCommand` as the palette picker's does —
   this was the one dialog here with no keyboard way out, every other sheet
   binding Cancel to `.cancelAction` — and ⌫ on the list does what `−` does.
+  **Its footer names the ⌫ key** (`lessKey`, 2026-12-07), at the right-hand
+  end where Proxyman prints its own list's keys — and only that one, because
+  it is the only key in either manager window no menu carries: ⌘W and Escape
+  are macOS's own, `+` has no key at all, and everything else there is a
+  button you can see. **The verb is shared with the button** (`lessVerb`),
+  so the hint cannot come to say Delete over a `−` that would discard.
+  **The host pane gets none of this**, which is the other half of the
+  decision: ⌘E, ⇧⌘E, ⌘T, ⌘B, ⌘K and ⌘↩ are all on menu items already, which
+  is this app's recorded way of making a key findable and macOS's too, so a
+  strip under the list would say twice what the menu bar says — and the pane
+  has no footer, so one would cost the list vertical room and move a layout
+  measured to the point. **Nor does a default button get its key drawn on
+  it**: Proxyman labels Save & Activate ⌘S because ⌘S there is not obvious,
+  where ⏎ on a prominent Add and Escape on Cancel are what macOS means by
+  prominent and cancel, and labelling them would be the one thing in the
+  editors that did not look like a Mac.
   → [the footer's buttons](docs/notes/identities.md#the-footers-buttons)
   **In both editors an identity is picked in the User row**
   (`UserField`), at the owner's word (2026-11-08) and where Termius puts
@@ -2178,6 +2194,35 @@ credentials, which is most of it.
   `Image` there collapses to U+FFFC and draws nothing, while accessibility
   still reads it back.
   → [marks in a segment](docs/notes/window.md#marks-in-a-segment)
+- **Test connection is an answer, not an action** (`Core.test`,
+  `ConnectionTest`, 2026-12-07), which is what Proxyman's "Test your Rule"
+  is: the editor asks whether what has been typed would work and says so,
+  where connecting would dismiss the form and leave somebody reading a
+  terminal. It is **plain ssh running `true`**, never the sftp subsystem
+  `osOf` uses, which would fail every host with that subsystem off and give
+  a false answer to the question being asked; and the host is **resolved as
+  typed**, since for one already in the list that is not what the store
+  holds and for a new one there is nothing in the store at all. Every hop
+  gets `SSHArgs.testing(at:)` — a bounded wait, and never a prompt, because
+  the editor is a sheet with nowhere to answer ssh — through
+  `SSHArgs.running`, which is `subsystem` with the `-s` off and matters for
+  the reason that one does: without `each`, a bastion logging in with a key
+  in front of a host taking a password is told to try nothing but a
+  password. **255 is ssh's own failure and anything else is the far side's**,
+  so a status that is neither 0 nor 255 is a login that worked and a command
+  that did not — a `ForceCommand`, a shell that will not run one — which is
+  still a host reached. **What ssh said is read by `SessionEnding`**, the
+  terminal's own interpreter, so the same sentence cannot be explained two
+  ways; what this adds is the way **forward**, which differs, since a tab can
+  answer a host-key question and a test has nowhere to put a fingerprint.
+  **A password typed into the form is not tried**: the keychain files one
+  under the id a host only gets when it is written, and "Permission denied"
+  is exactly what that looks like, so the refusal says so. It sits under the
+  command in the pane rather than in the footer, which holds Delete, Cancel
+  and Add — those commit or abandon the form and this does neither — and the
+  thing it runs is the line above it. Driven against macOS's own `sshd`:
+  reached, refused, and a port with nothing on it, which is also what shows
+  it cannot hang at a prompt.
 - The problem and the preview command are **both shown**. The problem used to
   replace the command, which took it away exactly when you wanted to see what
   was wrong with it.

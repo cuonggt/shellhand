@@ -39,6 +39,15 @@ struct SnippetsView: View {
                     .help(lessTitle)
                     .disabled(snippets.editing == nil)
                 Spacer()
+                // Where Proxyman prints its list's keys, and for the reason
+                // it does: a key no menu carries is a key nobody finds. Only
+                // the one — ⌘W and Escape are macOS's own and announce
+                // themselves, and `+` has no key at all.
+                if snippets.editing != nil {
+                    Text(SnippetsModel.lessKey(draft: snippets.isDraft))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(12)
         }

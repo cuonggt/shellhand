@@ -542,5 +542,15 @@ nonisolated struct IdentityTests {
         // could only be got rid of by picking another row.
         #expect(IdentitiesModel.lessTitle(draft: true) == "Discard this identity")
         #expect(IdentitiesModel.lessTitle(draft: false) == "Delete this identity")
+        // The footer's key hint names the **same action** as the button it
+        // sits beside, in both states. Written out twice they would drift,
+        // which is why one verb feeds both — and this is what would catch
+        // somebody writing either of them out longhand again.
+        for draft in [true, false] {
+            let verb = IdentitiesModel.lessVerb(draft: draft)
+            #expect(IdentitiesModel.lessTitle(draft: draft).hasPrefix(verb))
+            #expect(IdentitiesModel.lessKey(draft: draft) == "\(verb): ⌫")
+        }
+        #expect(IdentitiesModel.lessVerb(draft: true) != IdentitiesModel.lessVerb(draft: false))
     }
 }

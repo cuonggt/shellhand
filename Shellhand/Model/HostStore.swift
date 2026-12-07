@@ -393,6 +393,12 @@ final class HostStore {
         await write { try await Core.shared.deleteSnippet(db: $0, id: snippet.id) }
     }
 
+    /// Tries a host's settings as they stand and says what happened, without
+    /// opening a tab on it.
+    func test(_ host: Host) async -> ConnectionTest {
+        await Core.shared.test(db: dbPath, host: host)
+    }
+
     /// What a host would inherit and what it would run, for a host being
     /// edited — saved or not.
     func preview(of host: Host) async -> HostPreview {

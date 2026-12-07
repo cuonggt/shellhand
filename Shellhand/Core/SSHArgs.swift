@@ -144,6 +144,44 @@ nonisolated enum SSHArgs {
               keepAlive: !resolved.configKeepsAlive) + [name]
     }
 
+    /// The argv for running one command on the host and coming straight
+    /// back, which is what a connection test is: ssh puts a remote command
+    /// where `subsystem` puts the subsystem's name, so this is that function
+    /// with the `-s` taken off.
+    ///
+    /// `each` matters here for the reason it matters to an sftp child: what
+    /// one end of the chain must not have overridden goes at the head of its
+    /// own ssh alone. Without it a bastion that logs in with a key, in front
+    /// of a host that takes a password, is told to try nothing but a
+    /// password — which is how SFTP came to be turned away at the bastion of
+    /// the commonest setup there is.
+    static func running(
+        _ resolved: Resolved, _ command: String, fixed: [String] = [], opts: [String] = [],
+        each: (@Sendable (Endpoint) -> [String])? = nil, ownKnownHosts: Bool = true
+    ) -> [String] {
+        build(resolved.endpoints, at: 0, fixed: fixed, extra: opts, each: each,
+              ownKnownHosts: ownKnownHosts && !resolved.configNamesKnownHosts,
+              keepAlive: !resolved.configKeepsAlive) + [command]
+    }
+
+    /// What a test runs on the far side: a shell builtin that exists
+    /// everywhere and says nothing. The point is reaching a shell at all —
+    /// anything that printed would have to be read, and anything not a
+    /// builtin is a `PATH` away from being somebody's false failure.
+    static let testCommand = "true"
+
+    /// How long a test waits for one hop, and how long the whole of it may
+    /// take. Per hop because ssh counts it per connection; a chain of three
+    /// may legitimately take three times as long as one.
+    static let testConnectSeconds = 10
+
+    /// The options a test adds to every hop: a bounded wait, and never a
+    /// prompt — the window is a sheet, and there is nowhere in it to answer
+    /// ssh.
+    static func testing(at end: Endpoint) -> [String] {
+        ["-o", "ConnectTimeout=\(testConnectSeconds)"] + unattended(at: end)
+    }
+
     // MARK: keeping a connection alive
 
     /// How long a connection may go quiet before ssh asks the far end to

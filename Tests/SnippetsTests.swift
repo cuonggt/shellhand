@@ -184,6 +184,21 @@ nonisolated struct SnippetsTests {
         #expect(!tmux.saysNothing)
     }
 
+    @Test("the footer's key hint names the same action as the − beside it")
+    func lessKeyAgrees() {
+        #expect(SnippetsModel.lessTitle(draft: true) == "Discard this snippet")
+        #expect(SnippetsModel.lessTitle(draft: false) == "Delete this snippet")
+        // One verb feeds the button and the hint, so they cannot come to
+        // disagree; this is what would catch either being written out
+        // longhand again.
+        for draft in [true, false] {
+            let verb = SnippetsModel.lessVerb(draft: draft)
+            #expect(SnippetsModel.lessTitle(draft: draft).hasPrefix(verb))
+            #expect(SnippetsModel.lessKey(draft: draft) == "\(verb): ⌫")
+        }
+        #expect(SnippetsModel.lessVerb(draft: true) != SnippetsModel.lessVerb(draft: false))
+    }
+
     // MARK: the words a row uses
 
     @Test("the inherit choice reads value-then-source, as a palette does")
