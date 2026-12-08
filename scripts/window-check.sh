@@ -1916,12 +1916,33 @@ end wordsIn
 
 tell application "System Events"
 	tell process "Shellhand"
+		-- **What the front window is after ⌘, is the premise of everything
+		-- below, and it was never asked.** The host window has an outline of
+		-- its own — the sidebar — so with ⌘, gone astray `findList` finds
+		-- *that*, `NO-SETTINGS-SIDEBAR` cannot fire, and the walk arrows the
+		-- host sidebar and reads the host window: a run on 2026-12-08 reported
+		-- "never reached the last pane" and printed All Hosts, Production and
+		-- Production's inspector grid as its evidence. Only one of those two
+		-- failures is this app's, which is the distinction the arrow walk
+		-- above was given on the same day. The counts are in the answer either
+		-- way, since an assertion whose evidence is printed only when it fails
+		-- cannot be audited from a passing run.
+		set hostTitle to name of front window as text
+		set wasCount to count of windows
 		keystroke "," using command down
 		delay 1.8
+		set nowCount to count of windows
 		set w to front window
+		set gotTitle to name of w as text
+		set seen to "windows " & (wasCount as text) & "->" & (nowCount as text) ¬
+			& " host=[" & hostTitle & "] front=[" & gotTitle & "]"
+		if gotTitle is hostTitle then
+			if nowCount is less than or equal to wasCount then return "NO-SETTINGS-WINDOW " & seen
+			return "SETTINGS-NOT-IN-FRONT " & seen
+		end if
 		set {sw, sh} to size of w
 		set side to my findList(w, 0)
-		if side is missing value then return "NO-SETTINGS-SIDEBAR"
+		if side is missing value then return "NO-SETTINGS-SIDEBAR " & seen
 		set focused of side to true
 		delay 0.5
 		-- General, Terminal, SFTP: two steps down from the first. It was
@@ -1939,7 +1960,7 @@ tell application "System Events"
 		-- `items`, `times`, `buttons`, `row`, `th` and `my`.
 		set w to front window
 		set paneTitle to name of w as text
-		set out to paneTitle & " at " & ((sh as integer) as text) & "pt" & my wordsIn(w, 0)
+		set out to paneTitle & " at " & ((sh as integer) as text) & "pt · " & seen & my wordsIn(w, 0)
 		keystroke "w" using command down
 		delay 0.8
 		return out
@@ -1947,9 +1968,22 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
+# **Raise the copy first, which this read alone did not** — found 2026-12-08
+# by auditing every `osascript` here for a `raise` since the last one, the
+# sweep that found two on 2026-12-07 and missed this. Every other read that
+# drives the app has one on the line above it; this one's nearest was 110
+# lines back, before the group editor. Behind another app ⌘, is worse than a
+# stale read: the keystroke goes to whatever *is* in front — in Chrome it
+# opens Chrome's own settings — so the run types into somebody else's app and
+# then blames the pane walk.
+raise
 settings_pane=$(osascript -e "$SETTINGSPANE" 2>&1)
 case "$settings_pane" in
-    NO-SETTINGS-SIDEBAR*) fail "Settings has no sidebar list to arrow through" ;;
+    NO-SETTINGS-WINDOW*) fail "⌘, opened no window at all, so Settings never came up
+       and the host window was still in front: ${settings_pane#NO-SETTINGS-WINDOW }" ;;
+    SETTINGS-NOT-IN-FRONT*) fail "Settings opened behind the host window, so arrowing
+       from here would drive the host sidebar: ${settings_pane#SETTINGS-NOT-IN-FRONT }" ;;
+    NO-SETTINGS-SIDEBAR*) fail "Settings has no sidebar list to arrow through: $settings_pane" ;;
     SFTP*) ;;
     *) fail "arrowing the Settings sidebar never reached the last pane: $settings_pane" ;;
 esac
@@ -1978,7 +2012,7 @@ case "$settings_pane" in
     *"The rest wait their turn"*) ;;
     *) fail "the SFTP pane does not say what queueing transfers does: $settings_pane" ;;
 esac
-echo "window-check: Settings opens at 757pt and its sidebar arrows to the SFTP pane"
+echo "window-check: Settings opens at 757pt and its sidebar arrows to the SFTP pane — ${settings_pane%% |*}"
 
 # At its narrowest the window survives picking a group. The middle column's
 # minimum moved with what it showed — a group raised it 34pt — so a window

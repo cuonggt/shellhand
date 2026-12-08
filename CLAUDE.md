@@ -166,7 +166,19 @@ window, so every `Edit Group…` reads as disabled, while the keys go to
 whatever *is* in front and the selection never moves — so the first answers
 "no group", word for word what a sidebar with no groups would answer. It
 did, against a build whose sidebar had drawn Production and EU twenty lines
-above. **Each tab's form is told from the command's box by
+above. **A third did not, found 2026-12-08** by the same audit, which the
+2026-12-07 sweep had missed: the Settings read, whose nearest `raise` was
+110 lines back, before the group editor. Behind another app ⌘, is worse
+than a stale read — the keystroke goes to whatever *is* in front, and in
+Chrome it opens Chrome's own settings — and the check could not say so,
+because the host window has an outline of its own: `findList` found the
+sidebar, `NO-SETTINGS-SIDEBAR` never fired, and the walk arrowed the host
+sidebar and reported "never reached the last pane" over All Hosts,
+Production and Production's inspector grid. It asks what the front window
+is before arrowing it, and answers `NO-SETTINGS-WINDOW` or
+`SETTINGS-NOT-IN-FRONT` apart from the pane walk's own failure, with the
+window counts in the answer either way so a passing run can be audited.
+**Each tab's form is told from the command's box by
 height**, measured 2026-12-06 at two window heights: the host editor's sheet
 has two scroll areas as direct children, the form 560×553 and the box
 528×59 under it, where the group editor, drawing no command, has the form
