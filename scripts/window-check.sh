@@ -1129,6 +1129,147 @@ ident_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
        draft the + made was written to the store with nothing ever typed into it"
 echo "window-check: the abandoned identity draft was not written"
 
+# --- closing inside the debounce writes what was typed --------------------
+#
+# **The one arm of either manager window that stayed a drive by hand**, and
+# the 500ms debounce is why: `flush()` cancels `pendingSave` and writes now,
+# where the pending task is `[weak self]` behind a `guard let self`, so a
+# window that closes and releases its model drops whatever was waiting.
+# Focus, type and close have to happen in one process, or the timer writes
+# the record by itself and this arm passes over nothing.
+#
+# **It is also the premise the arm above was missing.** "The abandoned draft
+# was not written" is a count of 1, which a `+` that made no draft at all
+# satisfies, and so does a flush that never runs. This types into the same
+# draft, closes the same way, and requires the name to be in the store — so
+# the 1 above means dropped, rather than nothing having happened.
+#
+# **The gap is measured from the last character and printed either way**,
+# because the whole claim rests on it being inside the 500ms: over that and
+# the timer could have written the record, so it fails rather than passing
+# for the wrong reason. It reads about 100ms here. Walking the list for the
+# typed name in place of reading the field cost 256ms of that budget,
+# measured, and says nothing the store does not — a name that reaches the
+# store reached the model.
+read -r -d '' IDENTITIES_FLUSH <<'APPLESCRIPT'
+use framework "Foundation"
+use scripting additions
+
+-- `current date` is whole seconds and `NSDate's date()` will not parse here,
+-- AppleScript reading `date` as its own keyword. Uptime takes the coercion.
+on upMs()
+	return (current application's NSProcessInfo's processInfo()'s systemUptime) as real
+end upMs
+
+tell application "System Events" to tell process "Shellhand"
+	set live to "?"
+	try
+		set live to enabled of menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1 as text
+	end try
+	if live is not "true" then return "ITEM-DEAD " & live
+	click menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1
+	delay 1.2
+	set w to first window whose title is "Identities"
+	set g to UI element 1 of w
+	set made to "NO-PLUS"
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		try
+			if (value of attribute "AXHelp" of b as text) is "New identity" then
+				click b
+				set made to "clicked"
+				exit repeat
+			end if
+		end try
+	end repeat
+	if made is "NO-PLUS" then return "NO-PLUS"
+	delay 1
+	-- The form is the last group in the split group: the list is the first and
+	-- the splitter sits between them, so this survives an index shift.
+	set sp to UI element 1 of g
+	set far to missing value
+	repeat with i from 1 to (count of UI elements of sp)
+		set cand to UI element i of sp
+		try
+			if (role of cand as text) is "AXGroup" then set far to cand
+		end try
+	end repeat
+	if far is missing value then return "NO-FORM-SIDE"
+	set formG to UI element 1 of (UI element 1 of far)
+	set fld to missing value
+	set hit to false
+	repeat with i from 1 to (count of UI elements of formG)
+		set kid to UI element i of formG
+		set r to ""
+		try
+			set r to role of kid as text
+		end try
+		if r is "AXStaticText" then
+			try
+				if (value of kid as text) is "Name" then set hit to true
+			end try
+		else if r is "AXTextField" then
+			if hit then
+				set fld to kid
+				exit repeat
+			end if
+		end if
+	end repeat
+	if fld is missing value then return "NO-NAME-FIELD"
+	-- Typed, never `set value`, which writes the NSTextField and leaves the
+	-- binding holding the old one.
+	set focused of fld to true
+	delay 0.4
+	keystroke "halfTyped"
+	set t0 to my upMs()
+	set took to ""
+	try
+		set took to value of fld as text
+	end try
+	if took is not "halfTyped" then return "TYPED-NOTHING [" & took & "]"
+	-- Its own close button, the only path to `windowWillClose`.
+	set shut to "NO-CLOSE-BUTTON"
+	repeat with i from 1 to (count of UI elements of w)
+		set b to UI element i of w
+		try
+			if (description of b as text) is "close button" then
+				click b
+				set shut to "clicked"
+				exit repeat
+			end if
+		end try
+	end repeat
+	if shut is not "clicked" then return "NO-CLOSE-BUTTON"
+	set t1 to my upMs()
+	return "FLUSH typed=[" & took & "] gapMs=" & (((t1 - t0) * 1000) as integer)
+end tell
+APPLESCRIPT
+
+raise
+ident_flush=$(osascript -e "$IDENTITIES_FLUSH" 2>&1)
+case "$ident_flush" in
+    ITEM-DEAD*) fail "File ▸ Identities… would not reopen for the flush: $ident_flush" ;;
+    NO-PLUS*) fail "the Identities footer has no + to make a draft with" ;;
+    NO-FORM-SIDE*) fail "the Identities window has no form beside its list, so the Name field cannot be found" ;;
+    NO-NAME-FIELD*) fail "the Identities form has no field after its Name label" ;;
+    TYPED-NOTHING*) fail "the name typed with real key events never reached the field, so what a close
+       writes could not be read here: $ident_flush" ;;
+    NO-CLOSE-BUTTON*) fail "the Identities window has no close button, which is the only path to
+       windowWillClose and so the only path to the flush" ;;
+    FLUSH*) ;;
+    *) fail "could not drive the flush on close: $ident_flush" ;;
+esac
+flush_gap=${ident_flush##*gapMs=}
+[ "$flush_gap" -lt 500 ] 2>/dev/null \
+    || fail "the close landed ${flush_gap}ms after the last character, outside the 500ms debounce
+       — so the timer could have written the record and this arm proves nothing"
+sleep 1.5
+flush_rows=$(sqlite3 "$db" "select count(*) from identities where name = 'halfTyped'" 2>&1)
+[ "$flush_rows" = "1" ] \
+    || fail "the identities table answers \"$flush_rows\" rows named halfTyped where it should
+       answer 1 — a name typed and the window closed ${flush_gap}ms later was lost"
+echo "window-check: closing inside the debounce wrote the half-typed name — $ident_flush"
+
 # --- Snippets is a window of its own too ----------------------------------
 #
 # **Nothing automated had ever opened this one either.** The Snippets window

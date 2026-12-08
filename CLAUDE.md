@@ -119,10 +119,12 @@ anything of, then Discard off one the run's own `+` makes, with the verb
 taken off the button so the ⌫ hint cannot be read back to itself — and
 `select count(*) from identities` answering 1 afterwards, since `flush()`
 returns early on a record `Validation.problem` refuses and nothing had said
-so. **None of it has been driven against the app yet**: the screen was
-locked, and nothing is concluded from behind a lock, so every arm is so far
-proven only against a crafted reading — eleven of them, plus three
-databases. The flush on close is still the drive by hand.
+so. **All of it was driven on 2026-12-08**, where this had said none of it
+had been: the screen was locked when that was written, and nothing is
+concluded from behind a lock, so every arm stood on a crafted reading —
+eleven of them, plus three databases — until a run put each to the app and
+every one came back green. **The flush on close is driven too, since the
+same day**, and was the last arm of either manager window to stay by hand.
 
 **The same window is held for snippets**, driven for the first time on
 2026-12-07: File ▸ Snippets… there and live with an **empty** list, which is
@@ -651,8 +653,17 @@ credentials, which is most of it.
   debounce, so those stayed the drive by hand **here** — the snippets block
   makes its draft by clicking `+`, so the first of the two was drivable all
   along. **It was borrowed on 2026-12-08** and the two titles are in the
-  script; it is the flush alone that stays by hand now. That borrow is
-  **written and not yet driven**, proven against crafted readings only.
+  script; the flush went in beside it the same day and **both are driven**,
+  where this had said the borrow was written and not yet driven. The flush
+  arm types with real key events, reads the field back to say they landed,
+  closes by the window's own button and **measures the gap from the last
+  character** — about 95ms against the debounce's 500 — because past that
+  the pending task could have written the record itself and the arm would
+  prove nothing, so it fails rather than passing for the wrong reason. It
+  is also **the premise for the arm above it**: a count of 1 for a draft
+  nobody typed into is satisfied by a `+` that made no draft at all, and by
+  a flush that never runs, where this shows the same `+` and the same close
+  writing once something is typed.
   → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
@@ -1480,6 +1491,16 @@ credentials, which is most of it.
   clicked. Left alone, macOS hands a window's keyboard to its first text
   field — the search — where ↓ and Return reached nothing, in every release
   up to 0.1.3. `window-check.sh` checks it as the window comes up.
+  **It has been seen to fail once in six runs**, on 2026-12-08: the check
+  polls for three seconds and then reported `AXOutline 316`, which is the
+  pane's own list and not the sidebar's, against a build whose five other
+  runs that sitting all passed it. 316 is also the width this Mac's
+  autosaved divider gives the sidebar, which the run borrows with the
+  preferences domain — so the offset names the pane's list rather than
+  explaining why the keyboard was in it. Nothing is concluded from one
+  reading: build a reproducer and measure both arms before holding a
+  theory, and until then read a failure here as possibly this and not
+  certainly a regression.
 - **It is called SFTP, everywhere**, at the user's word — **don't re-argue
   it**. Anything still called Files is a spot the rename missed, except
   `setFrameAutosaveName("FilesWindow")`, which must not change or every saved
