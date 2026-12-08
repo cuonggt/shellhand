@@ -911,6 +911,145 @@ awk -v box="$plus_box" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 40 && d[2] >=
        box gives them — which is the size of the Done they were measured against"
 echo "window-check: the Identities footer's + and − are both $plus_box"
 
+# **What `−` says is read, where it was only printed.** The footer read
+# above has carried `minusSays` since this window was first driven and
+# nothing has ever asked anything of it — which is the shape the Advanced
+# segment and the editors' scroll areas each had, a number printed under a
+# word nobody checked. The verb is the whole of that button: "Delete this
+# identity" over a row in the list, "Discard this identity" over one never
+# saved, and a build that said Delete over a draft would have printed it
+# and passed. Pulled out with `/usr/bin/sed` by path, and required
+# non-empty before it is compared, since an extraction that quietly found
+# nothing leaves two empty strings agreeing with each other.
+ident_says=$(printf '%s' "$ident_window" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
+[ -n "$ident_says" ] \
+    || fail "what the Identities − says could not be pulled out of: $ident_window"
+ident_verb=${ident_says%% *}
+[ "$ident_verb" = "Delete" ] \
+    || fail "− says \"$ident_says\" with no draft in this window, where the list holds the
+       one seeded identity and deleting it is what that button would do"
+
+# **The `+` is clicked, which this block never did.**
+# `IdentitiesModel.lessVerb` holds the button and the ⌫ hint beside it to
+# one string precisely so that the two cannot come to disagree — and the
+# other half of what it decides, what both say over a row never saved,
+# needs a draft to exist. That was left to a drive by hand for want of a
+# way to make one, and written down as such; the Snippets block below,
+# built a day later out of this very footer's lessons, clicks its own `+`
+# with System Events. So the way was there all along and this had simply
+# not borrowed it. The click is also the only thing in either block saying
+# `+` makes anything at all: a button standing live and doing nothing is
+# the shape of defect both of them exist for.
+#
+# **The verb is taken off the button, never written out twice.** The read
+# above has Delete; this one must say Discard, the hint must start with
+# whatever the button itself said, and the two verbs must differ. So a
+# build whose draft said Delete fails on the verb, one whose hint drifted
+# fails on the disagreement, and one where the click landed on nothing
+# fails because the verb it finds is still the other one.
+#
+# **There is deliberately no third assertion that the two verbs differ.**
+# It was written and taken out: with "Delete before" and "Discard after"
+# both pinned above it, "they differ" is true by arithmetic and could
+# never fire whatever the app did — a check that cannot fail, which is
+# the thing this suite sweeps for. The pair of literals is the reading;
+# restating it would only look like more evidence.
+read -r -d '' IDENTITIES_DRAFT <<'APPLESCRIPT'
+tell application "System Events" to tell process "Shellhand"
+	set g to UI element 1 of (first window whose title is "Identities")
+	set made to "NO-PLUS"
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		if (role of b as text) is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says is "New identity" then
+				click b
+				set made to "clicked"
+				exit repeat
+			end if
+		end if
+	end repeat
+	if made is "NO-PLUS" then return "NO-PLUS"
+	delay 1
+	set lessSays to "none"
+	set lessLive to "?"
+	set hinted to "NO-HINT"
+	repeat with i from 1 to (count of UI elements of g)
+		set b to UI element i of g
+		set what to (role of b as text)
+		if what is "AXButton" then
+			set says to ""
+			try
+				set says to value of attribute "AXHelp" of b as text
+			end try
+			if says ends with "this identity" then
+				set lessSays to says
+				set lessLive to (enabled of b as text)
+			end if
+		else if what is "AXStaticText" then
+			set v to value of b
+			if v is not missing value then
+				if (v as text) contains "⌫" then set hinted to (v as text)
+			end if
+		else
+			-- One level down and no further, for the reason the Snippets
+			-- block gives: the hint is a `Text` in the same `HStack` as
+			-- the buttons, which SwiftUI flattens into `g` the way it
+			-- flattens them, but a group it chose to keep would hide it.
+			-- A recursive search is no answer -- `entire contents` does
+			-- not resolve `role of` at all, and finds nothing in silence.
+			try
+				repeat with inner in UI elements of b
+					if (role of inner as text) is "AXStaticText" then
+						set v to value of inner
+						if v is not missing value then
+							if (v as text) contains "⌫" then set hinted to (v as text)
+						end if
+					end if
+				end repeat
+			end try
+		end if
+	end repeat
+	return "DRAFT minusSays=[" & lessSays & "] minusLive=" & lessLive & " hint=[" & hinted & "]"
+end tell
+APPLESCRIPT
+raise
+ident_draft=$(osascript -e "$IDENTITIES_DRAFT" 2>&1)
+case "$ident_draft" in
+    DRAFT*) ;;
+    NO-PLUS) fail "the Identities footer's + could not be found to click, where the read
+       above had just measured it" ;;
+    *) fail "the Identities draft could not be read at all: ${ident_draft:-nothing}" ;;
+esac
+echo "window-check: Identities — $ident_draft"
+case "$ident_draft" in
+    *"minusLive=true"*) ;;
+    *) fail "the + made no draft, or left − greyed with something to discard: $ident_draft" ;;
+esac
+case "$ident_draft" in
+    *"hint=[NO-HINT]"*) fail "the Identities footer names no ⌫ key beside a draft, where it
+       is the one key in this window no menu carries: $ident_draft" ;;
+esac
+draft_says=$(printf '%s' "$ident_draft" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
+draft_hint=$(printf '%s' "$ident_draft" | /usr/bin/sed -n 's/.*hint=\[\([^]]*\)\].*/\1/p')
+[ -n "$draft_says" ] && [ -n "$draft_hint" ] \
+    || fail "the − and its key hint could not be pulled out of: $ident_draft"
+draft_verb=${draft_says%% *}
+[ "$draft_verb" = "Discard" ] \
+    || fail "− says \"$draft_says\" where the + should have left a draft in the list, and a
+       draft is discarded rather than deleted — so either the click landed on
+       nothing or the button says one thing of a draft and of a saved identity
+       alike"
+case "$draft_hint" in
+    "$draft_verb"*) ;;
+    *) fail "the footer's − says \"$draft_says\" and its key hint says \"$draft_hint\" — one
+       verb feeds both, so these cannot disagree unless something has come apart" ;;
+esac
+echo "window-check: + makes a draft, − said $ident_verb before it and says $draft_verb of it, and the hint agrees — $draft_hint"
+
 # Asked again it comes forward rather than opening a second one, and the menu
 # item stays live while it is the window in front — `front()` needs no store,
 # where `AppActions` is nil whenever the host window is not key, this window
@@ -976,6 +1115,19 @@ esac
 kill -0 "$window_pid" 2>/dev/null \
     || fail "the app died opening or closing Identities: $ident_window / $ident_again"
 echo "window-check: Identities opens once, and closing it leaves the host window in front"
+
+# **And the draft went nowhere.** `IdentitiesModel.flush()` runs on the way
+# out and returns early on a record `Validation.problem` refuses — an
+# identity with no name is refused for exactly that reason — so one nobody
+# typed into is dropped rather than written. Nothing had ever said so. The
+# count is the seeded identity's own 1, required exactly and never merely
+# "not 2", which an error message from a store without the table satisfies.
+sleep 1.5
+ident_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
+[ "$ident_rows" = "1" ] \
+    || fail "the identities table answers \"$ident_rows\" where it should answer 1 — the
+       draft the + made was written to the store with nothing ever typed into it"
+echo "window-check: the abandoned identity draft was not written"
 
 # --- Snippets is a window of its own too ----------------------------------
 #

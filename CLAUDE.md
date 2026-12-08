@@ -112,9 +112,17 @@ macOS that pads a bordered button differently does not fail it while one that
 shrinks the target does; and **the host window is found by elimination, never
 by title**, which this asked for first and failed against a correct build —
 with a host picked that window is `Hosts – web-1 · Production`, not the bare
-"Hosts" the Window menu lists. The `−`'s two titles here and the flush on
-close are still the drive by hand — the snippets block below drives the two
-titles, by clicking `+`, which this one could borrow.
+"Hosts" the Window menu lists. **The `−`'s two titles are read here too
+since 2026-12-08**, borrowed from the snippets block: Delete off the footer
+with no draft up, where that string had been printed and never asked
+anything of, then Discard off one the run's own `+` makes, with the verb
+taken off the button so the ⌫ hint cannot be read back to itself — and
+`select count(*) from identities` answering 1 afterwards, since `flush()`
+returns early on a record `Validation.problem` refuses and nothing had said
+so. **None of it has been driven against the app yet**: the screen was
+locked, and nothing is concluded from behind a lock, so every arm is so far
+proven only against a crafted reading — eleven of them, plus three
+databases. The flush on close is still the drive by hand.
 
 **The same window is held for snippets**, driven for the first time on
 2026-12-07: File ▸ Snippets… there and live with an **empty** list, which is
@@ -628,9 +636,11 @@ credentials, which is most of it.
   debounce, which is the path only a drive can reach. **All of that but the
   last two runs on every `window-check.sh` since 2026-12-07**: the `−`'s
   two titles need a draft made and the flush needs real keys inside the
-  debounce, so those stay the drive by hand **here** — the snippets block
+  debounce, so those stayed the drive by hand **here** — the snippets block
   makes its draft by clicking `+`, so the first of the two was drivable all
-  along and this one has simply not borrowed it yet.
+  along. **It was borrowed on 2026-12-08** and the two titles are in the
+  script; it is the flush alone that stays by hand now. That borrow is
+  **written and not yet driven**, proven against crafted readings only.
   → [a window, not a sheet](docs/notes/identities.md#a-window-not-a-sheet)
   **Its footer is one row of controls**: `+` and `−` were a pair in name
   only, since `minus` is a bar 4pt tall where `plus` is 13 and a bordered
