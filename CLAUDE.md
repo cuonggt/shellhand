@@ -1497,10 +1497,18 @@ credentials, which is most of it.
   runs that sitting all passed it. 316 is also the width this Mac's
   autosaved divider gives the sidebar, which the run borrows with the
   preferences domain — so the offset names the pane's list rather than
-  explaining why the keyboard was in it. Nothing is concluded from one
-  reading: build a reproducer and measure both arms before holding a
-  theory, and until then read a failure here as possibly this and not
-  certainly a regression.
+  explaining why the keyboard was in it. **It did not reproduce**: 20
+  launches the same day against one seeded store, under this check's own
+  conditions — the same flag, the same activate, the same one-second
+  settle and the same twelve-quarter-second poll — came back `AXOutline 0`
+  twenty times out of twenty, with no other reading at all. A clean batch
+  concludes nothing about an episodic failure, so this does not say the
+  race is absent; what it says is that the keyboard is where it should be
+  on an idle Mac, and that the one failure came in a sitting of
+  back-to-back runs, which leaves load as the arm still unmeasured. Read
+  a failure here as possibly that, not certainly a regression. The probe
+  is a launch loop round the seeding and the poll this script already
+  holds, so it is a few lines to write again and is kept nowhere.
 - **It is called SFTP, everywhere**, at the user's word — **don't re-argue
   it**. Anything still called Files is a spot the rename missed, except
   `setFrameAutosaveName("FilesWindow")`, which must not change or every saved
