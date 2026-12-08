@@ -1951,6 +1951,17 @@ credentials, which is most of it.
   answering, sync having landed after it, against a working tree at 0.3.0.
   (Sync has since been taken out, so that reading would be right today and
   was wrong then, which is exactly the point.)
+  **A stale bundle reads as current both ways round, found 2026-12-08**: a
+  run came back PASSED with its banner saying **0.5.0 (24)** against a tree
+  at 0.6.0 (25). `project.yml` had been bumped and `xcodegen` had been run
+  — the `.xcodeproj` carried 0.6.0 — and only the Debug products were never
+  rebuilt, which is why the two cheap freshness checks both say current:
+  grepping `project.yml` reads the new version, and no Swift file is newer
+  than the binary, since a version bump touches none. The code really was
+  identical that time, no Swift having changed between the tag and HEAD, so
+  every finding held — but that is a chain of reasoning, and the banner
+  exists so that nobody has to follow it. Rebuild, and read the banner
+  again.
   `SHELLHAND_APP` overrides the path, so the path is not a safe assumption;
   the version it prints is the bundle's own `Info.plist`, which is what the
   Settings footer reads.
