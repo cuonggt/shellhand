@@ -1360,15 +1360,18 @@ photographed with `screencapture -l` on a CoreGraphics window number, with
 every static text and every menu item dumped beside the photograph, and
 every finding put to its evidence before it counted.
 
-**It is a partial walk, and by the session that had just changed the
-editors' heights.** What was driven: the welcome, the list as cards, the
-Identities window, its dialog, the Snippets window, its dialog, the host
-editor's General on a new host, and the Tags row. **What was not: the host
-editor's Advanced tab, the group editor, Settings' panes, the SFTP window,
-the terminal's cards, Quick Connect and the import sheet.** A walk wants
-reading by somebody other than whoever built the thing, and half of this one
-is the writer marking his own homework. The next walk starts at the surfaces
-above rather than at the beginning.
+**It ran in two passes, and it is still not the whole window.** The first
+pass took the welcome, the list as cards, the Identities window and its
+dialog, the Snippets window and its dialog, the host editor's General on a
+new host, and the Tags row. The second went back for the host editor's
+Advanced tab, the group editor's General, Settings' General pane and a
+session's failure card. **Still unwalked: the group editor's Advanced,
+Settings' Terminal and SFTP panes, the SFTP window, Quick Connect, the
+import sheet and a full tab strip.** Twenty-two photographs in all. And a
+walk wants reading by somebody other than whoever built the thing, where
+this one is the writer marking his own homework — the editors' heights it
+checks were moved by the same session hours earlier. Read it as a sweep
+that found real defects, not as the window having been cleared.
 
 **Both manager dialogs warned before anyone had typed — fixed.** New
 identity and New snippet drew "An identity needs a name." and "A snippet
@@ -1424,6 +1427,43 @@ app being right by luck.**
   a scaled photograph** — the same rule as measuring a colour rather than
   judging it by eye, one step earlier.
 
+**The second pass found one thing, and it is the owner's to decide.**
+`KnownHosts.pathInUse` is `TestRun.active ? TestRun.knownHosts : defaultPath`
+and nothing else — so it does not follow `--db`. A copy driven on a store of
+its own records host keys in the **user's own**
+`~/Library/Application Support/Shellhand/known_hosts`, and Settings ▸ General
+says so in as many words: on this walk's copy the Host list and Settings
+file rows named the run's scratch paths while Host keys named the real one,
+three rows under one heading where two are this run's and one is yours.
+Nothing was written here, because a refused connection on port 1 never gets
+as far as a host key — but `window-check.sh` opens its header with "It
+touches nothing of the user's: not their host list, not their preferences,
+not their keychain", and host keys are not in that list and would not be
+true of it. **The fix is a judgement, which is why this is named and not
+made**: following `--db` would put the keys beside the store, which is what
+"beside the store" has always claimed — and it would also re-ask every
+machine for anybody who uses `--db` to keep a second list, which is the one
+thing the seeding from `~/.ssh/known_hosts` exists to prevent.
+
+**And one wording, named and left**: the host editor's subtitle reads "Empty
+fields come from the group above; the hints say which." on a host filed
+nowhere, which has no group above it. What fills its fields in is the
+identity it points at, and the hints do say so; it is the subtitle that
+promises the wrong source.
+
+**One more finding was withdrawn in the second pass, and it was the most
+convincing of the three.** In the group editor the Key pop-up ends at x=950
+where the Identity and Jump host pop-ups above and below it end at 1113 —
+163pt out of line, three controls in one form with the middle one adrift,
+which is exactly the "near enough a line to read as a slip" the host
+editor's own caption column was built to end. The host editor does the same
+thing: on web-1 its User field ends at 862 and its Key pop-up at 820 against
+984 for the rows with no caption, the same 164pt. It is the design —
+`FromCaption` takes the right-hand column on the rows that have one — and
+the "fields end at one edge" in that rule means among the captioned rows,
+which they do. **A photograph of one editor made it look like that editor's
+defect; the same measurement of the other made it the app's shape.**
+
 **Two traps in the harness, both of which read as the app being broken.**
 The seed has to go in **between two launches**: the app loads the list once
 at launch, so rows put in behind a running copy are not drawn, and the first
@@ -1434,6 +1474,19 @@ first kills the app with the rest half run, and the seed then fails on
 columns that do not exist yet — which reads as a broken seed rather than a
 broken wait. `window-check.sh` waits on `identities` for its own reasons and
 is unaffected, since it seeds nothing from v16.
+
+**Two more about driving, from the second pass.** **`second` is an
+AppleScript kept word** — `set second to missing value` dies at compile with
+"Expected class name but found “to”", which names neither the variable nor
+the line's purpose; it belongs with `words`, `after`, `before`, `back`,
+`titled`, `bottom`, `beside` and `named` on the list this project already
+keeps. And **the editors' Cancel cannot be found by its label**: a SwiftUI
+button in these sheets reads `name = missing value`, so a click on
+`button "Cancel"` finds nothing and the sheet stays up — after which every
+arrow key goes into the sheet and the sidebar never moves, which reads as
+the keyboard not reaching the window. It is clicked by position instead:
+the second-rightmost button in the footer band, Delete being leftmost and
+Save last.
 
 ## The walks
 
