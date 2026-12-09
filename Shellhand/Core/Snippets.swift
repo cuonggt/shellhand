@@ -201,49 +201,17 @@ nonisolated enum Snippets {
     }
 
     // MARK: drafts
-
-    /// What the New button calls a snippet before it is anything.
-    static let untitledBase = "New snippet"
-
-    /// A name nothing else has, for a new snippet.
-    ///
-    /// Names have to be unique — an export names a host's startup snippet by
-    /// one — so "New snippet" twice cannot both be saved, and a second one
-    /// that silently refused to save would be the worst of it.
-    static func untitled(like wanted: String = untitledBase, among others: [Snippet]) -> String {
-        let taken = Set(others.map { $0.name.lowercased() })
-        guard taken.contains(wanted.lowercased()) else { return wanted }
-        for number in 2...999 {
-            let tried = "\(wanted) \(number)"
-            if !taken.contains(tried.lowercased()) { return tried }
-        }
-        return "\(wanted) \(UUID().uuidString.prefix(4))"
-    }
-
-    /// Whether this is a name the New button would have given: the base on
-    /// its own, or the base and a number.
-    static func isUntitled(_ name: String) -> Bool {
-        let text = name.trimmingCharacters(in: .whitespaces)
-        guard text.count >= untitledBase.count,
-              text.prefix(untitledBase.count).caseInsensitiveCompare(untitledBase)
-                  == .orderedSame
-        else { return false }
-        let rest = text.dropFirst(untitledBase.count).trimmingCharacters(in: .whitespaces)
-        return rest.isEmpty || Int(rest) != nil
-    }
-
-    /// Whether a snippet is still exactly what the New button made, and so
-    /// was never really made at all.
-    ///
-    /// The button has to write a row for the editor to have something to edit,
-    /// so walking away from one leaves it behind — which is how a list fills
-    /// up with "New snippet".
-    ///
-    /// A name typed and nothing else is **kept**: that is somebody who
-    /// started, and throwing away what they typed would be worse than a stray
-    /// row. So is an existing snippet whose script has been cleared — its name
-    /// is its own, and losing it to a moment's emptiness is not on.
-    static func abandoned(_ snippet: Snippet) -> Bool {
-        snippet.saysNothing && isUntitled(snippet.name)
-    }
+    //
+    // **There are no drafts any more**, and the four rules that were here
+    // went with them on 2026-12-09, when the Snippets window became a table
+    // whose `+` opens a dialog: `untitledBase` and `untitled`, which named a
+    // row "New snippet" because the button had to write one for the editor
+    // pane to have something to edit; `isUntitled`, which only `abandoned`
+    // asked; and `abandoned` itself, which decided that a row nobody had
+    // typed into was never really made and should be dropped rather than
+    // written. A dialog writes on Add and nothing else, so a snippet nobody
+    // finished simply never exists. They are in this file's history, and the
+    // story is in `docs/notes/snippets.md`; nothing in the app or the suite
+    // called them once the draft was gone, which is the sweep this rule's
+    // own convention asks for rather than leaving four dead decisions here.
 }

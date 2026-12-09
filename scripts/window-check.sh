@@ -1145,7 +1145,13 @@ on hunt(el, wanted, d)
 	if d > 12 then return missing value
 	tell application "System Events"
 		try
-			if (name of el as text) is wanted then return el
+			-- **`AXHelp`, never `name`.** A SwiftUI button here has no
+			-- readable `name` at all — dumped, every one of these reads
+			-- `name=missing value` with its `.accessibilityLabel` in
+			-- `description` and its `.help` in `AXHelp` — so a hunt on
+			-- `name` finds nothing and the `try` round it says so in
+			-- silence. The hunts that have always worked match this.
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
 		end try
 		try
 			repeat with k in UI elements of el
@@ -1220,11 +1226,13 @@ tell application "System Events" to tell process "Shellhand"
 		-- is the button this key presses: greyed with nothing picked, live
 		-- with a row.
 		-- **The table's own selection, not a button's state.** Reading it
-		-- off the `−` was the first try and it came back `no-minus`: once a
-		-- sheet has been up and dismissed on this window, a by-name hunt no
-		-- longer finds the footer's buttons, though the arm above this
-		-- measured both of them a moment earlier. The selection is the thing
-		-- being asserted anyway, and the table answers for it directly.
+		-- off the `−` came back `no-minus`, and the cause written here at
+		-- the time was wrong: it was not that a sheet had been up and
+		-- dismissed, it was that the hunt this arm carried matched on
+		-- `name`, which is `missing value` on every SwiftUI button in these
+		-- windows. The hunt is fixed; this stays on the selection, which is
+		-- the thing being asserted anyway and which the table answers for
+		-- directly.
 		try
 			set picked to (count of (rows of t whose selected is true)) as text
 		end try
@@ -1521,6 +1529,37 @@ echo "window-check: File ▸ Snippets… is there and live"
 # otherwise be; and `size` is destructured rather than indexed where it
 # stands, which is the one shape System Events will resolve.
 read -r -d '' SNIPPETS_WINDOW <<'APPLESCRIPT'
+-- **Recursive, because a `ControlGroup` nests its buttons.** This walked
+-- `UI elements of UI element 1` one level deep and matched on `AXHelp`,
+-- which worked while `+` and `−` were two bordered buttons sitting in an
+-- `HStack`; the footer became the Identities one on 2026-12-09 — the pair in
+-- a group, inside a `VStack` with the key hints above them — and a flat
+-- search then finds no button at all and reads as a window with no footer.
+-- It is the trap the Identities block's own `hunt` was written for, so this
+-- now borrows it: matched on the accessibility label, which is the only name
+-- System Events reads off a SwiftUI button.
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			-- **`AXHelp`, never `name`.** A SwiftUI button here has no
+			-- readable `name` at all — dumped, every one of these reads
+			-- `name=missing value` with its `.accessibilityLabel` in
+			-- `description` and its `.help` in `AXHelp` — so a hunt on
+			-- `name` finds nothing and the `try` round it says so in
+			-- silence. The hunts that have always worked match this.
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
 tell application "System Events" to tell process "Shellhand"
 	click menu item "Snippets…" of menu 1 of menu bar item "File" of menu bar 1
 	set howMany to 0
@@ -1530,26 +1569,25 @@ tell application "System Events" to tell process "Shellhand"
 		if howMany > 0 then exit repeat
 	end repeat
 	if howMany is 0 then return "NO-WINDOW"
-	set g to UI element 1 of (first window whose title is "Snippets")
-	set plusBox to ""
-	set lessBox to ""
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		if (role of b as text) is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says is "New snippet" then
-				set {bw, bh} to size of b
-				set plusBox to (bw as text) & "x" & (bh as text)
-			else if says ends with "this snippet" then
-				set {bw, bh} to size of b
-				set lessBox to (bw as text) & "x" & (bh as text)
-			end if
-		end if
+	set w to first window whose title is "Snippets"
+	-- **The window exists before its footer does.** The poll above stops as
+	-- soon as there is a window with that title, which is a moment before
+	-- SwiftUI has built what is in it: hunted straight away, the `+` came
+	-- back `missing value` and this read as a window with no footer. So wait
+	-- for the button rather than for the window.
+	set more to missing value
+	repeat 12 times
+		set more to my hunt(w, "New snippet", 0)
+		if more is not missing value then exit repeat
+		delay 0.25
 	end repeat
-	if plusBox is "" or lessBox is "" then return "NO-FOOTER plus=[" & plusBox & "] minus=[" & lessBox & "]"
+	set fewer to my hunt(w, "Delete this snippet", 0)
+	if more is missing value then return "NO-FOOTER plus=[] minus=[]"
+	if fewer is missing value then return "NO-FOOTER plus=[found] minus=[]"
+	set {pw, ph} to size of more
+	set {mw, mh} to size of fewer
+	set plusBox to (pw as integer as text) & "x" & (ph as integer as text)
+	set lessBox to (mw as integer as text) & "x" & (mh as integer as text)
 	set sheeted to 0
 	set seen to ""
 	repeat with other in windows
@@ -1586,127 +1624,328 @@ snip_minus=${snip_minus%% *}
     || fail "the Snippets footer's + is $snip_plus and its − is $snip_minus — the glyphs are
        meant to be held to one 16pt box, which is what makes a 13pt plus and a 4pt
        minus come out one size"
-awk -v box="$snip_plus" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 40 && d[2] >= 24) }' \
-    || fail "the Snippets footer's buttons are $snip_plus, under the 40x24 a 16pt glyph box
-       gives them — which is the size of the Done they were measured against"
+# **Not pinned to a literal, as the Identities footer's are not**: this pair
+# became one `ControlGroup` on 2026-12-09 to match that window, and a grouped
+# pair draws 24×24 where two bordered buttons drew 40×24. What is pinned is
+# that the two match — the 13pt plus against the 4pt minus is the defect the
+# glyph box exists for — and that neither is too small to hit.
+awk -v box="$snip_plus" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 20 && d[2] >= 20) }' \
+    || fail "the Snippets footer's buttons are $snip_plus, under a usable target"
 echo "window-check: the Snippets footer's + and − are both $snip_plus"
 
-# **The `+` makes a row, and that changes the `−`'s word.** This is the one
-# thing the Identities block does not do, and the reason it does not is that
-# the two titles `lessVerb` keeps together — "Discard this snippet" over a
-# row never saved, "Delete this snippet" over one in the list — need a draft
-# to exist, which was left to the drive by hand for want of a way to make
-# one. Clicking a button is a thing System Events can do; the close button
-# below is clicked this way already. So `+` proves it makes something rather
-# than standing live and doing nothing, which is the whole failure this
-# block is modelled on, and `−` is read again for its other verb.
+# **The `+` opens a dialog, and that is the one thing it must do.** A button
+# standing live and doing nothing is the shape of defect this block is
+# modelled on, and since 2026-12-09 the dialog is the only way a snippet is
+# made at all. What was here before made an inline **draft** and read the
+# `−`'s two titles off it — "Discard this snippet" over a row never saved
+# against "Delete this snippet" over one in the list — and the ⌫ hint for the
+# same verb. All of that went with the draft: there is one verb now, and the
+# footer's line is read where the Identities footer's is.
 #
-# **The ⌫ hint is read for the same verb.** The button and the hint beside it
-# are one string in the source precisely so that they cannot come to
-# disagree, and nothing on screen had ever said that they do not. The verb is
-# taken off the button and the hint is required to start with it, so a build
-# that said Delete over a draft fails the first assertion and one whose hint
-# drifted fails the second — neither of them reading a literal back to
-# itself.
-read -r -d '' SNIPPETS_DRAFT <<'APPLESCRIPT'
+# Told apart **by behaviour**, as that window's two are: neither carries a
+# label System Events can read, so the greyed one is Add — a snippet with no
+# name cannot be written — and the live one beside it is Cancel.
+read -r -d '' SNIPPETS_DIALOG <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			-- **`AXHelp`, never `name`.** A SwiftUI button here has no
+			-- readable `name` at all — dumped, every one of these reads
+			-- `name=missing value` with its `.accessibilityLabel` in
+			-- `description` and its `.help` in `AXHelp` — so a hunt on
+			-- `name` finds nothing and the `try` round it says so in
+			-- silence. The hunts that have always worked match this.
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+on buttonsIn(el, d)
+	set out to {}
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXButton" then
+				-- **A scroller's parts are buttons too.** The script box
+				-- brings four of them — increment and decrement, arrow and
+				-- page — and each carries a `subrole`, where this dialog's
+				-- own Cancel and Add carry none. Without this the count came
+				-- back 6 and the pair could not be told apart at all, which
+				-- is a thing the identities' dialog never had to answer:
+				-- it has no text view in it.
+				set sub to missing value
+				try
+					set sub to subrole of el
+				end try
+				if sub is missing value then set out to out & {el}
+			end if
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my buttonsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end buttonsIn
+
+on saidIn(el, d)
+	set out to ""
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & "|" & (value of el as text)
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my saidIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end saidIn
+
+on firstField(el, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXTextField" then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my firstField(k, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end firstField
+
 tell application "System Events" to tell process "Shellhand"
-	set g to UI element 1 of (first window whose title is "Snippets")
-	set made to "NO-PLUS"
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		if (role of b as text) is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says is "New snippet" then
-				click b
-				set made to "clicked"
-				exit repeat
-			end if
-		end if
+	set w to first window whose title is "Snippets"
+	-- The footer's key line, read off the window **before** the dialog goes
+	-- up: it is drawn out here, not in the sheet, which is where the first
+	-- version of this looked for it and reported a footer drawing no keys
+	-- over one that was drawing all three.
+	set hinted to my saidIn(w, 0)
+	set more to my hunt(w, "New snippet", 0)
+	if more is missing value then return "NO-PLUS"
+	click more
+	delay 1.2
+	set upNow to (count of sheets of w)
+	if upNow is 0 then return "NO-DIALOG hint=" & hinted
+	set said to my saidIn(sheet 1 of w, 0)
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	set deadAt to 0
+	repeat with i from 1 to 2
+		if (enabled of (item i of bs)) is false then set deadAt to i
 	end repeat
-	if made is "NO-PLUS" then return "NO-PLUS"
+	if deadAt is 0 then return "NONE-GREYED"
+	click (item (3 - deadAt) of bs)
 	delay 1
-	set lessSays to "none"
-	set lessLive to "?"
-	set hinted to "NO-HINT"
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		set what to (role of b as text)
-		if what is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says ends with "this snippet" then
-				set lessSays to says
-				set lessLive to (enabled of b as text)
-			end if
-		else if what is "AXStaticText" then
-			set v to value of b
-			if v is not missing value then
-				if (v as text) contains "⌫" then set hinted to (v as text)
-			end if
-		else
-			-- The hint is a `Text` in the same `HStack` as the two buttons,
-			-- which SwiftUI flattens into `g` the way it flattens them --
-			-- but a group it chose to keep would hide it, and a read that
-			-- failed against a correct build is worse than a walk costing
-			-- one level. One level down is where it can be and no further,
-			-- so this stays a loop over `UI elements` rather than becoming
-			-- the recursive search that does not resolve `role of` at all.
-			try
-				repeat with inner in UI elements of b
-					if (role of inner as text) is "AXStaticText" then
-						set v to value of inner
-						if v is not missing value then
-							if (v as text) contains "⌫" then set hinted to (v as text)
-						end if
-					end if
-				end repeat
-			end try
-		end if
-	end repeat
-	return "DRAFT minusSays=[" & lessSays & "] minusLive=" & lessLive & " hint=[" & hinted & "]"
+	return "DIALOG up=" & (upNow as text) & " afterCancel=" & ((count of sheets of w) as text) ¬
+		& " said=" & said & " hint=" & hinted
 end tell
 APPLESCRIPT
+
 raise
-snip_draft=$(osascript -e "$SNIPPETS_DRAFT" 2>&1)
-case "$snip_draft" in
-    DRAFT*) ;;
-    NO-PLUS) fail "the Snippets footer's + could not be found to click, where the read above
-       had just measured it" ;;
-    *) fail "the Snippets draft could not be read at all: ${snip_draft:-nothing}" ;;
+snip_dialog=$(osascript -e "$SNIPPETS_DIALOG" 2>&1)
+case "$snip_dialog" in
+    NO-PLUS*) fail "the Snippets footer's + could not be found to click" ;;
+    NO-DIALOG*) fail "+ opened no dialog, which is the one thing it is there to do" ;;
+    NOT-TWO-BUTTONS*) fail "the dialog should have exactly Cancel and Add: $snip_dialog" ;;
+    NONE-GREYED*) fail "neither of the dialog's buttons is greyed, so Add is live over a
+       snippet with no name: $snip_dialog" ;;
+    DIALOG*) ;;
+    *) fail "could not drive + and Cancel: $snip_dialog" ;;
 esac
-echo "window-check: Snippets — $snip_draft"
-case "$snip_draft" in
-    *"minusLive=true"*) ;;
-    *) fail "the + made no draft, or left − greyed with something to discard: $snip_draft" ;;
+case "$snip_dialog" in
+    *"up=1 afterCancel=0"*) ;;
+    *) fail "+ should put one sheet up and Cancel should take it away: $snip_dialog" ;;
 esac
-case "$snip_draft" in
-    *"hint=[NO-HINT]"*) fail "the Snippets footer names no ⌫ key beside a draft: $snip_draft" ;;
+# It says which of the two it is, as the identities' dialog does: a heading
+# reading New over a row somebody picked would be the defect worth catching.
+case "$snip_dialog" in
+    *"New snippet"*) ;;
+    *) fail "the dialog + opened is not headed New snippet: $snip_dialog" ;;
 esac
-# Pulled out with `/usr/bin/sed` by path, and never with a `${x#*…[}` of
-# bash's own: an unmatched `[` in a parameter-expansion pattern is a bracket
-# expression nobody closed, which dies outright in zsh and is literal only by
-# bash's good grace. Both are required to come back non-empty before they are
-# compared, since an extraction that quietly found nothing would leave two
-# empty strings agreeing with each other.
-snip_says=$(printf '%s' "$snip_draft" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
-snip_hint=$(printf '%s' "$snip_draft" | /usr/bin/sed -n 's/.*hint=\[\([^]]*\)\].*/\1/p')
-[ -n "$snip_says" ] && [ -n "$snip_hint" ] \
-    || fail "the − and its key hint could not be pulled out of: $snip_draft"
-snip_verb=${snip_says%% *}
-[ "$snip_verb" = "Discard" ] \
-    || fail "− says \"$snip_says\" over a draft, where discarding one is not deleting it and
-       the button is meant to say which of the two it would do"
-case "$snip_hint" in
-    "$snip_verb"*) ;;
-    *) fail "the footer's − says \"$snip_says\" and its key hint says \"$snip_hint\" — one verb
-       feeds both, so these cannot disagree unless something has come apart" ;;
+# And the keys, read off the footer rather than a literal in this script: the
+# line is `SnippetsModel.keyHints`, which a test holds equal to the
+# identities' own, so a build where the two drifted fails there and a build
+# whose footer stopped drawing it fails here.
+case "$snip_dialog" in
+    *"New: ⌘N"*) ;;
+    *) fail "the Snippets footer draws no key hints: $snip_dialog" ;;
 esac
-echo "window-check: + makes a draft, − says $snip_verb of it, and the hint agrees — $snip_hint"
+echo "window-check: + opens a dialog headed New snippet, and Cancel takes it away"
+
+sleep 1
+snip_cancelled=$(sqlite3 "$db" 'select count(*) from snippets' 2>&1)
+[ "$snip_cancelled" = "0" ] \
+    || fail "the snippets table answers \"$snip_cancelled\" where it should answer 0 — either
+       the v16 migration did not run, or a dialog that was cancelled wrote a record"
+echo "window-check: the cancelled dialog wrote nothing"
+
+# **And Add writes what was typed into it**, which is the only thing here
+# saying the dialog writes at all. The name goes in with real key events and
+# is read back off the field, since setting `AXValue` writes the
+# `NSTextField`'s string and never fires the binding — the model would keep
+# the old value and this would be reading back what it had just written.
+read -r -d '' SNIPPETS_ADD <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			-- **`AXHelp`, never `name`.** A SwiftUI button here has no
+			-- readable `name` at all — dumped, every one of these reads
+			-- `name=missing value` with its `.accessibilityLabel` in
+			-- `description` and its `.help` in `AXHelp` — so a hunt on
+			-- `name` finds nothing and the `try` round it says so in
+			-- silence. The hunts that have always worked match this.
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+on buttonsIn(el, d)
+	set out to {}
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXButton" then
+				-- **A scroller's parts are buttons too.** The script box
+				-- brings four of them — increment and decrement, arrow and
+				-- page — and each carries a `subrole`, where this dialog's
+				-- own Cancel and Add carry none. Without this the count came
+				-- back 6 and the pair could not be told apart at all, which
+				-- is a thing the identities' dialog never had to answer:
+				-- it has no text view in it.
+				set sub to missing value
+				try
+					set sub to subrole of el
+				end try
+				if sub is missing value then set out to out & {el}
+			end if
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my buttonsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end buttonsIn
+
+on saidIn(el, d)
+	set out to ""
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & "|" & (value of el as text)
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my saidIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end saidIn
+
+on firstField(el, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXTextField" then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my firstField(k, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end firstField
+
+tell application "System Events" to tell process "Shellhand"
+	set w to first window whose title is "Snippets"
+	set more to my hunt(w, "New snippet", 0)
+	if more is missing value then return "NO-PLUS"
+	click more
+	delay 1.2
+	if (count of sheets of w) is 0 then return "NO-DIALOG"
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	-- Noted **before** anything is typed: with a name in the field neither
+	-- button is greyed and the two become indistinguishable again.
+	set addAt to 0
+	repeat with i from 1 to 2
+		if (enabled of (item i of bs)) is false then set addAt to i
+	end repeat
+	if addAt is 0 then return "ADD-NOT-GREYED"
+	set fld to my firstField(sheet 1 of w, 0)
+	if fld is missing value then return "NO-NAME-FIELD"
+	set focused of fld to true
+	delay 0.4
+	keystroke "typedIn"
+	delay 0.6
+	set took to ""
+	try
+		set took to value of fld as text
+	end try
+	if took is not "typedIn" then return "TYPED-NOTHING [" & took & "]"
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	if (enabled of (item addAt of bs)) is false then return "ADD-DEAD"
+	click (item addAt of bs)
+	delay 1.2
+	return "ADD typed=[" & took & "] afterAdd=" & ((count of sheets of w) as text)
+end tell
+APPLESCRIPT
+
+raise
+snip_add=$(osascript -e "$SNIPPETS_ADD" 2>&1)
+case "$snip_add" in
+    NO-PLUS*) fail "the Snippets footer's + could not be found to click" ;;
+    NO-DIALOG*) fail "+ opened no dialog the second time: $snip_add" ;;
+    NO-NAME-FIELD*) fail "the dialog has no field to type a name into: $snip_add" ;;
+    TYPED-NOTHING*) fail "a name typed with real key events never reached the field, so what
+       Add writes could not be read from here: $snip_add" ;;
+    ADD-DEAD*) fail "Add was still greyed with a name typed, so the name reached the field
+       and not the model: $snip_add" ;;
+    ADD-NOT-GREYED*) fail "neither button was greyed before anything was typed, so which one
+       is Add cannot be told apart: $snip_add" ;;
+    NOT-TWO-BUTTONS*) fail "the dialog should have exactly Cancel and Add: $snip_add" ;;
+    ADD*) ;;
+    *) fail "could not drive + and Add: $snip_add" ;;
+esac
+case "$snip_add" in
+    *"afterAdd=0"*) ;;
+    *) fail "Add should take the dialog away: $snip_add" ;;
+esac
+sleep 1.5
+snip_written=$(sqlite3 "$db" "select count(*) from snippets where name = 'typedIn'" 2>&1)
+[ "$snip_written" = "1" ] \
+    || fail "the snippets table answers \"$snip_written\" rows named typedIn where it should
+       answer 1 — Add wrote nothing"
+echo "window-check: Add wrote the snippet typed into the dialog — $snip_add"
 
 # Asked again it comes forward rather than opening a second one, and the item
 # stays live while it is the window in front — `SnippetsWindowController
@@ -1771,23 +2010,25 @@ kill -0 "$window_pid" 2>/dev/null \
     || fail "the app died opening or closing Snippets: $snip_window / $snip_again"
 echo "window-check: Snippets opens once, and closing it leaves the host window in front"
 
-# **A draft nobody typed into is dropped rather than written**, and the close
-# above has just had its chance to get that wrong: the `+` made one, nothing
-# was typed into it, and `windowWillClose` flushed on the way out. A written
-# one leaves "New snippet" in somebody's list for ever, which is the whole of
-# why `Snippets.abandoned` is a rule and not a comment.
+# **Closing the window writes nothing of its own**, and the close above has
+# just had its chance to get that wrong. This used to be the arm for a draft
+# nobody typed into being dropped rather than written — `Snippets.abandoned`,
+# gone with the draft on 2026-12-09, along with `windowWillClose`'s flush.
+# What is left to check is the other half of the same thing: the store holds
+# exactly the row Add wrote, so a close that wrote a second one, or wrote
+# over it, fails here.
 #
 # The read doubles as the one thing here that says the **v16 migration ran**,
 # the way the identities table says v11 did: a store with no such table
 # answers with an error rather than a number, so the count is required to be
-# exactly `0` — never merely "not 1", which an error message satisfies.
+# exactly `1` — never merely "not 0", which an error message satisfies.
 sleep 1.5
 snip_rows=$(sqlite3 "$db" 'select count(*) from snippets' 2>&1)
-[ "$snip_rows" = "0" ] \
-    || fail "the snippets table answers \"$snip_rows\" where it should answer 0 — either the
-       v16 migration did not run, or the draft the + made was written to the store
-       with nothing ever typed into it"
-echo "window-check: the store has a snippets table, and the abandoned draft was not written"
+[ "$snip_rows" = "1" ] \
+    || fail "the snippets table answers \"$snip_rows\" where it should answer 1 — the one Add
+       wrote above, and nothing else: either the v16 migration did not run, or
+       closing the window wrote something of its own"
+echo "window-check: the store holds the one snippet Add wrote, and closing added nothing"
 
 # --- neither editor's tab scrolls -----------------------------------------
 #

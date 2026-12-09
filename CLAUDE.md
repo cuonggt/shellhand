@@ -142,13 +142,19 @@ than an argument. The host window's sheet count is read either side of it,
 since the other way to be wrong is File's item firing after all and opening
 a host editor over there (`elsewhere=0->0`). Then ⌘⌫ with a row picked, which
 must put the deletion question up naming the identity — the row's selection
-read off the **table** as the premise, where reading it off the `−`'s own
-enabled state came back `no-minus`: once a sheet has been up and dismissed
-on this window a by-name hunt no longer finds the footer's buttons, though
-the arm above it measured both a moment earlier. The premise before that was
-the Edit… button, which cannot be found at all: `.help()` is not an
-accessibility name and System Events gives a SwiftUI button none unless
-`.accessibilityLabel` put one there, which is why `+` is findable.
+read off the **table** as the premise, after two attempts at reading it off a
+button failed for one cause: **a SwiftUI button in these windows has no
+readable `name` at all.** Dumped, every one reads `name=missing value`, with
+whatever `.accessibilityLabel` set in `description` and whatever `.help` set
+in `AXHelp` — so the hunts that have always worked here match **`AXHelp`**,
+and four I wrote on 2026-12-09 matched `name`, found nothing, and said so in
+silence behind a `try`. The first of them read `no-minus` and the cause
+written down at the time — that a sheet having been up and dismissed hides
+the footer from a by-name hunt — was wrong, and is corrected here; the
+others took the Snippets footer arm down with `NO-FOOTER plus=[] minus=[]`
+against a window whose footer was perfectly there. `.help()` is still not an
+accessibility *name*; what is new is that it is the only thing these buttons
+publish that a hunt can match.
 
 **What went with the inline draft went from here with it**: the `−`'s two
 titles, the flush on close measured against its own debounce, and the count
@@ -160,23 +166,49 @@ about.
 **The same window is held for snippets**, driven for the first time on
 2026-12-07: File ▸ Snippets… there and live with an **empty** list, which is
 exactly when the first one gets made; the window titled Snippets beside the
-host window with a sheet on neither; its footer's `+` and `−` both 40×24;
-asking again giving one window; and closing it by its own close button — the
-only path to `windowWillClose`'s flush — leaving the host window in front and
-the app alive. It goes one step past the Identities block and **clicks the
-`+`**, which nothing automated had done: a button standing live and doing
-nothing is the shape of defect this check exists for, so the draft it makes is
-the premise for the two readings after it — the `−` saying **Discard** of a
-row never saved where it says Delete of a saved one, and the ⌫ hint
-agreeing, with the verb taken **off the button** rather than written out, so a
-hint that drifted fails on the disagreement rather than on a literal. Then
-`select count(*) from snippets` must answer **0**: the draft nobody typed into
-was dropped rather than written (`Snippets.abandoned`), and a store without
-the table answers with an error rather than a number, so that one read is also
-the only thing saying the **v16 migration ran**. Every assertion in it was put
-to a crafted failing reading before it was driven at all, the historical
-`plus=37x20 minus=37x11` among them, since a check nobody has watched fail is
-a check nobody has watched.
+host window with a sheet on neither; its footer's `+` and `−` the same size
+as each other and neither under a usable target; asking again giving one
+window; and closing it leaving the host window in front and the app alive.
+**Its arms became the Identities block's on 2026-12-09**, when the window
+became a table whose `+` opens a dialog: `+` putting one sheet up headed
+**New snippet** and Cancel taking it away, with the footer's own key line
+read off the window in the same breath; `select count(*) from snippets`
+answering 0 after it, so a cancelled dialog is read as having written
+nothing; then a name typed into that dialog with real key events, Add
+clicked, the sheet gone and the row in the store — the only thing here saying
+the dialog writes at all. The two buttons are told apart **by behaviour**, as
+that window's are, the greyed one being Add. Then the count must answer
+**1** after the window closes, which is what is left of the arm it replaced:
+a close that wrote a second row, or wrote over that one, fails there, and a
+store without the table answers with an error rather than a number, so that
+one read is also the only thing saying the **v16 migration ran**.
+
+**Its footer arm had to become recursive with the footer.** It walked
+`UI elements of UI element 1` one level deep and matched each button on its
+`AXHelp`, which worked while `+` and `−` were two bordered buttons in an
+`HStack`; the pair went into a `ControlGroup` inside a `VStack` with the key
+hints above it, and a flat search then finds no button at all and reads as a
+window with no footer. It borrows the Identities block's `hunt` now — on
+`AXHelp`, for the reason above.
+
+**Three things about driving this window were learned the hard way on
+2026-12-09, and each read as a defect in the app first.** A **scroller's
+parts are buttons**: the dialog's script box brings four, increment and
+decrement, arrow and page, so the count of buttons in that sheet is 6 and
+the "exactly Cancel and Add" reading fails — they are told apart by
+**subrole**, which those four carry and the dialog's own two do not. (The
+identities' dialog never had to answer this: no text view in it.) **The
+footer's key line is drawn in the window, not in the sheet**, so reading it
+off `sheet 1` reported a footer drawing no keys over one drawing all three;
+it is read off the window before the dialog goes up. And **the window exists
+before its footer does**: the poll that waits for a window with that title
+returns a moment before SwiftUI has built what is in it, so the arm waits
+for the `+` rather than for the window. **What went with the draft went from here too**: the `−`'s two
+titles read off a row the run's own `+` made, the ⌫ hint agreeing with the
+verb taken off the button, and the count of 0 for a draft nobody typed into.
+Every assertion in it was put to a crafted failing reading before it was
+driven at all, the historical `plus=37x20 minus=37x11` among them, since a
+check nobody has watched fail is a check nobody has watched.
 
 It also holds that **neither tab of
 either editor scrolls**, read off each form's own scroll area with the window
@@ -404,20 +436,62 @@ credentials, which is most of it.
   but the last however it is sent, because a shell runs a line when it sees
   the newline ending it, and the window says so rather than surprising
   somebody. It is **File ▸ Snippets…**, a window as Identities is
-  (`SnippetsWindowController`, one at a time, opening 820×600 — Identities'
-  520 left the editor eight lines — remembering its frame as
+  (`SnippetsWindowController`, one at a time, opening **820×520** — the
+  Identities window's own size — and remembering its frame as
   `SnippetsWindow`), with what it is in the middle of in `SnippetsModel`
-  rather than the view, since a window closes through its controller:
-  the footer's `+` and `−` held to one 16pt box so both come out 40×24, `−`
-  discarding a draft and saying which it would do, ⌫ on the list doing what
-  `−` does, deleting leaving the row under it selected, a debounced write
-  flushed on the way out, and a draft nobody typed into dropped rather than
-  written (`Snippets.abandoned`) — every one of those a lesson the
-  Identities footer paid for first. **`window-check.sh` drives this window
-  on every run** since 2026-12-07, clicking the `+` so that the `−`'s
-  Discard and the ⌫ hint are read off a real draft rather than a literal,
-  and reading the store afterwards to say the draft went nowhere.
-  **The script takes the slack and what runs it is a sentence**
+  rather than the view, since a window closes through its controller.
+  **It is a table whose `+` opens a dialog, since 2026-12-09**, at the
+  owner's word: the shape Identities took earlier the same day, asked for
+  here in the same words — the list only, with add, remove and edit. Three
+  columns, Name, Script and Used by, the script taking the slack as the
+  identities' third column does, since the first line of a script is what
+  tells one snippet from another where the name does not. The window was
+  600 tall because the editor was a pane beside the list and 520 left it
+  about eight lines; the script is in the dialog now, so those 80 points
+  were holding nothing open. **The dialog is `DialogSize.medium`**, a
+  record's width, with the script box taking its whole middle band and what
+  runs it as a sentence along the foot (`Snippets.runBy`) — a sentence
+  rather than the named list the identities' dialog draws, because this
+  record's own band is the script and listing every host would push the box
+  somebody came here to type in off the top.
+
+  **Everything that hung off the draft went with it.** The debounce and its
+  500ms write, the flush on close that `windowWillClose` called, `choose`
+  and its guard against re-picking the row already selected, and a `−` that
+  meant Discard here and Delete there — one verb now, so `lessVerb` is gone
+  too. **Four rules left `Core/Snippets.swift`**: `untitledBase` and
+  `untitled`, which named a row "New snippet" because `+` had to write one
+  for the editor pane to have something to edit; `isUntitled`, which only
+  `abandoned` asked; and `abandoned`, which decided a row nobody had typed
+  into was never really made. Their three tests went with them. A dialog
+  writes on Add and nothing else, so a snippet nobody finished never
+  exists — and the dialog starts **nameless**, as a new identity does, with
+  "A snippet needs a name." under it rather than a name chosen on somebody's
+  behalf. The story is kept in `docs/notes/snippets.md`.
+
+  **Its footer is the Identities footer, action for action**: `+` and `−` as
+  one `ControlGroup` — 24×24, where the two bordered buttons it replaced drew
+  40×24, so the check pins that they **match** and that neither is too small
+  to hit rather than a literal — **Edit…** beside them, a More menu at the
+  far end, and the keys named on a line above the row
+  (`SnippetsModel.keyHints`, which a test holds equal to
+  `IdentitiesModel.keyHints`, so one cannot drift from the other). **Three
+  keys where there were two**: ⌘N on the `+`, ⌘↩ on Edit… and ⌘⌫ on the `−`.
+  Edit… is what the shape change bought — with the editor in a dialog there
+  is something for a button and for ⌘↩ to open, where before the editor was
+  the pane beside the list and a button would have opened what was already
+  open. **Plain ⌫ does nothing here any more**, at the owner's word:
+  `onDeleteCommand` came off the table the same day, since the footer names
+  ⌘⌫ and an unmodified key was both a second way nothing said and the one
+  that could be pressed by accident with a row picked. And the question a
+  window-wide ⌘⌫ raised while the editor was a pane — whether it shadows an
+  `NSTextView`'s own `deleteToBeginningOfLine:` — **no longer arises**: the
+  script box is in a sheet, which is its own window, so the footer's key
+  cannot reach it. That question was never answered, and it is written down
+  in case a script box ever comes back into this window: the drive that
+  would have settled it was stopped by another copy of the app being open,
+  after a run that looked like an answer and had pressed `character id 127`,
+  forward delete, where `ASCII character 8` is the key.  **The script takes the slack and what runs it is a sentence**
   (`Snippets.runBy`): a dialog holding a long list and an editor gives each
   its own band, so listing every host the way Identities lists what points
   at an identity would push the editor off the top.
@@ -3185,11 +3259,15 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is the Identities window** (2026-12-09, after 0.7.0 went
-out), at the owner's word after reading Proxyman's: its Key row is a pop-up
-of the keys actually in `~/.ssh` rather than a field with a guess for a
-placeholder, and the list beside a detail pane became a **table** of four
-columns whose `+` opens a dialog. The dialog is what took the inline draft
+**The newest of it is the two manager windows** (2026-12-09, after 0.7.0 went
+out), at the owner's word after reading Proxyman's. Identities came first:
+its Key row is a pop-up of the keys actually in `~/.ssh` rather than a field
+with a guess for a placeholder, and the list beside a detail pane became a
+**table** of four columns whose `+` opens a dialog. Then its footer gained a
+More menu and three keys — ⌘N, ⌘↩, ⌘⌫, named on a line above the row — and
+**Snippets was made to match**, table and dialog and footer alike, with
+plain ⌫ taken off its list. Both editors' Key rows followed the pop-up, so
+all three places that take a key path now offer the same one. The dialog is what took the inline draft
 away, and the debounce, the flush on close, the `−` that meant Discard here
 and Delete there and the password belonging to a row with no id yet went with
 it — a dialog has two answers and no middle, so none of those states exist to

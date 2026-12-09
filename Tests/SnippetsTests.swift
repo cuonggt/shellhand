@@ -144,38 +144,13 @@ nonisolated struct SnippetsTests {
         #expect(Snippets.translate(startup: "gone", among: all) == "")
     }
 
-    // MARK: drafts
-
-    @Test("a new snippet is named so that two can be made in a row")
-    func untitled() {
-        #expect(Snippets.untitled(among: []) == "New snippet")
-        let one = Snippet(id: "a", name: "New snippet")
-        #expect(Snippets.untitled(among: [one]) == "New snippet 2")
-        let two = Snippet(id: "b", name: "new snippet 2")
-        #expect(Snippets.untitled(among: [one, two]) == "New snippet 3")
-    }
-
-    @Test("a name the New button would have given is recognised, and a real one is not")
-    func isUntitled() {
-        #expect(Snippets.isUntitled("New snippet"))
-        #expect(Snippets.isUntitled("new snippet 4"))
-        #expect(!Snippets.isUntitled("New snippets"))
-        #expect(!Snippets.isUntitled("attach to tmux"))
-        #expect(!Snippets.isUntitled(""))
-    }
-
-    @Test("a draft nobody typed into is abandoned, and anything typed is kept")
-    func abandoned() {
-        #expect(Snippets.abandoned(Snippet(name: "New snippet")))
-        // A name typed is somebody who started, and throwing away what they
-        // typed would be worse than a stray row.
-        #expect(!Snippets.abandoned(Snippet(name: "checks")))
-        // A script typed under the default name is the same.
-        #expect(!Snippets.abandoned(Snippet(name: "New snippet", script: "uptime")))
-        // An existing snippet whose script has been cleared keeps its name:
-        // losing it to a moment's emptiness is not on.
-        #expect(!Snippets.abandoned(Snippet(id: "s", name: "checks")))
-    }
+    // MARK: what the draft took with it
+    //
+    // **`untitled`, `isUntitled` and `abandoned` are gone**, with the three
+    // tests that held them: the Snippets window became a table whose `+`
+    // opens a dialog on 2026-12-09, so there is no row written before
+    // somebody has typed anything and nothing to name on their behalf or to
+    // drop afterwards. They are in this file's history.
 
     @Test("a snippet with no script says so, and one with a script does not")
     func saysNothing() {
@@ -184,19 +159,44 @@ nonisolated struct SnippetsTests {
         #expect(!tmux.saysNothing)
     }
 
-    @Test("the footer's key hint names the same action as the − beside it")
-    func lessKeyAgrees() {
-        #expect(SnippetsModel.lessTitle(draft: true) == "Discard this snippet")
-        #expect(SnippetsModel.lessTitle(draft: false) == "Delete this snippet")
-        // One verb feeds the button and the hint, so they cannot come to
-        // disagree; this is what would catch either being written out
-        // longhand again.
-        for draft in [true, false] {
-            let verb = SnippetsModel.lessVerb(draft: draft)
-            #expect(SnippetsModel.lessTitle(draft: draft).hasPrefix(verb))
-            #expect(SnippetsModel.lessKey(draft: draft) == "\(verb): ⌫")
-        }
-        #expect(SnippetsModel.lessVerb(draft: true) != SnippetsModel.lessVerb(draft: false))
+    @Test("the footer names the same three keys the Identities footer does")
+    func keyHintsMatchIdentities() {
+        // **The two windows have the same three actions now**, so they have
+        // the same line — written out once each, and this is what would
+        // catch one drifting from the other.
+        #expect(SnippetsModel.keyHints == IdentitiesModel.keyHints)
+        #expect(SnippetsModel.keyHints.contains("⌘N"))
+        #expect(SnippetsModel.keyHints.contains("⌘↩"))
+        #expect(SnippetsModel.keyHints.contains("⌘⌫"))
+        // ⌫ unmodified is named nowhere, since nothing is bound to it any
+        // more: `onDeleteCommand` came off the table the same day.
+        #expect(!SnippetsModel.keyHints.contains("Delete: ⌫"))
+        // One verb, and no second one: a draft could be Discarded where a
+        // saved snippet is Deleted, and with no draft there is one word.
+        #expect(SnippetsModel.lessTitle == "Delete this snippet")
+        #expect(SnippetsModel.lessMenuTitle.hasPrefix("Delete"))
+        #expect(SnippetsModel.lessMenuTitle.hasSuffix("…"))
+    }
+
+    @Test("the Script column says the first line, or that there is none")
+    func scriptColumn() {
+        #expect(SnippetsView.script(tmux) == tmux.summary)
+        #expect(SnippetsView.script(Snippet(name: "started")) == "No script yet")
+        #expect(SnippetsView.script(Snippet(name: "blank", script: " \n ")) == "No script yet")
+    }
+
+    @Test("a deleted row leaves the one under it picked, and the last leaves none")
+    func nextAfterDelete() {
+        let a = Snippet(id: "a", name: "alpha")
+        let b = Snippet(id: "b", name: "beta")
+        let c = Snippet(id: "c", name: "gamma")
+        #expect(SnippetsModel.next(after: "a", in: [a, b, c])?.id == "b")
+        // The last row has nothing under it, so the one above takes it.
+        #expect(SnippetsModel.next(after: "c", in: [a, b, c])?.id == "b")
+        #expect(SnippetsModel.next(after: "a", in: [a]) == nil)
+        // A row that is not there leaves the selection alone rather than
+        // picking something at random.
+        #expect(SnippetsModel.next(after: "gone", in: [a, b]) == nil)
     }
 
     // MARK: the words a row uses

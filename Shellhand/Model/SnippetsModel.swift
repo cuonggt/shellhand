@@ -1,87 +1,107 @@
 import SwiftUI
 
-/// What the Snippets window is in the middle of: the row being edited and the
-/// write still waiting.
+/// What the Snippets window is in the middle of: which row is picked, and the
+/// one being filled in behind a dialog, if any.
 ///
-/// **Out of the view because the window has to be able to close it**, which is
-/// the lesson `IdentitiesModel` was moved out for: a window closes through its
-/// controller, and a controller cannot reach a view's `@State`, so the last
-/// few characters typed into a script land here or nowhere.
+/// **A table and a dialog, as Identities is**, at the owner's word
+/// (2026-12-09) — the same supersession that window went through a few hours
+/// earlier, and for the same reasons. What it replaces is a list beside an
+/// editor pane, with `+` putting a half-typed row into the list itself,
+/// saved on a 500ms debounce and flushed by the window on its way out.
+///
+/// **Everything that hung off the draft went with it**: the debounce and its
+/// `pendingSave`, the flush on close, `choose` and its guard against
+/// re-picking the row already selected, a `−` that meant Discard here and
+/// Delete there, and — in `Core/Snippets.swift` — `untitled`, `untitledBase`,
+/// `isUntitled` and `abandoned`, the four rules that existed to give a draft
+/// a name nobody typed and then to drop it again. A dialog has two answers
+/// and no middle, so none of those states exist to get wrong.
+///
+/// Still out of the view, for the second of the two reasons it moved here:
+/// the decisions are testable without one.
 @Observable
 @MainActor
 final class SnippetsModel {
     let store: HostStore
 
-    /// The working copy: the row selected, or a new one not yet written, so a
-    /// half-typed snippet never shows up in a host's Startup menu.
+    /// The row picked in the table, by id. What `−` and Edit… act on.
+    var selected: String?
+
+    /// The one being filled in, and nil when no dialog is up. A copy: nothing
+    /// it holds reaches the store until Add or Save.
     var editing: Snippet?
+
+    /// Whether the dialog is making one or changing one, which is the whole
+    /// of the difference between them — the fields are the same.
+    var isNew = false
 
     var confirmingDelete = false
 
-    private var pendingSave: Task<Void, Never>?
-
     init(store: HostStore) { self.store = store }
 
-    var isDraft: Bool { editing.map { $0.id.isEmpty } ?? false }
+    /// The snippet the table has picked, if it still exists.
+    var picked: Snippet? {
+        guard let selected else { return nil }
+        return store.snapshot.snippets.first { $0.id == selected }
+    }
 
-    /// What the problem line along the foot says, if anything.
+    /// What the dialog's footer says, if anything, and what greys its button.
     var problem: String? {
         guard let editing else { return nil }
-        return Validation.problem(with: editing, among: store.snapshot.snippets)
+        return Validation.problem(
+            with: editing,
+            among: store.snapshot.snippets.filter { $0.id != editing.id })
     }
 
-    // MARK: moving about
+    // MARK: the dialog
 
-    /// Moves to another row, writing anything still waiting first: switching
-    /// away should not be how the last few characters are lost.
-    ///
-    /// **A click on the row already selected is not a move**, as the
-    /// identities' is not: a draft's own tag is the empty string, and
-    /// flushing there wrote the record and then read `editing` back from a
-    /// snapshot the write had not reached yet, putting the field back as it
-    /// was.
-    func choose(_ id: String?) {
-        guard id != editing?.id else { return }
-        flush()
-        guard let id, !id.isEmpty else {
-            if id == nil { editing = nil }
-            return
-        }
-        editing = store.snapshot.snippets.first { $0.id == id }
-    }
-
+    /// **Nameless, as a new identity is.** The old `+` had to name the row
+    /// "New snippet" up front, because a row in the list with no name at all
+    /// is unfindable — which is what `Snippets.untitled` was for. A dialog
+    /// puts the empty Name field in front of somebody with the reason it is
+    /// needed written under it, so there is nothing to name on their behalf.
     func add() {
-        flush()
-        // Named up front, where an identity's draft starts nameless: a
-        // snippet's name is the one field a host's menu lists it by, and
-        // "New snippet" in the list is how somebody finds the row they just
-        // made. `untitled` keeps it unique, which `Validation` requires.
-        editing = Snippet(name: Snippets.untitled(among: store.snapshot.snippets))
+        isNew = true
+        editing = Snippet()
     }
 
-    /// What `−` does, and what ⌫ on the list does.
-    ///
-    /// **A draft is discarded here**, for the reason the identities' is:
-    /// pressing `+` and changing your mind would otherwise leave a row called
-    /// "New snippet" that could only be shed by picking another — and a list
-    /// somebody meets for the first time has none. Nothing is written for a
-    /// draft, so there is nothing to ask about. A saved snippet asks first.
+    /// Edit…, ⌘↩, and a double-click on a row, which are three ways to the
+    /// one thing.
+    func edit() {
+        guard let picked else { return }
+        isNew = false
+        editing = picked
+    }
+
+    /// Cancel, Escape, and the window closing under it: nothing was written,
+    /// so there is nothing to undo — and nothing to flush, which is the arm
+    /// of this window that only a drive by hand could ever prove.
+    func cancel() { editing = nil }
+
+    /// Add or Save.
+    func commit() async {
+        guard let now = editing, problem == nil else { return }
+        let written = await store.save(now) ?? now
+        if !written.id.isEmpty { selected = written.id }
+        editing = nil
+    }
+
+    // MARK: the list
+
+    /// What `−` does. **Always Delete now**: with nothing half-written in the
+    /// list there is no draft to discard, which is why this no longer asks
+    /// which of two things it is and why `lessVerb` is gone.
     func less() {
-        guard let now = editing else { return }
-        guard !now.id.isEmpty else {
-            pendingSave?.cancel()
-            editing = nil
-            return
-        }
+        guard picked != nil else { return }
         confirmingDelete = true
     }
 
     func remove() {
-        guard let snippet = editing, !snippet.id.isEmpty else { return }
-        pendingSave?.cancel()
+        guard let snippet = picked else { return }
         // Read before the delete lands, so the row going is still in the list
         // to count from.
-        editing = Self.next(after: snippet.id, in: store.snippetsByName)
+        let next = Self.next(after: snippet.id, in: store.snippetsByName)
+        selected = next?.id
         Task { await store.delete(snippet) }
     }
 
@@ -95,79 +115,23 @@ final class SnippetsModel {
         return left[min(at, left.count - 1)]
     }
 
-    /// What `−` would do, which is not the same thing twice: a draft is
-    /// discarded and a saved snippet is deleted, and the button says which.
-    nonisolated static func lessTitle(draft: Bool) -> String {
-        "\(lessVerb(draft: draft)) this snippet"
-    }
-
-    /// The one verb, so the button and the key hint beside it cannot come to
-    /// disagree — which is the whole of why this is a function and not two
-    /// strings written out twice.
-    nonisolated static func lessVerb(draft: Bool) -> String {
-        draft ? "Discard" : "Delete"
-    }
-
-    /// What the footer says the ⌫ key does.
+    /// What the footer says the keys do — the Identities footer's own line,
+    /// word for word, since the two windows now have the same three actions.
     ///
-    /// **The only key in this window no menu shows.** Everything else here
-    /// is a button you can see or a key macOS puts in a menu of its own —
-    /// ⌘W closes it, Escape leaves it — where ⌫ on the list is a convention
-    /// the app obeys and nothing announces. Proxyman prints its list's keys
-    /// along the bottom for the same reason: its windows have no menu bar
-    /// entries to carry them.
-    nonisolated static func lessKey(draft: Bool) -> String {
-        "\(lessVerb(draft: draft)): ⌫"
-    }
+    /// **Three keys here where there were two.** The old shape had no Edit:
+    /// the editor was the pane beside the list, so there was nothing for ⌘↩
+    /// to open. ⌘N is on this window's own `+` and reaches it although
+    /// `File ▸ New Host…` holds that key and is greyed with this window in
+    /// front, a window's own controls seeing a key before the menus.
+    nonisolated static let keyHints = "New: ⌘N    Edit: ⌘↩    Delete: ⌘⌫"
 
-    // MARK: writing
+    /// What `−` and Edit… say they would do, for the tooltip and for
+    /// accessibility.
+    nonisolated static let lessTitle = "Delete this snippet"
+    nonisolated static let editTitle = "Edit this snippet"
 
-    /// Holds the write back a moment, and replaces one still waiting.
-    ///
-    /// **Never write to the store while a list is drawing.** Every save
-    /// rereads the store and resolves every host's inheritance, which is far
-    /// too much work to do per character — and it mutates the list the `List`
-    /// is drawing from while it draws, which crashes the table view reading
-    /// it. A script is typed into by the paragraph, so this matters more here
-    /// than anywhere else in the app.
-    func save(_ now: Snippet) {
-        pendingSave?.cancel()
-        guard Validation.problem(with: now, among: store.snapshot.snippets) == nil
-        else { return }
-        pendingSave = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, let self else { return }
-            let saved = await store.save(now)
-            // A draft becomes a real row the moment it is first written, and
-            // the selection has to follow it or the next keystroke makes a
-            // second one.
-            if now.id.isEmpty, let saved { editing = saved }
-        }
-    }
-
-    /// Writes whatever is waiting, now. The window closing is the last chance,
-    /// which is what `close()` is.
-    func flush() {
-        pendingSave?.cancel()
-        guard let now = editing,
-              Validation.problem(with: now, among: store.snapshot.snippets) == nil
-        else { return }
-        Task { await store.save(now) }
-    }
-
-    /// What the window does on its way out.
-    ///
-    /// **A draft nobody typed into is dropped rather than written.** The `+`
-    /// has to write a row for the detail pane to have something to edit, so
-    /// closing on one would leave "New snippet" in the list for ever — which
-    /// is how the cut implementation's list filled up with them. A name typed
-    /// and nothing else is kept: that is somebody who started.
-    func close() {
-        if let now = editing, now.id.isEmpty, Snippets.abandoned(now) {
-            pendingSave?.cancel()
-            editing = nil
-            return
-        }
-        flush()
-    }
+    /// The More menu's wording for the same action, named for its subject as
+    /// a row's menu names its own — and with the ellipsis this app puts on an
+    /// item that asks something before it acts, which deleting one does.
+    nonisolated static let lessMenuTitle = "Delete Snippet\u{2026}"
 }

@@ -163,6 +163,7 @@
 		B114599180E87EA9B0F8DEF1 /* RowMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A821BEB7E13FCB01D4775B9 /* RowMark.swift */; };
 		B21B689C295987D3C3A0834F /* BrowsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BE0F06FBAF9F6EDA06B0BB /* BrowsingTests.swift */; };
 		B26C69F36AAA7113D5B5FDCE /* SSHKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC985B479D44919B948DCB13 /* SSHKeysTests.swift */; };
+		B31A7506802560F5D56CFBD0 /* SnippetDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F430B53E16FA0C3D0F8A2CFD /* SnippetDialog.swift */; };
 		B3D5370B49F11AC5EE224F75 /* HostStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A515CFA7668FD3B7721BCDBF /* HostStoreTests.swift */; };
 		B428A5C09CB4E497BA6A38F1 /* Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB7415E72159874F3B55359 /* Tags.swift */; };
 		B57872FBBCB2B2C9A9BFD845 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06523BF579AB128F2163614 /* Places.swift */; };
@@ -442,6 +443,7 @@
 		EF6861EB3BE4AFD16FC3CAAD /* os-fedora.svg */ = {isa = PBXFileReference; path = "os-fedora.svg"; sourceTree = "<group>"; };
 		F165387269A225BDCCCE790A /* HostOSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostOSTests.swift; sourceTree = "<group>"; };
 		F27F9464EAD6829A527CCBD7 /* FilesWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesWindow.swift; sourceTree = "<group>"; };
+		F430B53E16FA0C3D0F8A2CFD /* SnippetDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetDialog.swift; sourceTree = "<group>"; };
 		F52160538EBB21DDA0233CCF /* StartupTypingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupTypingTests.swift; sourceTree = "<group>"; };
 		F5B11BDA1B278165A7BB4747 /* SFTPFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPFolderTests.swift; sourceTree = "<group>"; };
 		F6F54D03ADAC5FFD2241E7AB /* KnownHosts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownHosts.swift; sourceTree = "<group>"; };
@@ -751,6 +753,7 @@
 				E3B0CD60231E15370665FF94 /* SidebarRows.swift */,
 				BE455F58F183312F905772BE /* SidebarView.swift */,
 				C8875931BB3C9ACBF903F3F5 /* SideBySide.swift */,
+				F430B53E16FA0C3D0F8A2CFD /* SnippetDialog.swift */,
 				350D9BF45FACC2534E697C0D /* SnippetsView.swift */,
 				AB37F1A2F77BD3681694BF9D /* SnippetsWindowController.swift */,
 				A59768A220DBBFDDA6EE1EC0 /* SSHOptionsField.swift */,
@@ -1063,6 +1066,7 @@
 				094D15CB16BD9D082CDB479B /* SideBySide.swift in Sources */,
 				F46C7C2357872D6B0164FA1C /* SidebarRows.swift in Sources */,
 				7A151960D143D2D93DCBDC59 /* SidebarView.swift in Sources */,
+				B31A7506802560F5D56CFBD0 /* SnippetDialog.swift in Sources */,
 				DEEC53223CEB3431175B6CA2 /* Snippets.swift in Sources */,
 				958CA18DE32B07679F77ADAB /* SnippetsModel.swift in Sources */,
 				529C050F6FFF20F799473A45 /* SnippetsView.swift in Sources */,

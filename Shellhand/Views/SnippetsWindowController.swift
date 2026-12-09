@@ -25,10 +25,13 @@ final class SnippetsWindowController: NSWindowController, NSWindowDelegate {
     /// live while the host window is not in front.
     static var isOpen: Bool { shared != nil }
 
-    /// What the window opens at. Taller than the Identities window's 820×520,
-    /// because the thing being edited here is a script rather than three
-    /// fields: at 520 the editor had room for about eight lines.
-    private static let opening = NSSize(width: 820, height: 600)
+    /// What the window opens at — **the Identities window's own size since
+    /// 2026-12-09**, when this became a table like it. It was 600 tall
+    /// because the thing being edited was a script in a pane beside the
+    /// list, and at 520 that editor had room for about eight lines; the
+    /// script is in the dialog now, so the extra 80 points were holding
+    /// nothing open.
+    private static let opening = NSSize(width: 820, height: 520)
 
     /// Opens the manager, or brings the one open forward.
     static func show(store: HostStore) {
@@ -94,8 +97,13 @@ final class SnippetsWindowController: NSWindowController, NSWindowDelegate {
     /// `.onDisappear`'s job. A window closes through here, and the state it
     /// has to flush is the model's rather than a view's for exactly this
     /// reason: the last paragraph typed into a script lands here or nowhere.
+    /// **Nothing to flush any more.** This called `snippets.close()`, which
+    /// wrote whatever the debounce still held and dropped a draft nobody had
+    /// typed into — the one arm of either manager window that only a drive
+    /// by hand could prove, since it needed real keys inside a 500ms window.
+    /// A dialog writes on Add or Save and nothing else, so closing the window
+    /// under one abandons it, which is what Cancel does.
     func windowWillClose(_ notification: Notification) {
-        snippets.close()
         Self.shared = nil
     }
 }
