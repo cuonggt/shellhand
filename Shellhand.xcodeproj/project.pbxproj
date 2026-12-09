@@ -218,6 +218,7 @@
 		F46C7C2357872D6B0164FA1C /* SidebarRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3B0CD60231E15370665FF94 /* SidebarRows.swift */; };
 		F7B1346F27E91095DFB9A17C /* IncludeCycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512570C863871D171BD66EB6 /* IncludeCycleTests.swift */; };
 		FC4E0A0CF2FC6F28B1DA0D67 /* TagsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0985F94F2EA3F4723F856A87 /* TagsTests.swift */; };
+		FE5B296742BA6CB7B218AE29 /* IdentityDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58111EEC7B5D25EF7A567382 /* IdentityDialog.swift */; };
 		FE65AC1A81480CA66E01EAA9 /* StartupSnippet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A2443643A381474D206DC5 /* StartupSnippet.swift */; };
 		FE68496FCFD8F2500BF6C0B3 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = C60842B8DBC5F1F3F9F08A4A /* Yams */; };
 /* End PBXBuildFile section */
@@ -312,6 +313,7 @@
 		5727B0DF68397BA5EF2CD109 /* Shellhand.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Shellhand.icon; sourceTree = "<group>"; };
 		57C58D904DA593CE634918A8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		57C923B2F6B788AD35D6A916 /* os-void.svg */ = {isa = PBXFileReference; path = "os-void.svg"; sourceTree = "<group>"; };
+		58111EEC7B5D25EF7A567382 /* IdentityDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityDialog.swift; sourceTree = "<group>"; };
 		58931B72F5BD5A2BCA9AF6D4 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
 		58CF526274ABAACF125F4F56 /* SnippetsFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsFileTests.swift; sourceTree = "<group>"; };
 		593A5D44E7FD2E569688A062 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
@@ -724,6 +726,7 @@
 				56F8802AC1E99B037C0D8C6B /* HostsWindow.swift */,
 				2EA48BD3223BCB18639E0A45 /* IdentitiesView.swift */,
 				151503EE7E0A6C0F8ACB0E40 /* IdentitiesWindowController.swift */,
+				58111EEC7B5D25EF7A567382 /* IdentityDialog.swift */,
 				46B7EF3B3A34578BC75A0F2B /* IdentityRow.swift */,
 				8DAFFE70024C0AFE57E75AD1 /* ImportSheet.swift */,
 				8EB5E90B6E796CD457848420 /* Inspectors.swift */,
@@ -1014,6 +1017,7 @@
 				44EA13EAFDE19867191ADC6D /* IdentitiesModel.swift in Sources */,
 				DDEBAD4E6B9CC2B0DE564B6A /* IdentitiesView.swift in Sources */,
 				88BAD9BDA32DF1AFAC9728E3 /* IdentitiesWindowController.swift in Sources */,
+				FE5B296742BA6CB7B218AE29 /* IdentityDialog.swift in Sources */,
 				41A09BD5DF7FFE52FE5369E6 /* IdentityRow.swift in Sources */,
 				CDAFB463546EC02CCDB803D1 /* ImportSheet.swift in Sources */,
 				8D7C57DD0EAC29F99A9917AE /* Inspectors.swift in Sources */,

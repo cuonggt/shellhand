@@ -529,22 +529,40 @@ nonisolated struct IdentityTests {
         #expect(IdentitiesModel.filedUnder(nil) == nil)
     }
 
-    @Test("the `−` button says which of the two things it would do")
-    func lessSaysWhich() {
-        // A draft is discarded and a saved identity is deleted, and the
-        // button was greyed out for the first, so a draft nobody wanted
-        // could only be got rid of by picking another row.
-        #expect(IdentitiesModel.lessTitle(draft: true) == "Discard this identity")
-        #expect(IdentitiesModel.lessTitle(draft: false) == "Delete this identity")
-        // The footer's key hint names the **same action** as the button it
-        // sits beside, in both states. Written out twice they would drift,
-        // which is why one verb feeds both — and this is what would catch
-        // somebody writing either of them out longhand again.
-        for draft in [true, false] {
-            let verb = IdentitiesModel.lessVerb(draft: draft)
-            #expect(IdentitiesModel.lessTitle(draft: draft).hasPrefix(verb))
-            #expect(IdentitiesModel.lessKey(draft: draft) == "\(verb): ⌫")
-        }
-        #expect(IdentitiesModel.lessVerb(draft: true) != IdentitiesModel.lessVerb(draft: false))
+    // MARK: what the table's columns say
+
+    /// The `−` button used to say which of two things it would do — Discard
+    /// over a draft, Delete over a saved row — and three tests held that one
+    /// verb fed both the button and the key hint. **There is no draft in the
+    /// list any more**, so there is nothing to discard and the button has one
+    /// meaning; the tests that pinned the pair went with the shape they were
+    /// about.
+    @Test("the third column says the key, or that it is a password")
+    func logsInWithColumn() {
+        #expect(IdentitiesView.logsInWith(deploy) == deploy.keyPath)
+        #expect(IdentitiesView.logsInWith(
+            Identity(id: "i4", name: "switches", kind: .password)) == "A password")
+        // A key identity that has not named one yet says so rather than
+        // leaving the column blank, which would read as a missing value.
+        #expect(IdentitiesView.logsInWith(Identity(id: "i5", name: "new"))
+            == "A key, not yet named")
+    }
+
+    @Test("the Used by column counts hosts, and says nothing with an em dash")
+    func usedByColumn() {
+        #expect(IdentitiesView.usedBy(0) == "—")
+        #expect(IdentitiesView.usedBy(1) == "1 host")
+        #expect(IdentitiesView.usedBy(7) == "7 hosts")
+    }
+
+    @Test("the footer names no key that a menu would swallow")
+    func keyHintsNameNoCommandN() {
+        // `File ▸ New Host…` holds ⌘N and a disabled menu item still takes
+        // its key, so a ⌘N named here could never fire. The two that are
+        // named do not appear in any menu, which is the whole reason the
+        // footer names them.
+        #expect(!IdentitiesModel.keyHints.contains("⌘N"))
+        #expect(IdentitiesModel.keyHints.contains("⌘↩"))
+        #expect(IdentitiesModel.keyHints.contains("⌫"))
     }
 }

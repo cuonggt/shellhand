@@ -3,17 +3,18 @@ import SwiftUI
 /// Identities: a login written once — who to log in as, and the key or the
 /// password to log in with — pointed at from the hosts and groups that use it.
 ///
-/// **A window, not a sheet**, at the owner's word (2026-12-06), and so one of
-/// the two shapes this app has for managing a list rather than the dialog it
-/// was: the list beside the one selected in an `HSplitView`, `+` and `−` at
-/// the bottom left, and the window's own close where a sheet had Done. A
-/// sheet pinned the host window while it was up, and an identity is a thing
-/// you want to look at beside the hosts that use it — "Used by" names them,
-/// and a sheet is the one shape that will not let you go and look.
+/// **A table, and `+` opens a dialog**, at the owner's word (2026-12-09)
+/// after Proxyman's Scripting window. What it replaces is a list beside a
+/// detail pane, with `+` putting a half-typed row into the list itself. The
+/// table says in four columns what that pane had to be opened to read, so
+/// the pane stopped earning its place; and the dialog takes the record's
+/// whole lifetime down to two answers, which is what let a debounce, a
+/// flush on close, a Discard-or-Delete button and a password with no id to
+/// live under all leave at once.
 ///
-/// What it is in the middle of lives in `IdentitiesModel`, because a window
-/// closes through its controller and a controller cannot reach a view's
-/// state.
+/// It stays a **window** rather than becoming a sheet, and for the reason it
+/// became one: an identity is worth looking at beside the hosts that use it,
+/// which is now a column rather than a pane.
 ///
 /// Nothing here is a secret. A key is a path handed to ssh, which does its own
 /// expanding — the same thing the host editor's Key row holds — and the YAML
@@ -26,52 +27,150 @@ struct IdentitiesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HSplitView {
-                list
-                    .frame(minWidth: 200, idealWidth: 250, maxWidth: 320, maxHeight: .infinity)
-                detail
-                    .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
-            }
-            // Without this the split sizes itself to its content and sits in a
-            // band across the middle.
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+            table
             Divider()
-            HStack {
-                Button { identities.add() } label: { glyph("plus") }
-                    .accessibilityLabel("New identity")
-                    .help("New identity")
-                Button { identities.less() } label: { glyph("minus") }
-                    .accessibilityLabel(lessTitle)
-                    .help(lessTitle)
-                    .disabled(identities.editing == nil)
-                Spacer()
-                // Where Proxyman prints its list's keys, and for the reason
-                // it does: a key no menu carries is a key nobody finds. Only
-                // the one — ⌘W and Escape are macOS's own and announce
-                // themselves, and `+` has no key at all.
-                if identities.editing != nil {
-                    Text(IdentitiesModel.lessKey(draft: identities.isDraft))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(12)
+            footer
         }
         .frame(minWidth: 620, minHeight: 360)
+        .sheet(isPresented: Binding(
+            get: { identities.editing != nil },
+            set: { if !$0 { identities.cancel() } })
+        ) {
+            IdentityDialog(identities: identities)
+        }
         // Deleting one clears it off every host and group that points at it,
         // so nothing is left dangling — but those records lose the user and
         // the key or password they log in with, and nothing else here would
         // say so.
         .confirmationDialog(
-            identities.editing.map { "Delete \($0.name.isEmpty ? "this identity" : $0.name)?" }
+            identities.picked.map { "Delete \($0.name.isEmpty ? "this identity" : $0.name)?" }
                 ?? "",
             isPresented: $identities.confirmingDelete, titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) { identities.remove() }
         } message: {
-            if let editing = identities.editing { Text(store.deletionWarning(for: editing)) }
+            if let picked = identities.picked { Text(store.deletionWarning(for: picked)) }
         }
+    }
+
+    // MARK: the table
+
+    /// Four columns, the widest third, as the window this was drawn from has
+    /// them. `Used by` is the one that took a pane to read before.
+    private var table: some View {
+        Table(store.identitiesByName, selection: $identities.selected) {
+            TableColumn("Name") { identity in
+                Text(identity.name).lineLimit(1)
+            }
+            .width(min: 110, ideal: 150, max: 220)
+            TableColumn("User") { identity in
+                Text(identity.user.isEmpty ? "—" : identity.user)
+                    .foregroundStyle(identity.user.isEmpty ? .tertiary : .secondary)
+                    .lineLimit(1)
+            }
+            .width(min: 80, ideal: 110, max: 170)
+            TableColumn("Logs in with") { identity in
+                Text(Self.logsInWith(identity))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help(Self.logsInWith(identity))
+            }
+            // **No width, so this one takes the table's spare room**, as the
+            // SFTP window's Name column does while Size and Modified are
+            // held to what they hold. Given every column an ideal, the four
+            // came to about 570 of an 820pt window and the rest was dead
+            // space to the right of a column separator.
+            TableColumn("Used by") { identity in
+                Text(Self.usedBy(store.using(identity).hosts.count))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .width(min: 70, ideal: 90, max: 120)
+        }
+        // ⌫ does what `−` does, and is handed nil with nothing picked, as the
+        // SFTP window's Delete is.
+        .onDeleteCommand(perform: identities.picked == nil ? nil : { identities.less() })
+        // **`primaryAction`, never a `TapGesture(count: 2)`**, which makes
+        // every single click wait to find out whether a second is coming.
+        .contextMenu(forSelectionType: Identity.ID.self) { _ in
+        } primaryAction: { chosen in
+            guard let id = chosen.first else { return }
+            identities.selected = id
+            identities.edit()
+        }
+        .overlay { if store.snapshot.identities.isEmpty { empty } }
+    }
+
+    /// What the third column says: the key it hands over, or that it is a
+    /// password. The same two things `Identity.summary` joins, which the row
+    /// used to say in one line and the table now gives a column of its own.
+    nonisolated static func logsInWith(_ identity: Identity) -> String {
+        switch identity.kind {
+        case .key:
+            let key = identity.keyPath.trimmingCharacters(in: .whitespaces)
+            return key.isEmpty ? "A key, not yet named" : key
+        case .password:
+            return "A password"
+        }
+    }
+
+    /// The count a column can hold, where the pane named them one by one. The
+    /// names are still in the dialog, which is where they can be acted on.
+    nonisolated static func usedBy(_ hosts: Int) -> String {
+        switch hosts {
+        case 0: "—"
+        case 1: "1 host"
+        default: "\(hosts) hosts"
+        }
+    }
+
+    /// What an empty table says, and the one thing worth knowing before
+    /// making a fourth identity: a login a whole environment shares belongs
+    /// on the group, where it reaches everything beneath it.
+    private var empty: some View {
+        ContentUnavailableView(
+            "No identities", systemImage: "person.badge.key",
+            description: Text(
+                "An identity names a user and a key once, so a dozen hosts need not "
+                    + "repeat them. A login a whole environment shares can go on the "
+                    + "group instead, and reach every host in it. Press + to make one."))
+    }
+
+    // MARK: the footer
+
+    /// `+` and `−` as one group, with Edit… beside it.
+    ///
+    /// **Three controls, not two.** The first drawing of this had the keys
+    /// named along the bottom and nothing to click for Edit, which is the
+    /// gap anybody hits the moment they have a row picked. A key and a
+    /// double-click are both invisible; one of the three ways has to be a
+    /// button you can see. It is a button rather than a More menu for the
+    /// reason "Logs in with" is segmented: a menu of two is a click to open
+    /// before a click to choose.
+    private var footer: some View {
+        HStack(spacing: 10) {
+            ControlGroup {
+                Button { identities.add() } label: { glyph("plus") }
+                    .accessibilityLabel("New identity")
+                    .help("New identity")
+                Button { identities.less() } label: { glyph("minus") }
+                    .accessibilityLabel(IdentitiesModel.lessTitle)
+                    .help(IdentitiesModel.lessTitle)
+                    .disabled(identities.picked == nil)
+            }
+            .fixedSize()
+            Button("Edit\u{2026}") { identities.edit() }
+                .disabled(identities.picked == nil)
+                .keyboardShortcut(.return, modifiers: .command)
+                .help(IdentitiesModel.editTitle)
+            Spacer()
+            // Where Proxyman prints its list's keys, and for the reason it
+            // does: a key no menu carries is a key nobody finds.
+            Text(IdentitiesModel.keyHints)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(12)
     }
 
     /// Both glyphs held to one box, so `+` and `−` come out one size.
@@ -81,97 +180,9 @@ struct IdentitiesView: View {
     /// itself they measured 37.5×20.5 and 37.5×11.5 — the `−` nine points
     /// shorter than the `+` beside it and floating in the middle of its
     /// height, which is an eleven-point target on the button that deletes
-    /// things. Held to 16pt both measure 40×24, which was Done's height while
-    /// there was a Done and is a comfortable target now there is not.
+    /// things. Held to 16pt both measure 40×24.
     private func glyph(_ name: String) -> some View {
         Image(systemName: name).frame(width: 16, height: 16)
-    }
-
-    private var lessTitle: String { IdentitiesModel.lessTitle(draft: identities.isDraft) }
-
-    // MARK: the list
-
-    private var list: some View {
-        List(selection: Binding(
-            get: { identities.editing?.id }, set: { identities.choose($0) })
-        ) {
-            // A draft sits at the top under the empty tag, so picking it back
-            // after looking at another row does not make a second one.
-            if let editing = identities.editing, editing.id.isEmpty {
-                row(editing).tag("")
-            }
-            ForEach(store.identitiesByName) { identity in
-                row(identity).tag(identity.id)
-            }
-        }
-        .listStyle(.inset)
-        // ⌫ on the list does what `−` does, and is handed nil with nothing
-        // picked, as the SFTP window's Delete is.
-        .onDeleteCommand(perform: identities.editing == nil ? nil : { identities.less() })
-        .overlay {
-            if store.snapshot.identities.isEmpty, identities.editing == nil { empty }
-        }
-    }
-
-    /// What an empty list says, and the one thing worth knowing before making
-    /// a fourth identity: a login a whole environment shares belongs on the
-    /// group, where it reaches everything beneath it.
-    private var empty: some View {
-        ContentUnavailableView(
-            "No identities", systemImage: "person.badge.key",
-            description: Text(
-                "An identity names a user and a key once, so a dozen hosts need not "
-                    + "repeat them. A login a whole environment shares can go on the "
-                    + "group instead, and reach every host in it."))
-    }
-
-    private func row(_ identity: Identity) -> some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(identity.name.isEmpty ? "New identity" : identity.name)
-                    .foregroundStyle(identity.name.isEmpty ? .secondary : .primary)
-                Text(identity.summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            // What deleting it would cost, where its row can say so without
-            // being opened.
-            if !identity.id.isEmpty {
-                let reach = store.using(identity)
-                let count = reach.hosts.count
-                if count > 0 {
-                    Text(count == 1 ? "1 host" : "\(count) hosts")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(.vertical, 1)
-    }
-
-    // MARK: the one selected
-
-    @ViewBuilder
-    private var detail: some View {
-        if identities.editing != nil {
-            IdentityDetail(
-                store: store,
-                identity: Binding(
-                    get: { identities.editing ?? Identity() },
-                    set: { now in
-                        identities.editing = now
-                        identities.save(now)
-                    }),
-                password: $identities.password,
-                problem: identities.problem)
-        } else {
-            ContentUnavailableView(
-                "Nothing selected", systemImage: "person.badge.key",
-                description: Text("Pick an identity, or press + to make one."))
-        }
     }
 
     /// The name field's example, never an identity already here and never a
@@ -180,275 +191,5 @@ struct IdentitiesView: View {
     nonisolated static func nameExample(avoiding taken: [String]) -> String {
         let taken = Set(taken.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
         return ["deploy", "operator", "readonly"].first { !taken.contains($0) } ?? "login"
-    }
-}
-
-
-/// One identity: what it is called, who it logs in as, and the key it logs in
-/// with — with what points at it underneath, because that is the number worth
-/// knowing before changing either field.
-struct IdentityDetail: View {
-    let store: HostStore
-    @Binding var identity: Identity
-    /// Empty means "leave the keychain alone", which is why the field says
-    /// *unchanged* rather than showing anything: a password is not read back
-    /// to be displayed.
-    ///
-    /// The sheet holds it, since the sheet is what knows when the row under
-    /// it goes — see `IdentitiesModel.password`.
-    @Binding var password: String
-    let problem: String?
-
-    @State private var trouble: String?
-    @State private var note: String?
-    /// Whether one is stored, read when the row changes rather than on every
-    /// redraw: this is drawn as somebody types, and a keychain call per
-    /// keystroke is not a thing to do quietly either.
-    @State private var stored = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    LabeledContent("Name") {
-                        TextField("", text: $identity.name, prompt: Text(
-                            IdentitiesView.nameExample(
-                                avoiding: store.snapshot.identities.map(\.name)
-                                    + store.snapshot.groups.map(\.name)))
-                        )
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
-                    }
-                    LabeledContent("User") {
-                        TextField("", text: $identity.user, prompt: Text(
-                            HostEditorSheet.userExample(avoiding: usersInList))
-                        )
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
-                    }
-                    LabeledContent("Logs in with") {
-                        // **Segmented, and starting where the fields start.**
-                        // A pop-up menu of two is a click to open and a click
-                        // to choose, for a setting with two named answers —
-                        // the shape agent forwarding was given up for in
-                        // 0.5.0, a menu of three for two. It was also the one
-                        // control here that did not start where the fields
-                        // start: 118pt wide at the right-hand end of a 241.5pt
-                        // column, so the value column read ragged. Segmented
-                        // these two labels measure 209, which the column holds
-                        // with 32 to spare, so neither had to be shortened.
-                        Picker("", selection: $identity.kind) {
-                            ForEach(Identity.Kind.allCases, id: \.self) { kind in
-                                Text(kind.title).tag(kind)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        // **`alignment: .leading`, because a segmented control
-                        // will not stretch.** Given the column's width it keeps
-                        // its own 209 and centres in what is left, which read
-                        // off the window put it at x=1019.0 against the fields'
-                        // 1002.5 — lined up with nothing, where the menu it
-                        // replaced at least shared their right-hand edge. Told
-                        // where to sit in the room it does not use, it starts
-                        // where every field starts.
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if identity.kind == .key {
-                        // **The keys on this Mac, rather than a field to type
-                        // a path into.** `keyExample` offers
-                        // `~/.ssh/id_ed25519` and two more by name — a guess
-                        // at what somebody might have, where nothing in this
-                        // app had ever looked at what they do have. Other…
-                        // keeps every path that is not one of these typable,
-                        // which is the shape the jump host and New group…
-                        // already use.
-                        LabeledContent("Key") {
-                            // **Read here rather than held in state.** It
-                            // was `@State`, filled by the `.task` below
-                            // beside the keychain read, and drew an empty
-                            // pop-up: a counter put into the help string
-                            // read `n=0 direct=5` — the state empty while
-                            // the very same call at draw time found five
-                            // keys. Rather than go on guessing at when that
-                            // task runs, the call is made here. It is one
-                            // `readdir` of a folder holding eighteen things,
-                            // timed at **79 microseconds**, where the
-                            // keychain read beside it can block on a prompt:
-                            // the two are not the same cost, and this
-                            // comment said they were until it was measured.
-                            KeyPicker(
-                                path: $identity.keyPath, found: SSHKeys.found(),
-                                prompt: HostEditorSheet.keyExample(avoiding: keysInList))
-                        }
-                    }
-                }
-
-                if identity.kind == .password { passwordSection }
-
-                // Said quietly, as New Group says a missing name: an identity
-                // with neither is a record somebody has started, not a
-                // mistake, so it is not a warning — but a host pointed at it
-                // would inherit nothing and nothing else would say why.
-                if identity.saysNothing {
-                    Section {
-                        Label(
-                            "This fills nothing in yet. A host pointed at it takes its user "
-                                + "and key from its groups, as before.",
-                            systemImage: "info.circle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                usedBy
-            }
-            .formStyle(.grouped)
-
-            if let problem {
-                Divider()
-                Label(problem, systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-            }
-        }
-    }
-
-    /// What this identity reaches.
-    ///
-    /// The hosts are the ones it actually fills in for, read off what the
-    /// resolver says reaches them — so a host under a group that points at
-    /// this identity is counted, rather than only the hosts pointing straight
-    /// at it. The groups are named beside them, since a group is where that
-    /// pointer would be changed.
-    @ViewBuilder
-    private var usedBy: some View {
-        if !identity.id.isEmpty {
-            let reach = store.using(identity)
-            Section("Used by") {
-                if reach.hosts.isEmpty, reach.groups.isEmpty {
-                    Text("Nothing points at it yet.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(reach.groups) { group in
-                        LabeledContent {
-                            Text("passes it down").foregroundStyle(.secondary)
-                        } label: {
-                            Label(store.path(of: group), systemImage: "folder")
-                        }
-                    }
-                    ForEach(reach.hosts) { host in
-                        LabeledContent {
-                            Text(place(of: host)).foregroundStyle(.secondary)
-                        } label: {
-                            Label(host.name, systemImage: "server.rack")
-                        }
-                    }
-                    Text("Changing the user or the key changes it for all of them.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    /// The one field here that is **not** saved as it is typed, because it is
-    /// not saved to the same place: it goes to the keychain, under an id the
-    /// identity only has once it has been written. The record beside it
-    /// debounces to the store; writing half a password to the keychain on
-    /// every keystroke is not a thing to do quietly.
-    @ViewBuilder
-    private var passwordSection: some View {
-        Section("The password") {
-            LabeledContent("Password") {
-                HStack(spacing: 6) {
-                    SecureField("", text: $password, prompt: Text(
-                        stored ? "unchanged" : "needed to connect"))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
-                        .onSubmit { set() }
-                    Button("Set") { set() }
-                        .disabled(password.isEmpty || identity.id.isEmpty)
-                }
-            }
-            if stored {
-                Button("Forget it", role: .destructive) { forget() }
-                    .controlSize(.small)
-            }
-            Text("Kept in this Mac's keychain, never in the host list or its export."
-                + (identity.id.isEmpty
-                    ? " Give it a name first — the keychain files it under the id it "
-                        + "gets when it is saved. What is typed here is held until then."
-                    : ""))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let trouble {
-                Text(trouble).font(.caption).foregroundStyle(.red)
-            } else if let note {
-                Text(note).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        // **Not `password = ""` here.** This fires on the `"" -> id` change
-        // a draft makes the moment its name first saves, which is the same
-        // row gaining an id — and clearing it there is how a password typed
-        // before the name was lost without a word. The sheet empties it
-        // when a row is really left, having written it first
-        // (`IdentitiesModel.flushPassword`); by the time this runs for
-        // another row it is already empty.
-        .task(id: identity.id) {
-            stored = !identity.id.isEmpty && Keychain.has(identity.id)
-            note = nil
-            trouble = nil
-        }
-    }
-
-    private func set() {
-        guard !password.isEmpty, !identity.id.isEmpty else { return }
-        do {
-            try Keychain.save(password, for: identity.id)
-            trouble = nil
-            note = "Saved to the keychain."
-            stored = true
-            password = ""
-        } catch {
-            trouble = error.localizedDescription
-        }
-    }
-
-    private func forget() {
-        do {
-            try Keychain.remove(identity.id)
-            trouble = nil
-            note = "Forgotten."
-            stored = false
-            password = ""
-        } catch {
-            trouble = error.localizedDescription
-        }
-    }
-
-    /// Where a host is filed, as the sidebar and the inspector name it.
-    private func place(of host: Host) -> String {
-        guard let group = store.group(host.groupId) else { return "Ungrouped" }
-        return store.path(of: group)
-    }
-
-    /// Every user the list logs in as — hosts', groups' and the other
-    /// identities' — so the example names none of them.
-    private var usersInList: [String] {
-        store.snapshot.hosts.map(\.user) + store.snapshot.groups.map(\.user)
-            + store.snapshot.identities.filter { $0.id != identity.id }.map(\.user)
-    }
-
-    /// The same for keys.
-    private var keysInList: [String] {
-        store.snapshot.hosts.map(\.keyPath) + store.snapshot.groups.map(\.keyPath)
-            + store.snapshot.identities.filter { $0.id != identity.id }.map(\.keyPath)
     }
 }

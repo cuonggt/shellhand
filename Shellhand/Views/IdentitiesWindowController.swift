@@ -94,13 +94,16 @@ final class IdentitiesWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate()
     }
 
-    /// **Writes what is waiting before letting go**, which as a sheet was
-    /// `.onDisappear`'s job. A window closes through here, and the state it
-    /// has to flush is the model's rather than a view's for exactly this
-    /// reason: the last few characters typed into a name, and a password typed
-    /// and not Set, both land here or nowhere.
+    /// **Nothing is waiting to be written any more.** This flushed the
+    /// model's pending save and the password typed into it, because the list
+    /// held a row somebody was still typing into: the last few characters of
+    /// a name, and a password typed and not Set, landed here or nowhere.
+    /// Since 2026-12-09 nothing reaches the store until a dialog is
+    /// answered, so closing the window under an open dialog abandons it
+    /// exactly as Cancel does — which is what closing a window over an
+    /// unanswered form should do, and was the one thing the old shape could
+    /// not say without a drive by hand to prove it.
     func windowWillClose(_ notification: Notification) {
-        identities.close()
         Self.shared = nil
     }
 }

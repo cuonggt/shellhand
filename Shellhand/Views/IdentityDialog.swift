@@ -1,0 +1,204 @@
+import SwiftUI
+
+/// Making an identity, or changing one: the same fields either way, behind
+/// Cancel and one button that writes.
+///
+/// **`DialogSize.medium`, a record's width.** It holds one record's fields
+/// and the list of what points at it — which the detail pane used to carry
+/// and a column can only count.
+///
+/// **The password has no Set button here.** It had one because the pane
+/// wrote the record as you typed while the keychain could not be written
+/// until the record had an id, so the two had to be answered separately.
+/// A dialog writes both when it is answered, in that order, so Add *is* the
+/// Set and there is nothing left to press.
+struct IdentityDialog: View {
+    @Bindable var identities: IdentitiesModel
+
+    @State private var stored = false
+    @State private var trouble: String?
+
+    private var store: HostStore { identities.store }
+
+    /// The copy being filled in. Nothing it holds reaches the store until
+    /// the button at the foot is pressed.
+    private var identity: Binding<Identity> {
+        Binding(
+            get: { identities.editing ?? Identity() },
+            set: { identities.editing = $0 })
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(identities.isNew ? "New identity" : "Edit identity")
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+
+            Form {
+                Section {
+                    LabeledContent("Name") {
+                        TextField("", text: identity.name, prompt: Text(
+                            IdentitiesView.nameExample(
+                                avoiding: store.snapshot.identities
+                                    .filter { $0.id != identity.wrappedValue.id }.map(\.name)
+                                    + store.snapshot.groups.map(\.name)))
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .multilineTextAlignment(.leading)
+                    }
+                    LabeledContent("User") {
+                        TextField("", text: identity.user, prompt: Text(
+                            HostEditorSheet.userExample(
+                                avoiding: store.snapshot.identities.map(\.user)))
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .multilineTextAlignment(.leading)
+                    }
+                    LabeledContent("Logs in with") {
+                        Picker("", selection: identity.kind) {
+                            ForEach(Identity.Kind.allCases, id: \.self) { kind in
+                                Text(kind.title).tag(kind)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        // A segmented control will not stretch, so `maxWidth`
+                        // alone centres it in the room it does not use.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if identity.wrappedValue.kind == .key {
+                        LabeledContent("Key") {
+                            KeyPicker(
+                                path: identity.keyPath, found: SSHKeys.found(),
+                                prompt: HostEditorSheet.keyExample(
+                                    avoiding: store.snapshot.identities.map(\.keyPath)))
+                        }
+                    }
+                }
+
+                if identity.wrappedValue.kind == .password { passwordSection }
+
+                if identity.wrappedValue.saysNothing {
+                    Section {
+                        Label(
+                            "This fills nothing in yet. A host pointed at it takes its user "
+                                + "and key from its groups, as before.",
+                            systemImage: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                usedBy
+            }
+            .formStyle(.grouped)
+
+            Divider()
+            HStack(spacing: 10) {
+                if let problem = identities.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                } else if let trouble {
+                    Text(trouble).font(.caption).foregroundStyle(.red)
+                }
+                Spacer(minLength: 8)
+                Button("Cancel", role: .cancel) { identities.cancel() }
+                    .keyboardShortcut(.cancelAction)
+                Button(identities.isNew ? "Add" : "Save") {
+                    Task { await identities.commit() }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(identities.problem != nil)
+            }
+            .padding(16)
+        }
+        .frame(width: DialogSize.medium)
+        .task(id: identity.wrappedValue.id) {
+            let id = identity.wrappedValue.id
+            stored = !id.isEmpty && Keychain.has(id)
+            trouble = nil
+        }
+    }
+
+    /// What this identity reaches, named rather than counted — the column
+    /// outside gives the number, and this is where a name can be acted on.
+    ///
+    /// The hosts are the ones it actually fills in for, read off what the
+    /// resolver says reaches them, so a host under a group that points at
+    /// this identity is counted rather than only the hosts pointing straight
+    /// at it. The groups are named beside them, since a group is where that
+    /// pointer would be changed.
+    @ViewBuilder
+    private var usedBy: some View {
+        if !identity.wrappedValue.id.isEmpty {
+            let reach = store.using(identity.wrappedValue)
+            Section("Used by") {
+                if reach.hosts.isEmpty, reach.groups.isEmpty {
+                    Text("Nothing points at it yet.").foregroundStyle(.secondary)
+                } else {
+                    ForEach(reach.groups) { group in
+                        LabeledContent {
+                            Text("passes it down").foregroundStyle(.secondary)
+                        } label: {
+                            Label(store.path(of: group), systemImage: "folder")
+                        }
+                    }
+                    ForEach(reach.hosts) { host in
+                        LabeledContent {
+                            Text(place(of: host)).foregroundStyle(.secondary)
+                        } label: {
+                            Label(host.name, systemImage: "server.rack")
+                        }
+                    }
+                    Text("Changing the user or the key changes it for all of them.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var passwordSection: some View {
+        Section("The password") {
+            LabeledContent("Password") {
+                SecureField("", text: $identities.password, prompt: Text(
+                    stored ? "unchanged" : "needed to connect"))
+                    .textFieldStyle(.roundedBorder)
+                    .labelsHidden()
+                    .multilineTextAlignment(.leading)
+            }
+            if stored {
+                Button("Forget it", role: .destructive) { forget() }
+                    .controlSize(.small)
+            }
+            Text("Kept in this Mac's keychain, never in the host list or its export."
+                + (stored ? " Leave it empty to keep the one already there." : ""))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func forget() {
+        do {
+            try Keychain.remove(identity.wrappedValue.id)
+            trouble = nil
+            stored = false
+            identities.password = ""
+        } catch {
+            trouble = error.localizedDescription
+        }
+    }
+
+    /// Where a host is filed, as the sidebar and the inspector name it.
+    private func place(of host: Host) -> String {
+        guard let group = store.group(host.groupId) else { return "Ungrouped" }
+        return store.path(of: group)
+    }
+}

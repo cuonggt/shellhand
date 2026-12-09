@@ -622,6 +622,24 @@ credentials, which is most of it.
   discarded; the `"" → id` change writes nothing and leaves it in the field
   with Set live. The wiring is not driven, only the decision.
   → [the pending password](docs/notes/identities.md#the-pending-passwords-owner)
+  **Most of what follows about this window's shape was superseded on
+  2026-12-09**, at the owner's word, after Proxyman's Scripting window: the
+  list beside a detail pane became a **table** of four columns — Name, User,
+  Logs in with, Used by — and `+` now opens a **dialog** rather than putting
+  a half-typed row into the list. The pane went because the table says what
+  it had to be opened to read, and with the inline draft went the debounce,
+  the flush on close, the `−` that meant Discard here and Delete there, and
+  a password belonging to a row with no id yet: a dialog has two answers and
+  no middle, so none of those states exist to get wrong. `filedUnder` stayed
+  and is now asked of the record **as written**, which carries the id the
+  store has just minted — the whole of what used to go wrong. The footer is
+  `+` and `−` as one `ControlGroup` with **Edit…** beside it, since a key and
+  a double-click are both invisible and one of the three ways has to be a
+  button you can see; it names `Edit: ⌘↩` and `Delete: ⌫` and **not `⌘N`**,
+  which `File ▸ New Host…` holds and a disabled menu item would still
+  swallow. Read the rest of this paragraph as the history of a shape that is
+  gone, except where it is about the glyph box, the segmented control, or
+  what deleting one costs — those are unchanged.
   It is **File ▸ Identities…**, and since 2026-12-06 a **window**, at the
   owner's word (`IdentitiesWindowController`, one at a time, opening 820×520
   and remembering its frame as `IdentitiesWindow`): a sheet pinned the host
@@ -1586,7 +1604,12 @@ credentials, which is most of it.
   suite that turns it on owes every path being absolute and under
   `TestScratch` — the rule `SFTPRealServerTests` already keeps, met from the
   writing side.
-- **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
+- **`words` is a kept word as well, found 2026-12-09**: a handler called
+  `on words(…)` dies at compile with "Expected function name… but found
+  plural class name", since `words of` is AppleScript's own. `wordsIn` beside
+  it in the same script compiles, so it is the bare plural that is taken —
+  and `osacompile` caught this before the drive, which is what that rule is
+  for. **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
   `middle`, `items`, `times`, `buttons`, `row`, `th` and `my`: `set titled
   to …` is read as setting a property of the process and `set bottom to …`
   as assigning a constant, and **`osacompile` passes both** — the first dies

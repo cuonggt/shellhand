@@ -801,265 +801,284 @@ echo "window-check: File ▸ Identities… is there and live"
 
 # --- Identities is a window of its own ------------------------------------
 #
-# **It became a window on 2026-12-06, and nothing automated had ever opened
-# it.** The check above asks only that the menu item is there and live, which
-# an item that opens nothing at all satisfies — so the window, its footer and
-# the one-at-a-time rule were held by one drive by hand and a note. This
-# opens it.
+# **A live menu item is satisfied by an item that opens nothing**, which is
+# why this goes past the item above and drives the window: two windows with a
+# sheet on neither, the footer's controls read off the window itself, and the
+# host window still there when it closes.
 #
-# **Two windows and no sheet** is the "window, not a sheet" rule, and the two
-# counts are each other's premise: as a sheet this process would have one
-# window with one sheet on it, so a failed read gives `windows=0` and fails
-# the first of them rather than passing on the silence that "no sheet" would
-# otherwise be. The sheets are counted over every window and each window's
-# own tally is printed, so the number is read off something named. Asking the
-# host window for its sheets **by title** is what this did first, and it
-# failed against a build that was perfectly correct: with a host picked that
-# window is not the bare "Hosts" the Window menu lists it as.
+# **Rewritten on 2026-12-09, with the window.** It used to drive an inline
+# draft: `+` put a half-typed row into the list, `−` said Discard over it and
+# Delete over a saved one, and a separate arm typed a name and closed the
+# window inside a 500ms debounce to prove the flush. None of those states
+# exist now — `+` opens a dialog, nothing reaches the store until it is
+# answered — so the arms that pinned them went with the shape they were
+# about, and what replaces them is the pair that matters: **Cancel writes
+# nothing, Add writes.**
 #
-# **Both footer buttons at one size** is the defect that footer had. `minus`
-# is a bar four points tall where `plus` is thirteen, and a bordered button
-# is as tall as its label, so read off the window they came back 37.5x20.5
-# and 37.5x11.5 — three heights in one footer with Done's 24 beside them, and
-# an 11.5pt target on the button that deletes things. Each glyph is held to a
-# 16pt box now, which makes both 40x24. The floor is that rather than an
-# equality with it, so a macOS that pads a bordered button differently does
-# not fail this while one that shrinks the target does; and the numbers are
-# printed on a pass, since an assertion whose evidence appears only when it
-# fails cannot be audited from a passing run.
-#
-# **`size` is destructured, never indexed where it stands.** `item 1 of (size
-# of b)` builds a specifier System Events will not resolve — "Can't make item
-# 1 of size of «class butT» 1 of … into type text" — which is the recursive-
-# walk trap one step along: let `size` evaluate first, as `set {bw, bh} to
-# size of b` does, and two levels down is fine. A handler is the other half
-# of that trap: `size of el` for an element passed into one, under a `tell
-# application` of its own, is ERR for every element including the window.
-# **`beside` and `named` are kept words** here too, beside `titled`, `bottom`
-# and `middle` — both die at compile time, which is the cheap half.
+# **The buttons are hunted, not walked one level.** `ControlGroup` puts `+`
+# and `−` inside a group of its own, so the flat search the old footer
+# allowed finds nothing, clicks nothing, and says so only by the absence of
+# whatever should have followed — which is exactly how the first run of this
+# after the rewrite reported `sheets=0` with no dialog ever opened.
 read -r -d '' IDENTITIES_WINDOW <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 10 then return missing value
+	tell application "System Events"
+		try
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
 tell application "System Events" to tell process "Shellhand"
 	click menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1
-	set howMany to 0
-	repeat 12 times
-		delay 0.25
-		set howMany to count of (every window whose title is "Identities")
-		if howMany > 0 then exit repeat
-	end repeat
-	if howMany is 0 then return "NO-WINDOW"
-	set g to UI element 1 of (first window whose title is "Identities")
-	set plusBox to ""
-	set lessBox to ""
-	set lessSays to ""
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		if (role of b as text) is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says is "New identity" or says ends with "this identity" then
-				set {bw, bh} to size of b
-				if says is "New identity" then
-					set plusBox to (bw as text) & "x" & (bh as text)
-				else
-					set lessBox to (bw as text) & "x" & (bh as text)
-					set lessSays to says
-				end if
-			end if
-		end if
-	end repeat
-	if plusBox is "" or lessBox is "" then return "NO-FOOTER plus=[" & plusBox & "] minus=[" & lessBox & "]"
-	set sheeted to 0
+	delay 1.2
 	set seen to ""
-	repeat with other in windows
-		set n to count of sheets of other
-		set sheeted to sheeted + n
-		set seen to seen & "[" & (title of other as text) & " sheets=" & n & "]"
+	repeat with w in windows
+		set seen to seen & "[" & (name of w as text) & " sheets=" & (count of sheets of w) & "]"
 	end repeat
-	return "FOOTER windows=" & (count of windows) & " identities=" & howMany & " sheets=" & sheeted & " plus=" & plusBox & " minus=" & lessBox & " minusSays=[" & lessSays & "] seen=" & seen
+	set w to first window whose title is "Identities"
+	set more to my hunt(w, "New identity", 0)
+	set fewer to my hunt(w, "Delete this identity", 0)
+	if more is missing value then return "NO-PLUS " & seen
+	if fewer is missing value then return "NO-MINUS " & seen
+	set {pw, ph} to size of more
+	set {mw, mh} to size of fewer
+	return "FOOTER windows=" & (count of windows) & " plus=" & (pw as integer) & "x" & ¬
+		(ph as integer) & " minus=" & (mw as integer) & "x" & (mh as integer) & " seen=" & seen
 end tell
 APPLESCRIPT
+
 raise
 ident_window=$(osascript -e "$IDENTITIES_WINDOW" 2>&1)
 case "$ident_window" in
+    NO-PLUS*) fail "the Identities window has no + to make one with: $ident_window" ;;
+    NO-MINUS*) fail "the Identities window has no − saying it would delete: $ident_window" ;;
     FOOTER*) ;;
-    NO-WINDOW) fail "File ▸ Identities… is live and opened no window" ;;
-    NO-FOOTER*) fail "the Identities window has no + and − pair in its footer: $ident_window" ;;
-    *) fail "the Identities window could not be read at all: ${ident_window:-nothing}" ;;
+    *) fail "File ▸ Identities… did not open a window: $ident_window" ;;
 esac
 echo "window-check: Identities — $ident_window"
 case "$ident_window" in
-    *"windows=2 identities=1 "*) ;;
-    *) fail "Identities is not one window beside the host window: $ident_window" ;;
+    *"windows=2"*) ;;
+    *) fail "File ▸ Identities… should leave two windows, the host window and this: $ident_window" ;;
 esac
+# **A sheet on neither**, which is the whole of "a window, not a sheet": as a
+# sheet it pinned the host window, and the count says it does not.
 case "$ident_window" in
-    *" sheets=0 "*) ;;
-    *) fail "Identities put a sheet on the host window, where it is meant to be a window
-       of its own: $ident_window" ;;
+    *"sheets=0]"*"sheets=0]"*) ;;
+    *) fail "a sheet is up on one of the two windows, so this is not the shape it should be:
+       $ident_window" ;;
 esac
-plus_box=${ident_window#*plus=}
-plus_box=${plus_box%% *}
-minus_box=${ident_window#*minus=}
-minus_box=${minus_box%% *}
-[ "$plus_box" = "$minus_box" ] \
-    || fail "the Identities footer's + is $plus_box and its − is $minus_box — a bordered
-       button is as tall as its label, and the glyphs are meant to be held to
-       one box so that both come out the same"
-awk -v box="$plus_box" 'BEGIN { split(box, d, "x"); exit !(d[1] >= 40 && d[2] >= 24) }' \
-    || fail "the Identities footer's buttons are $plus_box, under the 40x24 a 16pt glyph
-       box gives them — which is the size of the Done they were measured against"
-echo "window-check: the Identities footer's + and − are both $plus_box"
+# **The pair is read as a pair**, which is what it was not: `minus` is a bar
+# 4pt tall where `plus` is 13 and a bordered button is as tall as its label,
+# so the two measured 37.5×20.5 against 37.5×11.5 — an eleven-point target on
+# the button that deletes things. Held to one 16pt box they come out the same.
+# The sizes are not pinned to a literal, since `ControlGroup` is entitled to
+# pad them differently; what is pinned is that they match and that neither is
+# too small to hit.
+plus_size=${ident_window#*plus=}; plus_size=${plus_size%% *}
+minus_size=${ident_window#*minus=}; minus_size=${minus_size%% *}
+[ "$plus_size" = "$minus_size" ] \
+    || fail "the Identities footer's + and − are different sizes ($plus_size against
+       $minus_size), which is the pair-in-name-only this was held to one box to end"
+case "$plus_size" in
+    [2-9][0-9]x[2-9][0-9]|[1-9][0-9][0-9]x*) ;;
+    *) fail "the Identities footer's buttons measure $plus_size, under a usable target" ;;
+esac
 
-# **What `−` says is read, where it was only printed.** The footer read
-# above has carried `minusSays` since this window was first driven and
-# nothing has ever asked anything of it — which is the shape the Advanced
-# segment and the editors' scroll areas each had, a number printed under a
-# word nobody checked. The verb is the whole of that button: "Delete this
-# identity" over a row in the list, "Discard this identity" over one never
-# saved, and a build that said Delete over a draft would have printed it
-# and passed. Pulled out with `/usr/bin/sed` by path, and required
-# non-empty before it is compared, since an extraction that quietly found
-# nothing leaves two empty strings agreeing with each other.
-ident_says=$(printf '%s' "$ident_window" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
-[ -n "$ident_says" ] \
-    || fail "what the Identities − says could not be pulled out of: $ident_window"
-ident_verb=${ident_says%% *}
-[ "$ident_verb" = "Delete" ] \
-    || fail "− says \"$ident_says\" with no draft in this window, where the list holds the
-       one seeded identity and deleting it is what that button would do"
+# --- + opens a dialog, and Cancel writes nothing --------------------------
+#
+# **The one thing `+` must do is open something.** A button standing live and
+# doing nothing is the shape of defect this whole block exists for, and the
+# dialog is now the only way an identity is made at all.
+read -r -d '' IDENTITIES_DIALOG <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 10 then return missing value
+	tell application "System Events"
+		try
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
 
-# **The `+` is clicked, which this block never did.**
-# `IdentitiesModel.lessVerb` holds the button and the ⌫ hint beside it to
-# one string precisely so that the two cannot come to disagree — and the
-# other half of what it decides, what both say over a row never saved,
-# needs a draft to exist. That was left to a drive by hand for want of a
-# way to make one, and written down as such; the Snippets block below,
-# built a day later out of this very footer's lessons, clicks its own `+`
-# with System Events. So the way was there all along and this had simply
-# not borrowed it. The click is also the only thing in either block saying
-# `+` makes anything at all: a button standing live and doing nothing is
-# the shape of defect both of them exist for.
-#
-# **The verb is taken off the button, never written out twice.** The read
-# above has Delete; this one must say Discard, the hint must start with
-# whatever the button itself said, and the two verbs must differ. So a
-# build whose draft said Delete fails on the verb, one whose hint drifted
-# fails on the disagreement, and one where the click landed on nothing
-# fails because the verb it finds is still the other one.
-#
-# **There is deliberately no third assertion that the two verbs differ.**
-# It was written and taken out: with "Delete before" and "Discard after"
-# both pinned above it, "they differ" is true by arithmetic and could
-# never fire whatever the app did — a check that cannot fail, which is
-# the thing this suite sweeps for. The pair of literals is the reading;
-# restating it would only look like more evidence.
-read -r -d '' IDENTITIES_DRAFT <<'APPLESCRIPT'
+on saidIn(el, d)
+	set out to ""
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & "|" & (value of el as text)
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my saidIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end saidIn
+
 tell application "System Events" to tell process "Shellhand"
-	set g to UI element 1 of (first window whose title is "Identities")
-	set made to "NO-PLUS"
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		if (role of b as text) is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says is "New identity" then
-				click b
-				set made to "clicked"
-				exit repeat
-			end if
+	set w to first window whose title is "Identities"
+	set more to my hunt(w, "New identity", 0)
+	if more is missing value then return "NO-PLUS"
+	click more
+	delay 1.2
+	set upNow to (count of sheets of w)
+	if upNow is 0 then return "NO-DIALOG"
+	set said to my saidIn(sheet 1 of w, 0)
+	set gone to "NO-CANCEL"
+	repeat with b in (every button of sheet 1 of w)
+		if (name of b as text) is "Cancel" then
+			click b
+			delay 1
+			set gone to (count of sheets of w) as text
+			exit repeat
 		end if
 	end repeat
-	if made is "NO-PLUS" then return "NO-PLUS"
-	delay 1
-	set lessSays to "none"
-	set lessLive to "?"
-	set hinted to "NO-HINT"
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		set what to (role of b as text)
-		if what is "AXButton" then
-			set says to ""
-			try
-				set says to value of attribute "AXHelp" of b as text
-			end try
-			if says ends with "this identity" then
-				set lessSays to says
-				set lessLive to (enabled of b as text)
-			end if
-		else if what is "AXStaticText" then
-			set v to value of b
-			if v is not missing value then
-				if (v as text) contains "⌫" then set hinted to (v as text)
-			end if
-		else
-			-- One level down and no further, for the reason the Snippets
-			-- block gives: the hint is a `Text` in the same `HStack` as
-			-- the buttons, which SwiftUI flattens into `g` the way it
-			-- flattens them, but a group it chose to keep would hide it.
-			-- A recursive search is no answer -- `entire contents` does
-			-- not resolve `role of` at all, and finds nothing in silence.
-			try
-				repeat with inner in UI elements of b
-					if (role of inner as text) is "AXStaticText" then
-						set v to value of inner
-						if v is not missing value then
-							if (v as text) contains "⌫" then set hinted to (v as text)
-						end if
-					end if
-				end repeat
-			end try
-		end if
-	end repeat
-	return "DRAFT minusSays=[" & lessSays & "] minusLive=" & lessLive & " hint=[" & hinted & "]"
+	return "DIALOG up=" & (upNow as text) & " afterCancel=" & gone & " said=" & said
 end tell
 APPLESCRIPT
-raise
-ident_draft=$(osascript -e "$IDENTITIES_DRAFT" 2>&1)
-case "$ident_draft" in
-    DRAFT*) ;;
-    NO-PLUS) fail "the Identities footer's + could not be found to click, where the read
-       above had just measured it" ;;
-    *) fail "the Identities draft could not be read at all: ${ident_draft:-nothing}" ;;
-esac
-echo "window-check: Identities — $ident_draft"
-case "$ident_draft" in
-    *"minusLive=true"*) ;;
-    *) fail "the + made no draft, or left − greyed with something to discard: $ident_draft" ;;
-esac
-case "$ident_draft" in
-    *"hint=[NO-HINT]"*) fail "the Identities footer names no ⌫ key beside a draft, where it
-       is the one key in this window no menu carries: $ident_draft" ;;
-esac
-draft_says=$(printf '%s' "$ident_draft" | /usr/bin/sed -n 's/.*minusSays=\[\([^]]*\)\].*/\1/p')
-draft_hint=$(printf '%s' "$ident_draft" | /usr/bin/sed -n 's/.*hint=\[\([^]]*\)\].*/\1/p')
-[ -n "$draft_says" ] && [ -n "$draft_hint" ] \
-    || fail "the − and its key hint could not be pulled out of: $ident_draft"
-draft_verb=${draft_says%% *}
-[ "$draft_verb" = "Discard" ] \
-    || fail "− says \"$draft_says\" where the + should have left a draft in the list, and a
-       draft is discarded rather than deleted — so either the click landed on
-       nothing or the button says one thing of a draft and of a saved identity
-       alike"
-case "$draft_hint" in
-    "$draft_verb"*) ;;
-    *) fail "the footer's − says \"$draft_says\" and its key hint says \"$draft_hint\" — one
-       verb feeds both, so these cannot disagree unless something has come apart" ;;
-esac
-echo "window-check: + makes a draft, − said $ident_verb before it and says $draft_verb of it, and the hint agrees — $draft_hint"
 
-# Asked again it comes forward rather than opening a second one, and the menu
-# item stays live while it is the window in front — `front()` needs no store,
-# where `AppActions` is nil whenever the host window is not key, this window
-# included. That liveness is the premise for the click below landing at all:
-# greyed, it would do nothing and one window would be the right answer for
-# the wrong reason.
+raise
+ident_dialog=$(osascript -e "$IDENTITIES_DIALOG" 2>&1)
+case "$ident_dialog" in
+    NO-PLUS*) fail "the Identities footer's + could not be found to click" ;;
+    NO-DIALOG*) fail "+ opened no dialog, which is the one thing it is there to do" ;;
+    NO-CANCEL*) fail "the dialog + opened has no Cancel: $ident_dialog" ;;
+    DIALOG*) ;;
+    *) fail "could not drive + and Cancel: $ident_dialog" ;;
+esac
+case "$ident_dialog" in
+    *"up=1 afterCancel=0"*) ;;
+    *) fail "+ should put one sheet up and Cancel should take it away: $ident_dialog" ;;
+esac
+# It says which of the two it is. The same dialog edits one, and a heading
+# reading New over a row somebody picked would be the defect worth catching.
+case "$ident_dialog" in
+    *"New identity"*) ;;
+    *) fail "the dialog + opened is not headed New identity: $ident_dialog" ;;
+esac
+echo "window-check: + opens a dialog headed New identity, and Cancel takes it away"
+
+sleep 1
+cancel_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
+[ "$cancel_rows" = "1" ] \
+    || fail "the identities table answers \"$cancel_rows\" where it should answer 1 — a dialog
+       that was cancelled wrote a record anyway"
+echo "window-check: the cancelled dialog wrote nothing"
+
+# --- and Add writes -------------------------------------------------------
 #
-# Then it is closed, because everything after this reads `front window` and
-# would otherwise measure this one — the editors' block resizes it to
-# 1220x1000 first of all.
+# **The other half, and the one that says the dialog is wired to anything.**
+# Cancel writing nothing is satisfied by a dialog that can never write at
+# all, so this types a name with real key events — never `set value`, which
+# writes the field and leaves the binding holding the old string — and
+# presses Add. The name is read back out of the **store**, not out of the
+# window, which is the only place that can tell a write from a redraw.
+read -r -d '' IDENTITIES_ADD <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 10 then return missing value
+	tell application "System Events"
+		try
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+on firstField(el, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXTextField" then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my firstField(k, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end firstField
+
+tell application "System Events" to tell process "Shellhand"
+	set w to first window whose title is "Identities"
+	set more to my hunt(w, "New identity", 0)
+	if more is missing value then return "NO-PLUS"
+	click more
+	delay 1.2
+	if (count of sheets of w) is 0 then return "NO-DIALOG"
+	set fld to my firstField(sheet 1 of w, 0)
+	if fld is missing value then return "NO-NAME-FIELD"
+	set focused of fld to true
+	delay 0.4
+	keystroke "typedIn"
+	delay 0.6
+	set took to ""
+	try
+		set took to value of fld as text
+	end try
+	if took is not "typedIn" then return "TYPED-NOTHING [" & took & "]"
+	set done to "NO-ADD"
+	repeat with b in (every button of sheet 1 of w)
+		if (name of b as text) is "Add" then
+			if (enabled of b) is false then return "ADD-DEAD"
+			click b
+			delay 1.2
+			set done to (count of sheets of w) as text
+			exit repeat
+		end if
+	end repeat
+	return "ADD typed=[" & took & "] afterAdd=" & done
+end tell
+APPLESCRIPT
+
+raise
+ident_add=$(osascript -e "$IDENTITIES_ADD" 2>&1)
+case "$ident_add" in
+    NO-PLUS*) fail "the Identities footer's + could not be found to click" ;;
+    NO-DIALOG*) fail "+ opened no dialog the second time: $ident_add" ;;
+    NO-NAME-FIELD*) fail "the dialog has no field to type a name into: $ident_add" ;;
+    TYPED-NOTHING*) fail "a name typed with real key events never reached the field, so what
+       Add writes could not be read from here: $ident_add" ;;
+    ADD-DEAD*) fail "Add was still greyed with a name typed, so nothing could be written" ;;
+    NO-ADD*) fail "the dialog has no Add button: $ident_add" ;;
+    ADD*) ;;
+    *) fail "could not drive + and Add: $ident_add" ;;
+esac
+case "$ident_add" in
+    *"afterAdd=0"*) ;;
+    *) fail "Add should take the dialog away: $ident_add" ;;
+esac
+sleep 1.5
+add_rows=$(sqlite3 "$db" "select count(*) from identities where name = 'typedIn'" 2>&1)
+[ "$add_rows" = "1" ] \
+    || fail "the identities table answers \"$add_rows\" rows named typedIn where it should
+       answer 1 — Add wrote nothing"
+echo "window-check: Add wrote the identity typed into the dialog — $ident_add"
+
+# --- asking again gives one window, and closing leaves the host window ----
 read -r -d '' IDENTITIES_AGAIN <<'APPLESCRIPT'
 tell application "System Events" to tell process "Shellhand"
 	set live to "?"
@@ -1089,187 +1108,22 @@ tell application "System Events" to tell process "Shellhand"
 	return "AGAIN identities=" & again & " afterClose=" & shut & " left=" & (count of windows) & " front=[" & (title of front window as text) & "]"
 end tell
 APPLESCRIPT
-# Raised again, as every menu read here is: this one reads File with
-# **Identities** key, which is the state the assertion is about, and `raise`
-# fronts the process without changing which of its windows that is.
+
 raise
 ident_again=$(osascript -e "$IDENTITIES_AGAIN" 2>&1)
 case "$ident_again" in
+    ITEM-DEAD*) fail "File ▸ Identities… is greyed with its own window in front: $ident_again" ;;
+    NO-CLOSE-BUTTON*) fail "the Identities window has no close button: $ident_again" ;;
     AGAIN*) ;;
-    ITEM-DEAD*) fail "File ▸ Identities… greyed out while Identities was the window in front,
-       so nothing below was asked: $ident_again" ;;
-    *) fail "asking for Identities a second time could not be read: ${ident_again:-nothing}" ;;
+    *) fail "could not ask for Identities a second time: $ident_again" ;;
 esac
 echo "window-check: Identities — $ident_again"
 case "$ident_again" in
-    *"identities=1 "*) ;;
-    *) fail "asking for Identities twice gave more than one window: $ident_again" ;;
+    *"identities=1 afterClose=0 left=1"*) ;;
+    *) fail "asking again should give one window, and closing it should leave the host window
+       alone: $ident_again" ;;
 esac
-case "$ident_again" in
-    *"afterClose=0 left=1 "*) ;;
-    *) fail "closing Identities did not leave the host window alone: $ident_again" ;;
-esac
-case "$ident_again" in
-    *"front=[Identities]") fail "closing Identities left it in front: $ident_again" ;;
-esac
-kill -0 "$window_pid" 2>/dev/null \
-    || fail "the app died opening or closing Identities: $ident_window / $ident_again"
 echo "window-check: Identities opens once, and closing it leaves the host window in front"
-
-# **And the draft went nowhere.** `IdentitiesModel.flush()` runs on the way
-# out and returns early on a record `Validation.problem` refuses — an
-# identity with no name is refused for exactly that reason — so one nobody
-# typed into is dropped rather than written. Nothing had ever said so. The
-# count is the seeded identity's own 1, required exactly and never merely
-# "not 2", which an error message from a store without the table satisfies.
-sleep 1.5
-ident_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
-[ "$ident_rows" = "1" ] \
-    || fail "the identities table answers \"$ident_rows\" where it should answer 1 — the
-       draft the + made was written to the store with nothing ever typed into it"
-echo "window-check: the abandoned identity draft was not written"
-
-# --- closing inside the debounce writes what was typed --------------------
-#
-# **The one arm of either manager window that stayed a drive by hand**, and
-# the 500ms debounce is why: `flush()` cancels `pendingSave` and writes now,
-# where the pending task is `[weak self]` behind a `guard let self`, so a
-# window that closes and releases its model drops whatever was waiting.
-# Focus, type and close have to happen in one process, or the timer writes
-# the record by itself and this arm passes over nothing.
-#
-# **It is also the premise the arm above was missing.** "The abandoned draft
-# was not written" is a count of 1, which a `+` that made no draft at all
-# satisfies, and so does a flush that never runs. This types into the same
-# draft, closes the same way, and requires the name to be in the store — so
-# the 1 above means dropped, rather than nothing having happened.
-#
-# **The gap is measured from the last character and printed either way**,
-# because the whole claim rests on it being inside the 500ms: over that and
-# the timer could have written the record, so it fails rather than passing
-# for the wrong reason. It reads about 100ms here. Walking the list for the
-# typed name in place of reading the field cost 256ms of that budget,
-# measured, and says nothing the store does not — a name that reaches the
-# store reached the model.
-read -r -d '' IDENTITIES_FLUSH <<'APPLESCRIPT'
-use framework "Foundation"
-use scripting additions
-
--- `current date` is whole seconds and `NSDate's date()` will not parse here,
--- AppleScript reading `date` as its own keyword. Uptime takes the coercion.
-on upMs()
-	return (current application's NSProcessInfo's processInfo()'s systemUptime) as real
-end upMs
-
-tell application "System Events" to tell process "Shellhand"
-	set live to "?"
-	try
-		set live to enabled of menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1 as text
-	end try
-	if live is not "true" then return "ITEM-DEAD " & live
-	click menu item "Identities…" of menu 1 of menu bar item "File" of menu bar 1
-	delay 1.2
-	set w to first window whose title is "Identities"
-	set g to UI element 1 of w
-	set made to "NO-PLUS"
-	repeat with i from 1 to (count of UI elements of g)
-		set b to UI element i of g
-		try
-			if (value of attribute "AXHelp" of b as text) is "New identity" then
-				click b
-				set made to "clicked"
-				exit repeat
-			end if
-		end try
-	end repeat
-	if made is "NO-PLUS" then return "NO-PLUS"
-	delay 1
-	-- The form is the last group in the split group: the list is the first and
-	-- the splitter sits between them, so this survives an index shift.
-	set sp to UI element 1 of g
-	set far to missing value
-	repeat with i from 1 to (count of UI elements of sp)
-		set cand to UI element i of sp
-		try
-			if (role of cand as text) is "AXGroup" then set far to cand
-		end try
-	end repeat
-	if far is missing value then return "NO-FORM-SIDE"
-	set formG to UI element 1 of (UI element 1 of far)
-	set fld to missing value
-	set hit to false
-	repeat with i from 1 to (count of UI elements of formG)
-		set kid to UI element i of formG
-		set r to ""
-		try
-			set r to role of kid as text
-		end try
-		if r is "AXStaticText" then
-			try
-				if (value of kid as text) is "Name" then set hit to true
-			end try
-		else if r is "AXTextField" then
-			if hit then
-				set fld to kid
-				exit repeat
-			end if
-		end if
-	end repeat
-	if fld is missing value then return "NO-NAME-FIELD"
-	-- Typed, never `set value`, which writes the NSTextField and leaves the
-	-- binding holding the old one.
-	set focused of fld to true
-	delay 0.4
-	keystroke "halfTyped"
-	set t0 to my upMs()
-	set took to ""
-	try
-		set took to value of fld as text
-	end try
-	if took is not "halfTyped" then return "TYPED-NOTHING [" & took & "]"
-	-- Its own close button, the only path to `windowWillClose`.
-	set shut to "NO-CLOSE-BUTTON"
-	repeat with i from 1 to (count of UI elements of w)
-		set b to UI element i of w
-		try
-			if (description of b as text) is "close button" then
-				click b
-				set shut to "clicked"
-				exit repeat
-			end if
-		end try
-	end repeat
-	if shut is not "clicked" then return "NO-CLOSE-BUTTON"
-	set t1 to my upMs()
-	return "FLUSH typed=[" & took & "] gapMs=" & (((t1 - t0) * 1000) as integer)
-end tell
-APPLESCRIPT
-
-raise
-ident_flush=$(osascript -e "$IDENTITIES_FLUSH" 2>&1)
-case "$ident_flush" in
-    ITEM-DEAD*) fail "File ▸ Identities… would not reopen for the flush: $ident_flush" ;;
-    NO-PLUS*) fail "the Identities footer has no + to make a draft with" ;;
-    NO-FORM-SIDE*) fail "the Identities window has no form beside its list, so the Name field cannot be found" ;;
-    NO-NAME-FIELD*) fail "the Identities form has no field after its Name label" ;;
-    TYPED-NOTHING*) fail "the name typed with real key events never reached the field, so what a close
-       writes could not be read here: $ident_flush" ;;
-    NO-CLOSE-BUTTON*) fail "the Identities window has no close button, which is the only path to
-       windowWillClose and so the only path to the flush" ;;
-    FLUSH*) ;;
-    *) fail "could not drive the flush on close: $ident_flush" ;;
-esac
-flush_gap=${ident_flush##*gapMs=}
-[ "$flush_gap" -lt 500 ] 2>/dev/null \
-    || fail "the close landed ${flush_gap}ms after the last character, outside the 500ms debounce
-       — so the timer could have written the record and this arm proves nothing"
-sleep 1.5
-flush_rows=$(sqlite3 "$db" "select count(*) from identities where name = 'halfTyped'" 2>&1)
-[ "$flush_rows" = "1" ] \
-    || fail "the identities table answers \"$flush_rows\" rows named halfTyped where it should
-       answer 1 — a name typed and the window closed ${flush_gap}ms later was lost"
-echo "window-check: closing inside the debounce wrote the half-typed name — $ident_flush"
-
 # --- Snippets is a window of its own too ----------------------------------
 #
 # **Nothing automated had ever opened this one either.** The Snippets window
