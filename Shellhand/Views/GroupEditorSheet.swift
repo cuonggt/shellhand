@@ -236,7 +236,7 @@ struct GroupEditorSheet: View {
                     let key = passedKey(above)
                     row("Key", value: key.value, from: key.from,
                         example: HostEditorSheet.keyExample(avoiding: keysInList),
-                        text: $group.keyPath)
+                        text: $group.keyPath, keys: SSHKeys.found())
                 } else {
                     passwordRow(above)
                 }
@@ -362,7 +362,8 @@ struct GroupEditorSheet: View {
     @ViewBuilder
     private func row(
         _ title: String, value: String, from: String,
-        example: String, text: Binding<String>, picking hosts: [Host]? = nil
+        example: String, text: Binding<String>, picking hosts: [Host]? = nil,
+        keys: [String]? = nil
     ) -> some View {
         LabeledContent(title) {
             // On the field's baseline, as the host editor's rows are: centred,
@@ -378,6 +379,18 @@ struct GroupEditorSheet: View {
                         JumpHostPicker(
                             text: text, hosts: hosts,
                             prompt: value.isEmpty ? example : value)
+                    } else if let keys {
+                        // A pop-up of the keys on this Mac, as the host
+                        // editor and the Identities dialog have it. A group
+                        // needs it as much as a host — Production handing
+                        // one key to everything beneath it is the common
+                        // case — which is the argument the jump host's own
+                        // pop-up already won here.
+                        KeyPicker(
+                            path: text, found: keys,
+                            prompt: value.isEmpty ? example : value,
+                            aligned: .trailing)
+                        FieldMenu.room
                     } else {
                         TextField("", text: text, prompt: Text(value.isEmpty ? example : value))
                             .textFieldStyle(.roundedBorder)

@@ -75,7 +75,8 @@ struct IdentityDialog: View {
                             KeyPicker(
                                 path: identity.keyPath, found: SSHKeys.found(),
                                 prompt: HostEditorSheet.keyExample(
-                                    avoiding: store.snapshot.identities.map(\.keyPath)))
+                                    avoiding: store.snapshot.identities.map(\.keyPath)),
+                                aligned: .leading)
                         }
                     }
                 }

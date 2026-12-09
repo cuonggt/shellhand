@@ -785,8 +785,28 @@ credentials, which is most of it.
   found five keys. One `readdir` of eighteen entries times at **79
   microseconds**, where the keychain read beside it can block on a prompt;
   the two are not the same cost, and the comment there said they were until
-  it was measured. **The host editor's Key row is still the old field**, so
-  the two are out of step until it follows.
+  it was measured. **Both record editors' Key rows followed on 2026-12-09**,
+  at the owner's word, so all three places that take a key path offer the
+  same pop-up — the group editor's with it, since a group handing one key to
+  everything beneath it is the common case and that is the argument the jump
+  host's own pop-up already won here. **The edge is the caller's and has no
+  default** (`KeyPicker.aligned`): leading in the Identities dialog, whose
+  controls start where its fields start, and trailing in the editors, whose
+  fields end on a common right edge — which is the mistake this row made
+  once already, in the other direction, and a default would have carried it
+  back. Measured in the real window: the host editor's Key pop-up ends at
+  **942** showing a listed key, exactly where the Name and User fields end,
+  and its Other… field spans 608–942 as they do; the pop-up reads 941 over a
+  942 field whenever Other… is up, which is **the shape's own**, not this
+  row's — the jump picker beside it measures 850–941 over 608–942 in the
+  same state, a rounded field's border being drawn a point outside its
+  frame. **What this costs is height**, and the worst case was measured both
+  ways on one binary: with a jump host only ssh knows, the host editor's
+  General was **already 23pt short** before this change and is **52** after
+  it, since the Key row can now be two controls tall as that row could
+  already be. The 23 is from the jump pop-up of 2026-12-07 and nothing had
+  measured it, because `window-check.sh` seeds no host with a jump host.
+  → [the editors' heights](docs/notes/window.md#the-editors-heights-and-the-command-that-used-to-ration-them)
   **In both editors an identity is picked in the User row**
   (`UserField`), at the owner's word (2026-11-08) and where Termius puts
   it: the user has a line of its own above the key, typed or an identity
@@ -2614,7 +2634,21 @@ credentials, which is most of it.
   → [the group editor](docs/notes/window.md#the-group-editor)
 - **Both editors are sized so that neither tab ever scrolls**, and sized for
   **editing** rather than for a new record: an editor opened on something has
-  a Delete in its footer, which costs the form 23pt. The host editor's
+  a Delete in its footer, which costs the form 23pt.
+  **That claim no longer holds in the worst case, and has not since
+  2026-12-07** — measured 2026-12-09, both arms on one binary. A row whose
+  pop-up has Other… under it is **two controls tall**, and the jump host got
+  such a pop-up on 2026-12-07: with a jump host only ssh knows, the host
+  editor's General reads `SCROLLS short by 23`. The Key row joined it on
+  2026-12-09, taking the worst case to **52**, and the group editor's to
+  **12**. Nothing had caught the first because `window-check.sh` seeds no
+  host with a jump host and no key outside `~/.ssh`, so its fit arm measures
+  the shortest shape these forms take. **Seeding the worst case is the fix
+  worth making before the numbers are moved**: raising 765 by eye is the
+  band of nothing this rule's own last sentence warns about, and the heights
+  are capped by `SheetHeight` at the window's default size anyway, so the
+  honest question is which case the numbers are for rather than what they
+  should be. The host editor's
   General needs **765** and its Advanced 640 — room for the command's six
   lines at its foot and one line more, a problem or a rename note. It was
   **741** while the inherited user's caption sat under Connect to and an

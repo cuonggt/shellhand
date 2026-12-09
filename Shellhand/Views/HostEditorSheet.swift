@@ -259,12 +259,19 @@ struct HostEditorSheet: View {
                 // hidden one keeps what was typed in it.
                 if host.logsInWith == .key {
                     row("Key", from: preview.effective.keyPathFrom, set: host.keyPath) {
-                        TextField("", text: $host.keyPath,
-                                  prompt: Text(shown(preview.effective.keyPath,
-                                                     Self.keyExample(avoiding: keysInList))))
-                            .textFieldStyle(.roundedBorder)
-                            .labelsHidden()
-                            .multilineTextAlignment(.leading)
+                        // A pop-up of the keys on this Mac with Other… under
+                        // it, as the Identities dialog has it and for the
+                        // same reason: the field it replaced had a *guess*
+                        // for a placeholder — `~/.ssh/id_ed25519` and two
+                        // more by name — where nothing here had ever looked
+                        // at what this Mac actually holds. Other… keeps a
+                        // path this app cannot discover, which is the third
+                        // case `JumpHostPicker` exists for.
+                        KeyPicker(
+                            path: $host.keyPath, found: SSHKeys.found(),
+                            prompt: shown(preview.effective.keyPath,
+                                          Self.keyExample(avoiding: keysInList)),
+                            aligned: .trailing)
                     }
                 } else {
                     passwordRow

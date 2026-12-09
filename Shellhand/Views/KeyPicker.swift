@@ -56,21 +56,28 @@ struct KeyPicker: View {
     let found: [String]
     /// The inherited value or an example, never `—`.
     let prompt: String
+    /// Which edge the pop-up stands on. **There is no default**, because the
+    /// two places that draw it are laid out differently and getting it from
+    /// the other one is the mistake this row has already made once: the
+    /// Identities dialog's controls start where its fields start, so it is
+    /// `.leading` there, while both record editors' fields end on a common
+    /// right edge with the caption column beyond it — which is why
+    /// `JumpHostPicker` hangs `.trailing` in them, and why copying that one
+    /// first put this pop-up at the far right of the dialog, lined up with
+    /// nothing.
+    let aligned: HorizontalAlignment
 
     /// Whether Other… was chosen. Held, because choosing it before anything
     /// is typed leaves nothing for `KeyChoice` to read.
     @State private var asked = false
 
     var body: some View {
-        // **Leading, where this form's controls start** — not trailing, which
-        // is what `JumpHostPicker` does and what copying it gave this row at
-        // first. The host editor's fields end on a common right edge, so a
-        // pop-up hung at the trailing edge lines up with them; this form's
-        // "Logs in with" two rows above had to be told `alignment: .leading`
-        // for exactly this reason, and photographed before the fix this
-        // pop-up sat at the far right against fields that start at the left,
-        // lined up with nothing.
-        VStack(alignment: .leading, spacing: 6) {
+        // **The edge is the caller's**, for the reason on `aligned` above:
+        // leading in the Identities dialog, where this form's controls start
+        // at the left and its "Logs in with" two rows up had to be told so
+        // for the same reason, and trailing in the two record editors, whose
+        // fields end on a common right edge.
+        VStack(alignment: aligned, spacing: 6) {
             Picker("", selection: choice) {
                 Text(KeyChoice.none.title).tag(KeyChoice.none)
                 if !found.isEmpty {
@@ -87,7 +94,14 @@ struct KeyPicker: View {
             // in the room it does not use — the same trap the segmented
             // control above fell into.
             .fixedSize()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // **The frame is only for the leading case**, where it is what
+            // defeats a grouped form's trailing alignment. Trailing is where
+            // the form puts a control anyway, so asking for the width there
+            // would claim room the row keeps for `FieldMenu.room` — and
+            // without it this is `JumpHostPicker`'s shape exactly, which is
+            // measured in the row under this one in both editors.
+            .frame(maxWidth: aligned == .leading ? .infinity : nil,
+                   alignment: aligned == .leading ? .leading : .trailing)
             .help(found.isEmpty
                 ? "No keys with a .pub beside them in ~/.ssh — Other… takes a path"
                 : "The keys in ~/.ssh, or Other… for one kept elsewhere")
