@@ -152,6 +152,15 @@ struct GeneralSettingsPane: View {
 
 /// What a new terminal comes up looking like.
 struct TerminalSettingsPane: View {
+    /// A thousands separator in English, as every word in this app is
+    /// English and none of it is localized. Plain `.formatted(.number)`
+    /// takes the Mac's own locale: on one that groups with a point it drew
+    /// **"10.000 lines"** directly above a caption saying "10,000" — two
+    /// separators for one number on one page, photographed on 2026-12-09.
+    private static func grouped(_ lines: Int) -> String {
+        lines.formatted(.number.locale(Locale(identifier: "en_US")))
+    }
+
     @AppStorage("defaultFontSize") private var fontSize = 12.0
     /// Empty for SF Mono, which is also what `TerminalFont.preferred` reads
     /// when nothing is stored. Writing it is all that reaches open sessions.
@@ -161,6 +170,10 @@ struct TerminalSettingsPane: View {
     /// when nothing is stored — so the switch and the terminals agree on a
     /// fresh install. Writing it is all that reaches the open sessions.
     @AppStorage(TerminalSession.optionAsMetaSetting) private var optionAsMeta = false
+    /// The default, which is also what `TerminalSession.scrollbackLines`
+    /// answers when nothing is stored.
+    @AppStorage(TerminalSession.scrollbackSetting)
+    private var scrollback = TerminalSession.defaultScrollback
 
     var body: some View {
         Form {
@@ -242,6 +255,22 @@ struct TerminalSettingsPane: View {
                 // "change", and read as "⌘-change".
                 Text("Sessions take the font as soon as you choose. New ones start at this size; "
                     + "resize the one in front with ⌘+ and ⌘-.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("History") {
+                Picker("Scrollback", selection: $scrollback) {
+                    ForEach(TerminalSession.scrollbackChoices, id: \.self) { lines in
+                        Text("\(Self.grouped(lines)) lines").tag(lines)
+                    }
+                }
+                .pickerStyle(.menu)
+                Text("How far back \u{2318}F can search and the scroller can reach. A new "
+                    + "session takes this; open ones keep what they started with, since "
+                    + "shrinking a history is lines thrown away. 10,000 costs about 8\u{2013}16MB "
+                    + "a session, 50,000 about five times that, with searching slower to "
+                    + "match.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

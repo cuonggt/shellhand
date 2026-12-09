@@ -17,8 +17,12 @@ import Testing
 @MainActor
 @Suite("Terminal session", .timeLimit(.minutes(1)))
 struct TerminalSessionTests {
+    /// The scrollback is handed over rather than left to default, so that
+    /// nothing here turns on what the user has chosen in Settings: the
+    /// clearing test below feeds a hundred lines and asks what survived.
     private func session(host: Shellhand.Host? = nil) -> TerminalSession {
-        TerminalSession(title: "web", host: host)
+        TerminalSession(title: "web", host: host,
+                        scrollback: TerminalSession.defaultScrollback)
     }
 
     /// The delegate hops to the main actor to do its work, so give the queued
@@ -242,6 +246,31 @@ struct TerminalSessionTests {
         #expect(session.view.font.pointSize == size)
     }
 
+    // MARK: how many lines are kept
+
+    /// The reader rather than a session: building one stands up a 900×560
+    /// view and a notification observer, which is a lot of machinery to ask
+    /// what a number falls back to.
+    @Test("the scrollback falls back, and is held to the sizes offered")
+    func scrollbackLines() {
+        #expect(TerminalSession.scrollbackLines(nil) == TerminalSession.defaultScrollback)
+        // The control. Without it every reading below would hold just as well
+        // over a function that can only ever answer the default.
+        #expect(TerminalSession.scrollbackLines(25_000) == 25_000)
+        // Not a number at all — a key put into the defaults by hand — falls
+        // back rather than reading as no lines at all.
+        #expect(TerminalSession.scrollbackLines("lots") == TerminalSession.defaultScrollback)
+        // The ends are the picker's own, read off it rather than written out
+        // again: a size the picker offers that the reader would move is the
+        // disagreement this catches.
+        #expect(TerminalSession.scrollbackLines(0) == TerminalSession.scrollbackChoices.first)
+        #expect(TerminalSession.scrollbackLines(1_000_000)
+            == TerminalSession.scrollbackChoices.last)
+        for lines in TerminalSession.scrollbackChoices {
+            #expect(TerminalSession.scrollbackLines(lines) == lines)
+        }
+    }
+
     // MARK: clearing the scrollback
 
     /// Numbered so that no line's text is the start of another's.
@@ -446,9 +475,10 @@ struct TerminalSessionTests {
 
     // MARK: the watchdog, once a session settles
 
-    /// What the 10,000-line scrollback rests on: the screen is the whole
-    /// history, so once a session has settled the watchdog goes on ticking —
-    /// ssh's log is still read — but stops reading it.
+    /// What a scrollback of any size rests on, and the reason 50,000 lines
+    /// can be offered at all: the screen is the whole history, so once a
+    /// session has settled the watchdog goes on ticking — ssh's log is still
+    /// read — but stops reading it.
     @Test("a settled session's screen is not read")
     func settledIsNotRead() async {
         let session = session()

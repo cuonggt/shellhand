@@ -115,23 +115,34 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
     /// The font family as this session last took it from Settings, empty for
     /// SF Mono — and what Actual Size goes back to, at Settings' size.
     private var fontSetting: String
+    /// How many lines this session keeps, taken once when it was made.
+    ///
+    /// **Not read afresh, and not followed in `takeSettings`.** Clear
+    /// Scrollback shrinks the history to nothing and puts it back, so reading
+    /// Settings there would quietly resize a session somebody had changed the
+    /// setting under; and following the setting at all would mean shrinking a
+    /// live buffer, which is lines thrown away with nothing to say so. New
+    /// sessions take the new number, and the pane says as much.
+    let scrollback: Int
 
-    /// `optionAsMeta` and `fontFamily` are parameters so that a test can hand
-    /// a session either value without writing the user's own defaults to do
-    /// it.
+    /// `optionAsMeta`, `fontFamily` and `scrollback` are parameters so that a
+    /// test can hand a session any of them without writing the user's own
+    /// defaults to do it.
     init(title: String, host: Host?, route: Route = Route(),
          optionAsMeta: Bool = TerminalSession.prefersOptionAsMeta,
-         fontFamily: String = TerminalFont.preferred) {
+         fontFamily: String = TerminalFont.preferred,
+         scrollback: Int = TerminalSession.preferredScrollback) {
         self.title = title
         self.host = host
         self.route = route
         self.optionSetting = optionAsMeta
         self.fontSetting = fontFamily
+        self.scrollback = scrollback
         self.logPath = NSTemporaryDirectory() + "shellhand-ssh-\(UUID().uuidString).log"
         view.processDelegate = self
         view.font = TerminalFont.font(named: fontFamily, size: Self.preferredFontSize)
         view.optionAsMetaKey = optionAsMeta
-        view.changeScrollback(Self.scrollback)
+        view.changeScrollback(scrollback)
         apply(theme: Self.theme(for: host))
         // Settings is a scene of its own and cannot reach the sessions a
         // window holds, so the change is announced and each one listens.
@@ -262,9 +273,10 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
         view.font = NSFont(descriptor: font.fontDescriptor, size: size) ?? font
     }
 
-    /// How many lines a terminal keeps above its screen, set here so this app
-    /// knows the number — SwiftTerm will not say what it is, and Clear
-    /// Scrollback has to put it back exactly.
+    /// How many lines a terminal keeps above its screen where Settings has
+    /// not said otherwise, set here so this app knows the number — SwiftTerm
+    /// will not say what it is, and Clear Scrollback has to put it back
+    /// exactly.
     ///
     /// **10,000, where SwiftTerm's own default is 500**, and measured rather
     /// than picked: a line costs about 8 bytes a column, so 8–16MB a session
@@ -272,8 +284,37 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
     /// resize that rewraps every line 10–14ms. 100,000 cost 70–140MB, 1–2s
     /// searches and 0.1–0.2s rewraps. Raising it waited on the watchdog,
     /// which read the whole history five times a second until
-    /// `SessionProgress.watches` stopped it once a session settles.
-    static let scrollback = 10_000
+    /// `SessionProgress.watches` stopped it once a session settles — which
+    /// is what left room to make it a choice at all, at the owner's word on
+    /// 2026-12-09.
+    nonisolated static let defaultScrollback = 10_000
+
+    /// Where Settings keeps it, named once so the picker and the sessions
+    /// cannot read two different keys.
+    nonisolated static let scrollbackSetting = "scrollbackLines"
+
+    /// What the picker offers, smallest first: round numbers rather than a
+    /// field to type into, since 7,342 lines is nobody's intention.
+    /// **100,000 is not among them**, though the numbers above were taken at
+    /// it: a search that finds nothing takes 1–2 seconds there, and ⌘F over
+    /// a session's history is something this app offers rather than an
+    /// afterthought.
+    nonisolated static let scrollbackChoices = [1_000, 5_000, 10_000, 25_000, 50_000]
+
+    /// How many lines a **new** session keeps: what Settings says, the
+    /// default where nothing is stored, and anything past either end brought
+    /// back inside it. A number written into the defaults by hand is taken at
+    /// its word between the ends — 30,000 is a reasonable thing to want —
+    /// since those are the only sizes anybody has measured. A test pins the
+    /// ends against `scrollbackChoices` rather than repeating them.
+    nonisolated static func scrollbackLines(_ stored: Any?) -> Int {
+        guard let asked = stored as? Int else { return defaultScrollback }
+        return min(max(asked, 1_000), 50_000)
+    }
+
+    nonisolated static var preferredScrollback: Int {
+        scrollbackLines(UserDefaults.standard.object(forKey: scrollbackSetting))
+    }
 
     /// Clear Scrollback, ⌥⌘K: drops every line above the screen and keeps
     /// the screen itself — the shell's prompt, or the vim in front of it.
@@ -288,7 +329,9 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
     /// parser.
     func clearScrollback() {
         view.changeScrollback(0)
-        view.changeScrollback(Self.scrollback)
+        // This session's own size, never Settings' as it stands now: the two
+        // differ the moment somebody changes the setting with a tab open.
+        view.changeScrollback(scrollback)
     }
 
     /// Actual Size: Settings' size, in the font this session is drawn in —

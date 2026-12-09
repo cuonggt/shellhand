@@ -2307,12 +2307,35 @@ credentials, which is most of it.
   started 24 after a circle, 24.5 after the spinner and 25.5 after the
   triangle.
   → [blank, not empty](docs/notes/terminal.md#blank-not-empty)
-- **The scrollback is 10,000 lines, and the screen is read only around
-  connecting**: `SessionProgress.watches` says yes while connecting, while a
+- **The scrollback is 10,000 lines by default and a choice since
+  2026-12-09**, at the owner's word (`TerminalSession.scrollbackSetting`,
+  Settings ▸ Terminal ▸ History): 1,000 to 50,000, round numbers in a
+  pop-up rather than a field to type into, since 7,342 lines is nobody's
+  intention. **100,000 is not offered** though the old measurements reached
+  it — a search that finds nothing takes 1–2 seconds there, and ⌘F over a
+  session's history is something this app offers rather than an
+  afterthought. **A session takes the number once, when it is made**
+  (`TerminalSession.scrollback`, the instance): it is not followed in
+  `takeSettings` as the font and Option are, because following it down
+  means shrinking a live buffer, which is lines thrown away with nothing to
+  say so — and **Clear Scrollback puts back that session's own number**,
+  never Settings' as it stands now, or ⌥⌘K would quietly resize a tab
+  somebody had changed the setting under. A number written into the
+  defaults by hand is taken at its word between the ends, and a test pins
+  those ends against the pop-up's own list rather than repeating them.
+  **The picker groups in English** (`TerminalSettingsPane.grouped`): plain
+  `.formatted(.number)` takes the Mac's locale and drew "10.000 lines"
+  directly above a caption saying "10,000", two separators for one number
+  on one page, photographed — and nothing in this app is localized.
+- **The screen is read only around connecting**:
+  `SessionProgress.watches` says yes while connecting, while a
   question is up and for `settling`, two minutes, after coming through. Every
   read is the whole history, since SwiftTerm 1.99's view gives the app no part
   of the buffer, and stopping at `.connected` would miss a jump chain's next
-  hop. **Check what SwiftTerm's view exposes, not the class behind it.**
+  hop. **It is what lets the scrollback be a choice at all**: raising the
+  number waited on this, the watchdog having read the whole history five
+  times a second before `watches` stopped it once a session settles.
+  **Check what SwiftTerm's view exposes, not the class behind it.**
   → [the scrollback](docs/notes/terminal.md#the-scrollback)
 - **Settings is a window this app makes**, `SettingsWindowController`, because
   the glass chrome needs `.fullSizeContentView` and a SwiftUI scene puts the
