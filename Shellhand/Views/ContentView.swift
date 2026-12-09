@@ -208,7 +208,7 @@ struct ContentView: View {
             // and it is only told when the stepper moves — so it is told here
             // too, or every launch would be back to the default.
             await Core.shared.setTransferWidth(
-                UserDefaults.standard.object(forKey: "transferWidth") as? Int
+                UserDefaults.standard.object(forKey: TransferQueue.widthSetting) as? Int
                     ?? TransferQueue.defaultWidth)
             await store.refresh()
             store.watchForExternalChanges()

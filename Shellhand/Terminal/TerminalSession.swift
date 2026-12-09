@@ -340,9 +340,14 @@ final class TerminalSession: Identifiable, LocalProcessTerminalViewDelegate {
         view.font = TerminalFont.font(named: fontSetting, size: Self.preferredFontSize)
     }
 
+    /// Where Settings keeps the size. Named once for the reason the keys
+    /// around it are: the literal was written out here and again in the pane,
+    /// which is exactly the shape those names exist to prevent.
+    nonisolated static let fontSizeSetting = "defaultFontSize"
+
     /// What Settings asks new sessions to start at.
     static var preferredFontSize: CGFloat {
-        let stored = UserDefaults.standard.double(forKey: "defaultFontSize")
+        let stored = UserDefaults.standard.double(forKey: fontSizeSetting)
         return stored > 0 ? CGFloat(stored) : 12
     }
 

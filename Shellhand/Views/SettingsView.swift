@@ -8,7 +8,11 @@ import SwiftUI
 /// little here — almost everything about a connection belongs to the host,
 /// the group or the config file, and saying it twice would give two places
 /// to set one thing.
-enum SettingsTab: String, CaseIterable, Identifiable {
+///
+/// `nonisolated` because `SettingsDefaults` switches on it and is tested from
+/// outside: this target's default is the main actor, and the enum a tested
+/// type works on has to come out from under it too.
+nonisolated enum SettingsTab: String, CaseIterable, Identifiable {
     case general
     case terminal
     case files

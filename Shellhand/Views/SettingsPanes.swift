@@ -6,6 +6,55 @@ import SwiftUI
 // opaque sheet over it, and the top margin keeps the first section off the
 // toolbar.
 
+/// The foot of a pane: one button that takes this pane's own keys away, and
+/// a line saying what it leaves alone.
+///
+/// **The line is there because of what somebody might fear it does.** Nothing
+/// else in Settings has a caption explaining a button, and the rule here is
+/// that only a setting which would be got wrong gets one — this is that: the
+/// reading to rule out is that "Restore Defaults" might reach the host list.
+private struct RestoreDefaults: View {
+    let tab: SettingsTab
+    @Binding var restored: Int
+
+    var body: some View {
+        Section {
+            Button("Restore Defaults") {
+                SettingsDefaults.restore(tab)
+                restored += 1
+            }
+            .disabled(!anythingSet)
+            Text(Self.note(for: tab))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Each pane's own, kept here rather than handed in at the call site: as
+    /// an argument the concatenations took Swift past "unable to type-check
+    /// this expression in reasonable time", where a `switch` with `-> String`
+    /// written on it gives the checker somewhere to stand.
+    private static func note(for tab: SettingsTab) -> String {
+        switch tab {
+        case .general:
+            "This pane's switches only — not your host list or update checking."
+        case .terminal:
+            "This pane's choices only — not the palettes in your settings file."
+        case .files:
+            "This pane's choices only."
+        }
+    }
+
+    /// Read through `restored` so the button greys itself the moment it is
+    /// pressed: a key whose value happened to equal the default changes no
+    /// `@AppStorage` as it goes, so nothing else here would redraw. The same
+    /// trick the settings-file button below uses on `made`.
+    private var anythingSet: Bool {
+        _ = restored
+        return SettingsDefaults.changed(tab)
+    }
+}
+
 /// How the app behaves, and where it keeps what it knows.
 struct GeneralSettingsPane: View {
     /// True, which is also what `Closing.confirms` answers when nothing is
@@ -20,6 +69,7 @@ struct GeneralSettingsPane: View {
     /// Bumped once the settings file has been made, so the button below it
     /// is drawn again as Open.
     @State private var made = 0
+    @State private var restored = 0
     @State private var trouble: String?
 
     var body: some View {
@@ -114,6 +164,8 @@ struct GeneralSettingsPane: View {
                         .selectable(trouble)
                 }
             }
+
+            RestoreDefaults(tab: .general, restored: $restored)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -161,7 +213,7 @@ struct TerminalSettingsPane: View {
         lines.formatted(.number.locale(Locale(identifier: "en_US")))
     }
 
-    @AppStorage("defaultFontSize") private var fontSize = 12.0
+    @AppStorage(TerminalSession.fontSizeSetting) private var fontSize = 12.0
     /// Empty for SF Mono, which is also what `TerminalFont.preferred` reads
     /// when nothing is stored. Writing it is all that reaches open sessions.
     @AppStorage(TerminalFont.setting) private var fontFamily = ""
@@ -174,6 +226,7 @@ struct TerminalSettingsPane: View {
     /// answers when nothing is stored.
     @AppStorage(TerminalSession.scrollbackSetting)
     private var scrollback = TerminalSession.defaultScrollback
+    @State private var restored = 0
 
     var body: some View {
         Form {
@@ -287,6 +340,8 @@ struct TerminalSettingsPane: View {
                 }
                 .toggleStyle(.switch)
             }
+
+            RestoreDefaults(tab: .terminal, restored: $restored)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -296,10 +351,11 @@ struct TerminalSettingsPane: View {
 
 /// Moving files about.
 struct FilesSettingsPane: View {
-    @AppStorage("transferWidth") private var transferWidth = TransferQueue.defaultWidth
+    @AppStorage(TransferQueue.widthSetting) private var transferWidth = TransferQueue.defaultWidth
     /// False, which is also what `Places.opensHidden` answers when nothing is
     /// stored — so the switch and a side agree on a fresh install.
     @AppStorage(Places.hiddenSetting) private var showHidden = false
+    @State private var restored = 0
 
     var body: some View {
         Form {
@@ -340,6 +396,8 @@ struct FilesSettingsPane: View {
                 }
                 .toggleStyle(.switch)
             }
+
+            RestoreDefaults(tab: .files, restored: $restored)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)

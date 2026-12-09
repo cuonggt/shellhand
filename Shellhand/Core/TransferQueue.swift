@@ -22,6 +22,10 @@ nonisolated enum TransferQueue {
     /// Sane bounds for anything a person can set.
     static let widths = 1...8
 
+    /// Where Settings keeps it. Named once: the literal was written out in
+    /// the pane and again where the window reads it back.
+    static let widthSetting = "transferWidth"
+
     // MARK: the states a transfer passes through
 
     static let queued = "queued"

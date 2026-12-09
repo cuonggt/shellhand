@@ -32,8 +32,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         shared?.showWindow(nil)
     }
 
-    /// As tall as its tallest pane, General, which runs 820pt down with its
-    /// last section and wants the form's 20 under it, and a fraction more. At
+    /// As tall as its tallest pane, General, which runs 911pt down with its
+    /// last section and wants the form's 20 under it, and a fraction more.
+    ///
+    /// **That 911 was read in a 1000pt window and the pane reads 902 in this
+    /// one**, the layout settling a little differently at each height, so
+    /// the number is taken at its largest and 932 leaves about 30pt rather
+    /// than the 21 the arithmetic alone would give. At
     /// 500, General's last section and Terminal's Keyboard sat wholly below
     /// the edge, each pane ending on a whole section with room under it,
     /// which said there was nothing more: macOS shows no scroll bar until
@@ -45,7 +50,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// photographing the window and scanning for the last section's edge,
     /// which is the only way: a Settings pane has no `AXScrollArea` at any
     /// depth, so its fit cannot be read the way an editor's form can.
-    private static let opening = CGSize(width: 700, height: 841)
+    /// **820 until Restore Defaults, 736 before the Host keys row**, both on
+    /// 2026-12-09: a section costs General about 90pt, and this number has
+    /// moved twice in a day. 932 still fits the screen it was measured on
+    /// (1084pt) and would be clamped by macOS on a 13-inch laptop, where
+    /// General would scroll — which is what the editors' own cap does on
+    /// purpose. **The next thing added to General breaks the rule rather
+    /// than the number**: "as tall as its tallest pane" stops being possible
+    /// somewhere around here, and the answer then is to split General rather
+    /// than to grow the window again.
+    private static let opening = CGSize(width: 700, height: 932)
 
     private init(storePath: String, configPath: String) {
         let window = NSWindow(

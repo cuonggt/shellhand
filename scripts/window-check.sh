@@ -2141,8 +2141,8 @@ esac
 # at the window. Settings opening at its documented height is asserted below,
 # which is the part that can be.
 case "$settings_pane" in
-    *"at 841pt"*) ;;
-    *) fail "Settings did not open at 841pt, its tallest pane's height: ${settings_pane%% |*}" ;;
+    *"at 932pt"*) ;;
+    *) fail "Settings did not open at 932pt, its tallest pane's height: ${settings_pane%% |*}" ;;
 esac
 # The pane's own words, so this is the pane and not an empty one that happens
 # to be titled. **Not read by button name**: System Events reads every SwiftUI
@@ -2153,7 +2153,7 @@ case "$settings_pane" in
     *"The rest wait their turn"*) ;;
     *) fail "the SFTP pane does not say what queueing transfers does: $settings_pane" ;;
 esac
-echo "window-check: Settings opens at 841pt and its sidebar arrows to the SFTP pane — ${settings_pane%% |*}"
+echo "window-check: Settings opens at 932pt and its sidebar arrows to the SFTP pane — ${settings_pane%% |*}"
 
 # At its narrowest the window survives picking a group. The middle column's
 # minimum moved with what it showed — a group raised it 34pt — so a window
