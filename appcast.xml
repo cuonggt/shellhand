@@ -3,133 +3,69 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.8.0</title>
+            <pubDate>Wed, 09 Dec 2026 20:35:52 +0700</pubDate>
+            <sparkle:version>27</sparkle:version>
+            <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Identities and Snippets are tables.** Both windows were a list beside a
+detail pane, so the only way to see what an identity logged in as, or what a
+snippet actually ran, was to click it and read the pane. They are tables now
+— Name, User, Logs in with and Used by for identities; Name, Script and Used
+by for snippets — and the whole list reads at a glance. The `+` opens a
+dialog rather than putting a half-typed row into the list, so a record you
+think better of leaves nothing behind.
+
+**One footer for both windows**: `+` and `−` together, an Edit… button
+beside them, and a More menu at the far end carrying the same three actions.
+The keys are named on a line above the row rather than left to be found —
+New ⌘N, Edit ⌘↩, Delete ⌘⌫.
+
+**Plain ⌫ no longer deletes a row** in either window. ⌘⌫ does, and that is
+the key the footer names: an unmodified key was a second way nothing told
+you about, and the one you could press by accident with a row selected.
+
+**A key is picked from the keys you actually have.** All three places that
+take a private key — the identity dialog and both the host and the group
+editor — now offer the keys in `~/.ssh` from a pop-up, with Other… for one
+kept somewhere else. It was a text field whose placeholder guessed at a
+name you might have, and nothing in the app had ever looked at what you do
+have. A key is listed when it has a `.pub` of the same name beside it,
+which is how keys are told apart from `config` and `known_hosts` without
+reading any of them; one kept without its public half is still typed by
+hand.
+
+**Cancelling an edit no longer leaves an empty form over the list.** A text
+field hands over what you typed as it loses focus, and that happened after
+Cancel had already closed the dialog — which put a blank record back and
+reopened the form on it. Both windows drop a write that arrives once nothing
+is being edited.
+
+**Both editors are taller, so neither tab scrolls.** A host or group that
+goes through a jump host this app has not heard of, or that logs in with a
+key kept outside `~/.ssh`, draws those rows at double height, and the
+editors had never been measured against that shape — so the last rows of
+General went under the foot with a scroll bar for company. Both are sized
+for it now. On a window at its default size the editor is still capped to
+the room there is, as it has been since 0.1.7.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.8.0/Shellhand-0.8.0.dmg" length="16197306" type="application/octet-stream" sparkle:edSignature="p9h9XiIaikfgV+ZBQoVDYMa237TjG44hxi1uYF624T4EHoDAQCR12/IOIJBn2Vcs/yy2s8oZU7nc1POxETbIAQ=="/>
+        </item>
+        <item>
             <title>0.7.0</title>
-            <pubDate>Wed, 09 Dec 2026 12:09:32 +0700</pubDate>
+            <pubDate>Wed, 09 Dec 2026 20:35:40 +0700</pubDate>
             <sparkle:version>26</sparkle:version>
             <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**Shellhand keeps its own host keys, and Settings now says where.** Since
-0.4.0 the fingerprints you trust have gone into a file beside your host list
-rather than the `~/.ssh/known_hosts` your own shell reads — copied once from
-yours, so a machine you already trusted is not asked about again. Nothing
-anywhere said so, which meant trusting a host here and then looking in your
-own file found nothing, and no explanation. Settings ▸ General lists the file
-with the others now, and says what it is.
-
-**The scrollback is yours to set**, in Settings ▸ Terminal: 1,000 to 50,000
-lines, where it was fixed at 10,000. It is how far ⌘F can search and how far
-back the scroller reaches. A new session takes the number you choose; sessions
-already open keep what they started with, because shrinking a history means
-throwing lines away. More lines cost memory for every tab and make searching
-slower in proportion — 10,000 is about 8–16MB a session.
-
-**Show hidden files is remembered.** It belonged to one side of the SFTP
-window and was forgotten the moment that window closed. Settings ▸ SFTP now
-holds where a side starts, and either side's … menu still turns them on or
-off for that side alone.
-
-**Restore Defaults**, at the foot of each Settings pane, putting that pane's
-own choices back the way they started. It is greyed out when there is nothing
-to put back. It takes nothing else with it: not your host list, not your
-settings file, not where your windows were left, and not update checking,
-which is Sparkle's own setting rather than this app's.
-
-**Settings opens taller.** Those additions made General the tallest pane by
-some margin, and no pane in Settings is meant to scroll. If you had resized
-the window yourself it comes back at the new size once, and remembers your
-size again from then on.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.7.0/Shellhand-0.7.0.dmg" length="16133016" type="application/octet-stream" sparkle:edSignature="oG9NZAJOaRa9FqqIK0ee4jvN6gfw5sJ0ZYs/euseyBn7PyGQ1mku1maW9VcwGiu6PcS+44xzHPewPIZmXdCUBA=="/>
         </item>
         <item>
             <title>0.6.0</title>
-            <pubDate>Mon, 07 Dec 2026 15:40:43 +0700</pubDate>
+            <pubDate>Wed, 09 Dec 2026 20:35:43 +0700</pubDate>
             <sparkle:version>25</sparkle:version>
             <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[**Snippets are back.** A script kept by name — attach to tmux, tail a log,
-check the disks — in a window of its own at File ▸ Snippets…. Run one in the
-session you are looking at from Terminal ▸ Run Snippet, or paste it onto the
-prompt with Paste Snippet and read it before you press return. They were cut
-back in the MVP sweep and have been rebuilt.
-
-**A host or a group can name one as its startup snippet**, typed as soon as
-the connection is through, and it is inherited like everything else a group
-passes down — so one snippet on Production reaches every machine under it.
-A host that should run nothing under such a group can say so.
-
-**It waits for a shell prompt rather than a stopwatch.** This matters more
-than it sounds. The version cut in the MVP sweep typed the script a moment
-after the connection read as through, and "through" is satisfied by an
-answered host-key question and by a banner the far side prints *before* you
-have logged in. Characters typed at a terminal before a prompt appears are
-handed to whatever asks next — so on a host that then asked for a password,
-your script would have been sent as one, in plain text. It now waits for a
-prompt it recognises. The cost is the other way round: an unusual prompt
-means the snippet does not run, and nothing is sent anywhere.
-
-**If you had snippets before they were cut, they are still there.** Shellhand
-never deleted them, so they reappear, and any host that named one as its
-startup snippet is reconnected to it.
-
-**The host editor has been reworked.** The command it adds up to now sits in
-a pane beside the form instead of a box along the foot, so a long jump chain
-is simply readable rather than cut off. Identity is a row of its own again,
-above the user it fills in. The jump host is a pop-up of your hosts — with
-Other… for a machine only ssh knows about, like one out of your own ssh
-config. Labels take the width they need rather than half the sheet.
-
-**Test connection.** A button under the command: it tries the settings as you
-have typed them, without saving and without opening a tab, and tells you what
-happened in ssh's own words. It says when a host needs you at a terminal
-because its key has never been seen here, and when a login was turned away —
-including the case worth knowing, that a password typed into the form is not
-tried until it is saved.
-
-**A host now logs in with a key or a password, not both.** There is a choice
-in the editor, as there has been for identities. Before this, a host could
-carry both and ssh tried them in turn. **Nothing of yours changes**: a host
-whose only credential was a password is switched to the password, and one
-that had both keeps the key, which is the one ssh tried first. The field you
-are not using keeps what was in it, so switching back brings it straight
-back.
-
-**Duplicate Host…**, on ⇧⌘D and in a host's own menu. It opens the editor on
-a copy rather than adding one, so a duplicate you change your mind about
-leaves nothing behind. The copy gets a name of its own and no password — the
-keychain files one under the host it belongs to.
-
-**The hosts you are connected to are marked in the list.** Six tabs open used
-to be visible only in the tab strip; the sidebar, the host list and the cards
-now show the same mark the strip shows. A tab that wants you — a host-key
-question, a password turned down — outranks one still connecting, which
-outranks one through. A tab that ended leaves no mark: the list says where
-you are, not what happened.
-
-**Identities opens in a window**, not a sheet, so you can look at it beside
-the hosts that use it. Two things it was losing in silence are fixed: a
-password typed before the identity had a name was thrown away when it first
-saved, and an identity set to log in with a password went on handing out a
-key path left in the hidden field.
-
-**Agent forwarding and startup snippets say what they do.** A line under each
-in both editors — including that agent forwarding lends a host the keys on
-your Mac, and that anyone with root there can use them while you are
-connected.
-
-**The sidebar can no longer be dragged over the window.** A pull took it to
-990 points of an 1106-point window, leaving the list and the inspector about
-115 between them. It stops at 480.
-]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.6.0/Shellhand-0.6.0.dmg" length="16145454" type="application/octet-stream" sparkle:edSignature="3TwKL8T2VRznNfb4Gz0CwljcAjYxjgMXpoyVXflAAngjf0s7yAryv61/FwYZU+DB3tn3qOvnjNvxbzYvNuCHAA=="/>
-        </item>
-        <item>
-            <title>0.5.0</title>
-            <pubDate>Mon, 07 Dec 2026 15:40:34 +0700</pubDate>
-            <sparkle:version>24</sparkle:version>
-            <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.5.0/Shellhand-0.5.0.dmg" length="15746679" type="application/octet-stream" sparkle:edSignature="VF/fBxzruuB/Y1ULliqU5tTz2WeyNkcwXSddbNa9F+RwzrB/bu7ic6VnMZZ8NWl95ZK0uky/tAO4yvfsbSx1Ag=="/>
         </item>
     </channel>
 </rss>
