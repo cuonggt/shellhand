@@ -3017,7 +3017,8 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is snippets** (2026-12-07), at the owner's word, in
+**The newest of it is a handful of Settings** (2026-12-09, below). Before
+them came snippets (2026-12-07), at the owner's word, in
 Termius' shape: a script kept by name, run in the session in front from
 Terminal ▸ Run Snippet or pasted onto its prompt, and attached to a host or a
 group as the one typed as soon as it connects — inherited as everything else
@@ -3037,6 +3038,28 @@ Duplicate Host… on ⇧⌘D; and a host logging in with a key **or** a password
 whose migration backfills every record whose only credential was a password.
 
 **0.6.0 is what carries both** — fourteen commits, out on 2026-12-07.
+
+**0.7.0 is Settings** (2026-12-09), four things the owner asked for after
+reading another app's settings window. **Host keys** are listed in "Where
+things are", which is the one path nobody could guess — they have lived
+beside the host list rather than in `~/.ssh/known_hosts` since 0.4.0 and
+nothing anywhere said so. **The scrollback is a choice**, 1,000 to 50,000,
+where it was fixed at 10,000; a session takes the number once, when it is
+made. **Show hidden files** is remembered rather than forgotten with the
+window. And each pane has a **Restore Defaults** that removes only its own
+keys — never `hostInspector` or `libraryLayout`, which are where a window
+was left rather than anything chosen.
+
+Three things that release taught, none of them about the features.
+**Raising the window's height reached nobody** until the autosave name moved:
+a saved frame is applied the moment `setFrameAutosaveName` is called, so
+every copy that had opened Settings kept the old height and went on cutting
+the sentence the new height was for. **A locale-formatted number drew
+"10.000 lines" above a caption saying "10,000"** — nothing in this app is
+localized, and that was visible only in a photograph. And **the window has
+now been 757, 841 and 932 in one day**: a section costs General about 90pt,
+and the next one added to it should split the pane rather than grow the
+window a fourth time.
 
 Two things in it are worth knowing before touching it. **The cut
 implementation's startup snippet was a password given away**: it typed 400ms
@@ -3135,18 +3158,26 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.6.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.7.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
 fast-forward it before copying a cask in — it was two versions behind when
 0.4.0 went out, and two behind again at 0.6.0, still naming 0.3.0, where
-copying over it would have clobbered both the commits it had missed.
+copying over it would have clobbered both the commits it had missed. **At
+0.7.0 it was level with its remote**, so the fast-forward found nothing to
+do — which is what the check is for, not a reason to stop making it.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
 profile `Shellhand` before 0.4.0, where it stopped the run at notarization
 after the build, the signing and the checks had all passed. Both were there
-for 0.5.0 and the run went straight through. Neither is
+for 0.5.0 and the run went straight through, and for 0.7.0 — where the run
+failed anyway, at the upload rather than the credentials. **Read a failure
+there off the files the script leaves beside the DMG**: 0 bytes of stderr
+next to the app's zip and 872 next to the DMG said the app had been
+`Accepted` and only the second submission dropped, which rules the profile
+out in one look, where the failure's own message offers it as a
+possibility. Neither is
 visible until the step that needs it. Only the key is irrecoverable —
 without it every shipped app is stranded, so it is also backed up off this
 disk — while the profile is re-stored with an Apple ID and an app-specific
