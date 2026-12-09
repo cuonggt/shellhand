@@ -768,9 +768,18 @@ credentials, which is most of it.
   not the thing this once argued against: a menu of two being a click to
   open before a click to choose is why Edit… is a button rather than
   *becoming* a menu, and is a weaker argument against one standing beside
-  the buttons and taking nothing away. Its items carry no keys, because the
-  buttons do and the line above says so, and two controls in one window
-  holding one key is what keeping Connect's ⌘↩ in a single place avoids.
+  the buttons and taking nothing away. **Its wording and its key column are
+  Proxyman's**, at the owner's word (2026-12-09) from the SSL Proxying List's
+  own: a button saying **More** rather than an ellipsis glyph, "Add
+  Identity…" where the `+` would be, a bare "Edit…", a bare "Delete" — which
+  drops the ellipsis `File ▸ Delete Host…` keeps though both ask — and a
+  divider between the three. **The items carry the keys as well as the
+  buttons**, which this had refused: two controls in one window holding one
+  key is the hazard Connect's ⌘↩ is kept in a single place to avoid, and it
+  is not that hazard here, since both holders call the same method and
+  whichever `performKeyEquivalent` reaches first does the same thing.
+  Without them the menu is the one place in either window that teaches a key
+  by showing it.
   **All three keys are named, ⌘N included** — `New: ⌘N`, `Edit: ⌘↩`,
   `Delete: ⌘⌫`. This had said ⌘N could never fire, since `File ▸ New Host…`
   holds it and a disabled menu item still takes its key; what that missed is
@@ -845,7 +854,9 @@ credentials, which is most of it.
   delete lands), where the pane said "Nothing selected" after every one.
   **Escape leaves**, through `onExitCommand` as the palette picker's does —
   this was the one dialog here with no keyboard way out, every other sheet
-  binding Cancel to `.cancelAction` — and ⌫ on the list does what `−` does.
+  binding Cancel to `.cancelAction` — and ⌫ on the list did what `−` does
+  until 2026-12-09, when it came off both tables at the owner's word: the
+  footers name ⌘⌫, so the unmodified key was a second way nothing said.
   **Its footer names the ⌫ key** (`lessKey`, 2026-12-07), at the right-hand
   end where Proxyman prints its own list's keys — and only that one, because
   it is the only key in either manager window no menu carries: ⌘W and Escape
@@ -1781,7 +1792,12 @@ credentials, which is most of it.
   plural class name", since `words of` is AppleScript's own. `wordsIn` beside
   it in the same script compiles, so it is the bare plural that is taken —
   and `osacompile` caught this before the drive, which is what that rule is
-  for. **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
+  for. **`after`, `before` and `back` are kept words**, found one at a time on
+  2026-12-09 writing three arms. The first two die at compile; `set back
+  to …` **compiles and then dies at run time**, with "Can't set last
+  insertion point of process … to …" — a message naming neither the
+  variable nor what the line was for.
+  **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
   `middle`, `items`, `times`, `buttons`, `row`, `th` and `my`: `set titled
   to …` is read as setting a property of the process and `set bottom to …`
   as assigning a constant, and **`osacompile` passes both** — the first dies
@@ -3091,6 +3107,18 @@ credentials, which is most of it.
   gets the stale value — pressing CSV on the welcome opened the sheet on the
   ssh config every time. Carry what the sheet needs in the binding itself and
   use `.sheet(item:)`.
+  **And a field commits on its way out, after the flag has gone down**
+  (2026-12-09, reported by the owner): both manager dialogs are held up by
+  `editing != nil` and write through a binding straight at it, so the value a
+  text field commits as it loses focus landed *after* Cancel had set that to
+  nil — and put a blank record back, which the same `isPresented` reads as
+  "still editing". Cancelling or closing Edit showed the form again,
+  **empty**, over the list. The binding drops writes while nothing is being
+  edited (`if editing != nil`), and `window-check.sh` reads it: Edit…,
+  Escape, and the sheet count must be 0 with the table drawing its rows
+  again. **Driven both ways the same day** — with the guard taken out the
+  same run reads `afterEscape=1` and the sheet says "An identity needs a
+  name.", which is the blank form itself.
 - **A button whose label is a stack needs `.accessibilityLabel`**, placed
   before its background and border — never `.accessibilityElement(children:
   .ignore)`, which leaves a button that does nothing when pressed.

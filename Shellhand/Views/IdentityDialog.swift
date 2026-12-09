@@ -25,7 +25,13 @@ struct IdentityDialog: View {
     private var identity: Binding<Identity> {
         Binding(
             get: { identities.editing ?? Identity() },
-            set: { identities.editing = $0 })
+            // **Dropped once there is nothing being edited.** A text field
+            // commits its value as it loses focus, which happens *after*
+            // Cancel or Save has set `editing` to nil — and that write put a
+            // blank identity back, which the sheet's own `isPresented` reads as
+            // "still editing", so the dialog came straight back empty over
+            // the list instead of going away.
+            set: { if identities.editing != nil { identities.editing = $0 } })
     }
 
     var body: some View {

@@ -87,9 +87,11 @@ struct IdentitiesView: View {
             }
             .width(min: 70, ideal: 90, max: 120)
         }
-        // ⌫ does what `−` does, and is handed nil with nothing picked, as the
-        // SFTP window's Delete is.
-        .onDeleteCommand(perform: identities.picked == nil ? nil : { identities.less() })
+        // **No `onDeleteCommand`**, at the owner's word (2026-12-09): plain
+        // ⌫ used to do what `−` does, as in any Mac list, and the footer
+        // names ⌘⌫ — so the unmodified key was a second way nothing said,
+        // and the one that could be pressed by accident with a row picked.
+        // The Snippets table lost it the same day, and for the same reason.
         // **`primaryAction`, never a `TapGesture(count: 2)`**, which makes
         // every single click wait to find out whether a second is coming.
         .contextMenu(forSelectionType: Identity.ID.self) { _ in
@@ -200,39 +202,42 @@ struct IdentitiesView: View {
 
     /// The same three actions as a menu, at the trailing end.
     ///
-    /// Drawn as the SFTP side's own More menu is — `ellipsis.circle`,
-    /// borderless, at its own width — because one thing has one shape here,
-    /// and that one is already measured in a header beside a row of buttons.
+    /// **Proxyman's wording and its key column**, at the owner's word
+    /// (2026-12-09), from the SSL Proxying List's own More menu: a button
+    /// that says **More** rather than an ellipsis glyph, "Add Identity…"
+    /// where the `+` would be, a bare "Edit…", a bare "Delete", and each
+    /// item drawing the key its button holds — with a divider between the
+    /// three, as that menu has.
     ///
-    /// **The keys are on the buttons and not on these items.** Two controls
-    /// in one window holding one key is the hazard this app keeps Connect's
-    /// ⌘↩ in a single place to avoid, and the line above the row is what
-    /// teaches them, so a Mac menu's own key column would be the third
-    /// statement of the same thing.
+    /// **The items carry the keys as well as the buttons**, which is the one
+    /// thing this had refused: two controls in one window holding one key is
+    /// the hazard Connect's ⌘↩ is kept in a single place to avoid. It is not
+    /// that hazard here — both holders call the same method, so whichever
+    /// `performKeyEquivalent` reaches first does the same thing — and
+    /// without them the menu is the one place in either window that teaches
+    /// a key by showing it, which is what a Mac menu is for.
+    ///
+    /// **Delete drops the ellipsis** the File menu's Delete Host… keeps,
+    /// though both ask before they act: the wording here is the one in the
+    /// window this was drawn from.
     private var more: some View {
-        Menu {
-            Button("New Identity\u{2026}") { identities.add() }
-            Button("Edit Identity\u{2026}") { identities.edit() }
+        Menu("More") {
+            Button("Add Identity\u{2026}") { identities.add() }
+                .keyboardShortcut("n", modifiers: .command)
+            Divider()
+            Button("Edit\u{2026}") { identities.edit() }
+                .keyboardShortcut(.return, modifiers: .command)
                 .disabled(identities.picked == nil)
             Divider()
-            Button(IdentitiesModel.lessMenuTitle) { identities.less() }
+            Button("Delete") { identities.less() }
+                .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(identities.picked == nil)
-        } label: {
-            Image(systemName: "ellipsis.circle")
         }
-        .accessibilityLabel("More actions")
-        .menuStyle(.borderlessButton)
+        .menuStyle(.automatic)
         .fixedSize()
+        .help("More actions")
     }
 
-    /// Both glyphs held to one box, so `+` and `−` come out one size.
-    ///
-    /// `minus` is a bar 4pt tall where `plus` is 13, and a bordered button is
-    /// as tall as its label, so the two were never a pair: read off the window
-    /// itself they measured 37.5×20.5 and 37.5×11.5 — the `−` nine points
-    /// shorter than the `+` beside it and floating in the middle of its
-    /// height, which is an eleven-point target on the button that deletes
-    /// things. Held to 16pt both measure 40×24.
     private func glyph(_ name: String) -> some View {
         Image(systemName: name).frame(width: 16, height: 16)
     }

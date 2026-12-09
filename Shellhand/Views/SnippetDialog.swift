@@ -23,7 +23,13 @@ struct SnippetDialog: View {
     private var snippet: Binding<Snippet> {
         Binding(
             get: { snippets.editing ?? Snippet() },
-            set: { snippets.editing = $0 })
+            // **Dropped once there is nothing being edited.** A text field
+            // commits its value as it loses focus, which happens *after*
+            // Cancel or Save has set `editing` to nil — and that write put a
+            // blank snippet back, which the sheet's own `isPresented` reads as
+            // "still editing", so the dialog came straight back empty over
+            // the list instead of going away.
+            set: { if snippets.editing != nil { snippets.editing = $0 } })
     }
 
     var body: some View {

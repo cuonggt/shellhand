@@ -158,29 +158,44 @@ struct SnippetsView: View {
         .padding(12)
     }
 
-    /// The same three actions as a menu, drawn as the SFTP side's own More
-    /// menu is. Its items carry no keys: the buttons do, and the line above
-    /// the row says so.
+    /// The same three actions as a menu, at the trailing end.
+    ///
+    /// **Proxyman's wording and its key column**, at the owner's word
+    /// (2026-12-09), from the SSL Proxying List's own More menu: a button
+    /// that says **More** rather than an ellipsis glyph, "Add Snippet…"
+    /// where the `+` would be, a bare "Edit…", a bare "Delete", and each
+    /// item drawing the key its button holds — with a divider between the
+    /// three, as that menu has.
+    ///
+    /// **The items carry the keys as well as the buttons**, which is the one
+    /// thing this had refused: two controls in one window holding one key is
+    /// the hazard Connect's ⌘↩ is kept in a single place to avoid. It is not
+    /// that hazard here — both holders call the same method, so whichever
+    /// `performKeyEquivalent` reaches first does the same thing — and
+    /// without them the menu is the one place in either window that teaches
+    /// a key by showing it, which is what a Mac menu is for.
+    ///
+    /// **Delete drops the ellipsis** the File menu's Delete Host… keeps,
+    /// though both ask before they act: the wording here is the one in the
+    /// window this was drawn from.
     private var more: some View {
-        Menu {
-            Button("New Snippet\u{2026}") { snippets.add() }
-            Button("Edit Snippet\u{2026}") { snippets.edit() }
+        Menu("More") {
+            Button("Add Snippet\u{2026}") { snippets.add() }
+                .keyboardShortcut("n", modifiers: .command)
+            Divider()
+            Button("Edit\u{2026}") { snippets.edit() }
+                .keyboardShortcut(.return, modifiers: .command)
                 .disabled(snippets.picked == nil)
             Divider()
-            Button(SnippetsModel.lessMenuTitle) { snippets.less() }
+            Button("Delete") { snippets.less() }
+                .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(snippets.picked == nil)
-        } label: {
-            Image(systemName: "ellipsis.circle")
         }
-        .accessibilityLabel("More actions")
-        .menuStyle(.borderlessButton)
+        .menuStyle(.automatic)
         .fixedSize()
+        .help("More actions")
     }
 
-    /// Both glyphs held to one box, so `+` and `−` come out one size — the
-    /// measurement the Identities footer was fixed by: `minus` is a bar 4pt
-    /// tall where `plus` is 13, and a bordered button is as tall as its
-    /// label, so untouched they draw 37.5×20.5 and 37.5×11.5.
     private func glyph(_ name: String) -> some View {
         Image(systemName: name).frame(width: 16, height: 16)
     }

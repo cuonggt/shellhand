@@ -116,7 +116,7 @@ final class IdentitiesModel {
 
     // MARK: the list
 
-    /// What `−` does, and what ⌫ on the table does. **Always Delete now**:
+    /// What `−` does, and what ⌘⌫ does. **Always Delete now**:
     /// with nothing half-written in the list there is no draft to discard,
     /// which is why this no longer asks which of two things it is.
     func less() {
@@ -167,10 +167,11 @@ final class IdentitiesModel {
     /// presses ⌘N with this window in front on every run and reads the
     /// dialog back.
     ///
-    /// **Delete is ⌘⌫ rather than bare ⌫**, also at the owner's word. Plain
-    /// ⌫ on the table still does it (`onDeleteCommand`), as it does in any
-    /// Mac list; the named key is the one with a modifier, which is the one
-    /// that cannot be pressed by accident while a row is picked.
+    /// **Delete is ⌘⌫ and plain ⌫ does nothing**, also at the owner's word:
+    /// `onDeleteCommand` came off this table on 2026-12-09 as it came off
+    /// the Snippets one, since the footer names ⌘⌫ and an unmodified key was
+    /// both a second way nothing said and the one that can be pressed by
+    /// accident while a row is picked.
     nonisolated static let keyHints = "New: ⌘N    Edit: ⌘↩    Delete: ⌘⌫"
 
     /// What `−` and Edit… say they would do, for the tooltip and for

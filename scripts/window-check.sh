@@ -1441,6 +1441,114 @@ add_rows=$(sqlite3 "$db" "select count(*) from identities where name = 'typedIn'
        answer 1 — Add wrote nothing"
 echo "window-check: Add wrote the identity typed into the dialog — $ident_add"
 
+# --- and leaving an Edit dialog goes back to the list ----------------------
+#
+# **A field commits on its way out, and that used to put the dialog back.**
+# Reported 2026-12-09: cancelling or closing Edit showed the form again,
+# empty, instead of the list. The sheet is held up by `editing != nil`, and
+# the dialog's fields write through a binding straight at it — so the commit
+# a text field makes as it loses focus landed *after* `cancel()` had nilled
+# it and put a blank record there, which that same `isPresented` reads as
+# "still editing". The binding drops writes while nothing is being edited
+# now, and this is the reading that says so.
+#
+# **Escape rather than a button**, because that is the path reported and
+# because an Edit dialog over a valid record has *both* buttons live — the
+# greyed-one trick the arms above it use cannot tell them apart here.
+read -r -d '' IDENTITIES_LEAVE <<'APPLESCRIPT'
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+on saidIn(el, d)
+	set out to ""
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & "|" & (value of el as text)
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my saidIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end saidIn
+
+tell application "System Events" to tell process "Shellhand"
+	set w to first window whose title is "Identities"
+	try
+		perform action "AXRaise" of w
+	end try
+	delay 0.6
+	-- Add left its own row picked, so there is something to edit.
+	set fixit to my hunt(w, "Edit this identity", 0)
+	if fixit is missing value then return "NO-EDIT-BUTTON"
+	if (enabled of fixit) is false then return "EDIT-GREYED"
+	click fixit
+	delay 1.4
+	set upNow to (count of sheets of w)
+	if upNow is 0 then return "NO-DIALOG"
+	set said to my saidIn(sheet 1 of w, 0)
+	key code 53
+	delay 1.4
+	set shut to (count of sheets of w)
+	-- What the window shows once the dialog has gone: the table, with the
+	-- row Add wrote in it. A sheet count of 0 over a window drawing nothing
+	-- would pass on silence.
+	set showing to my saidIn(w, 0)
+	return "LEAVE up=" & (upNow as text) & " afterEscape=" & (shut as text) ¬
+		& " said=" & said & " back=" & showing
+end tell
+APPLESCRIPT
+
+raise
+ident_leave=$(osascript -e "$IDENTITIES_LEAVE" 2>&1)
+case "$ident_leave" in
+    NO-EDIT-BUTTON*) fail "the Identities footer has no Edit… to click" ;;
+    EDIT-GREYED*) fail "Edit… is greyed with the row Add just wrote picked, so nothing
+       below it was asked: $ident_leave" ;;
+    NO-DIALOG*) fail "Edit… opened no dialog: $ident_leave" ;;
+    LEAVE*) ;;
+    *) fail "could not drive Edit… and Escape: $ident_leave" ;;
+esac
+case "$ident_leave" in
+    *"said=|Edit identity"*) ;;
+    *) fail "Edit… opened a dialog that is not headed Edit identity: $ident_leave" ;;
+esac
+case "$ident_leave" in
+    *"afterEscape=0"*) ;;
+    *) fail "Escape left a dialog up over the Identities window — the form coming back
+       empty instead of the list is exactly the defect this reads for: $ident_leave" ;;
+esac
+# The premise for that absence: the window is drawing its table again.
+case "$ident_leave" in
+    *"back="*"typedIn"*) ;;
+    *) fail "with the dialog gone the window draws no row at all, so the line above holds
+       over nothing: $ident_leave" ;;
+esac
+# And nothing was written by leaving: the seeded identity and the one Add
+# wrote, no third with a blank name.
+sleep 1
+leave_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
+[ "$leave_rows" = "2" ] \
+    || fail "the identities table answers \"$leave_rows\" where it should answer 2 — leaving
+       an Edit dialog wrote something: $ident_leave"
+echo "window-check: Escape leaves the Edit dialog and the table comes back — ${ident_leave%% said=*}"
+
 # --- asking again gives one window, and closing leaves the host window ----
 read -r -d '' IDENTITIES_AGAIN <<'APPLESCRIPT'
 tell application "System Events" to tell process "Shellhand"
