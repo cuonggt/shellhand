@@ -3,6 +3,45 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.7.0</title>
+            <pubDate>Wed, 09 Dec 2026 12:09:32 +0700</pubDate>
+            <sparkle:version>26</sparkle:version>
+            <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Shellhand keeps its own host keys, and Settings now says where.** Since
+0.4.0 the fingerprints you trust have gone into a file beside your host list
+rather than the `~/.ssh/known_hosts` your own shell reads — copied once from
+yours, so a machine you already trusted is not asked about again. Nothing
+anywhere said so, which meant trusting a host here and then looking in your
+own file found nothing, and no explanation. Settings ▸ General lists the file
+with the others now, and says what it is.
+
+**The scrollback is yours to set**, in Settings ▸ Terminal: 1,000 to 50,000
+lines, where it was fixed at 10,000. It is how far ⌘F can search and how far
+back the scroller reaches. A new session takes the number you choose; sessions
+already open keep what they started with, because shrinking a history means
+throwing lines away. More lines cost memory for every tab and make searching
+slower in proportion — 10,000 is about 8–16MB a session.
+
+**Show hidden files is remembered.** It belonged to one side of the SFTP
+window and was forgotten the moment that window closed. Settings ▸ SFTP now
+holds where a side starts, and either side's … menu still turns them on or
+off for that side alone.
+
+**Restore Defaults**, at the foot of each Settings pane, putting that pane's
+own choices back the way they started. It is greyed out when there is nothing
+to put back. It takes nothing else with it: not your host list, not your
+settings file, not where your windows were left, and not update checking,
+which is Sparkle's own setting rather than this app's.
+
+**Settings opens taller.** Those additions made General the tallest pane by
+some margin, and no pane in Settings is meant to scroll. If you had resized
+the window yourself it comes back at the new size once, and remembers your
+size again from then on.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.7.0/Shellhand-0.7.0.dmg" length="16133016" type="application/octet-stream" sparkle:edSignature="oG9NZAJOaRa9FqqIK0ee4jvN6gfw5sJ0ZYs/euseyBn7PyGQ1mku1maW9VcwGiu6PcS+44xzHPewPIZmXdCUBA=="/>
+        </item>
+        <item>
             <title>0.6.0</title>
             <pubDate>Mon, 07 Dec 2026 15:40:43 +0700</pubDate>
             <sparkle:version>25</sparkle:version>
@@ -91,14 +130,6 @@ connected.
             <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.5.0/Shellhand-0.5.0.dmg" length="15746679" type="application/octet-stream" sparkle:edSignature="VF/fBxzruuB/Y1ULliqU5tTz2WeyNkcwXSddbNa9F+RwzrB/bu7ic6VnMZZ8NWl95ZK0uky/tAO4yvfsbSx1Ag=="/>
-        </item>
-        <item>
-            <title>0.4.0</title>
-            <pubDate>Mon, 07 Dec 2026 15:40:37 +0700</pubDate>
-            <sparkle:version>23</sparkle:version>
-            <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.4.0/Shellhand-0.4.0.dmg" length="16004243" type="application/octet-stream" sparkle:edSignature="QhDyQBdWcjen7SmXq8d7OflUEoaERJfZPzAPjGej/sfQJ+SKtFyGEI6cwGu299h691oB48qzmifzXxL89/trBw=="/>
         </item>
     </channel>
 </rss>
