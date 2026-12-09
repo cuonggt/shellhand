@@ -2967,7 +2967,22 @@ credentials, which is most of it.
 - **notarytool's retry matches a failed transport by a wide pattern**,
   case-insensitively, and echoes what notarytool said: it words a timed-out
   upload more than one way, and matching one wording cost 0.0.5 a whole
-  signed build.
+  signed build. **A third wording cost 0.7.0 one on 2026-12-09**:
+  `HTTPError(... NSURLErrorDomain Code=-1005 "The network connection was
+  lost." ... LQM: moderate ...)`, which matched neither "timed out" nor
+  "HTTPClientError" nor `connection (lost|refused|reset)` — "connection
+  **was** lost" has a word in the middle. It gave up after one attempt and
+  threw away a build whose app had already come back `Accepted`, leaving a
+  0-byte stderr beside the app's zip and 872 bytes beside the DMG, which is
+  how the two were told apart. **The pattern matches the error's domain
+  now, not its wording**: every transport failure here arrives as a
+  URL-loading error carrying `NSURLErrorDomain` or
+  `kCFErrorDomainCFNetwork`, while a rejection of what is being shipped
+  never does — that comes back as a submission that *succeeded*, with
+  `"status": "Invalid"` in the JSON written beside the complaint. The old
+  wordings stay behind the domains, since each has been seen for real, and
+  both patterns were run against the saved stderr before and after: the old
+  one does not match it and the new one matches on three tokens.
   → [notarytool's retries](docs/notes/releases.md#notarytools-retries)
 - **No binary deltas**: they are named for build numbers the per-version URL
   rewrite cannot place. `--maximum-deltas 0` stops new ones; delete

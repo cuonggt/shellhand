@@ -114,7 +114,25 @@ notarize_file() {
     # pattern below is deliberately about the transport — a rejection from
     # Apple is about the thing being shipped and says so in words that are
     # nothing like these.
-    local transient='timed out|timeout|httpclienterror|could not connect|connection (lost|refused|reset)'
+    # **A third wording slipped this on 2026-12-09**, in 0.7.0:
+    #   HTTPError(statusCode: nil, ... NSURLErrorDomain Code=-1005
+    #   "The network connection was lost." ... LQM: moderate ...)
+    # It matched none of the words as they stood â not "timed out", not
+    # "HTTPClientError" (this one says HTTPError), and not
+    # `connection (lost|refused|reset)`, because "connection **was** lost"
+    # has a word in the middle. So it gave up after one attempt and threw
+    # away a build whose app had already come back Accepted, which is the
+    # exact cost this loop exists to prevent and what the paragraph above
+    # predicted in so many words.
+    #
+    # **Match the error's domain, not its wording.** Every transport
+    # failure here arrives as a URL-loading error and carries
+    # NSURLErrorDomain or kCFErrorDomainCFNetwork; a rejection of what is
+    # being shipped never does â that comes back as a submission that
+    # succeeded, with "status": "Invalid" in the JSON written beside this
+    # complaint. The wordings stay behind the domains as a second line,
+    # since each of them has been seen for real.
+    local transient='nsurlerrordomain|cferrordomaincfnetwork|timed out|timeout|httpclienterror|could not connect|connection( was)? (lost|refused|reset)'
     local attempt
     for attempt in 1 2 3 4 5; do
         if xcrun notarytool submit "$file" --keychain-profile "$profile" --wait \
