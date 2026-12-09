@@ -494,6 +494,15 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
+# **Frontmost before every key press, not only before every menu read.**
+# `keystroke` and `key code` go to whatever is in front, whatever process the
+# `tell` names — so arrows sent from behind another app scroll that app's own
+# list and leave this sidebar folded, which reads word for word as a tree the
+# keyboard cannot reach. Found 2026-12-09 by auditing every key press in this
+# script against its nearest `raise`, the way the menu reads were audited
+# three times before it: three of the nine blocks that press keys had none,
+# and this was the first of the three.
+raise
 opened=$(osascript -e "$OPEN" 2>&1)
 [ "$opened" = "OK" ] || fail "could not drive the sidebar: $opened"
 
@@ -650,6 +659,12 @@ tell application "System Events"
 end tell
 APPLESCRIPT
 
+# It presses keys, so frontmost first — the rule at `OPEN` above. Its
+# `focused of pane` is an AX write and lands either way, which is why the
+# four inspector arms under it passed in the run that found this: they read
+# the host the **sidebar** had selected, so they hold over this block's
+# arrows never landing.
+raise
 paned=$(osascript -e "$PANE" 2>&1)
 case "$paned" in
     NO-PANE-LIST*)
@@ -744,30 +759,70 @@ end joinText
 
 tell application "System Events"
 	tell process "Shellhand"
+		set fronts to ""
 		keystroke "i" using {option down, command down}
 		delay 1
+		if frontmost then
+			set fronts to fronts & "Y"
+		else
+			set fronts to fronts & "n"
+		end if
 		set shut to my joinText(my textsIn(front window, 0), " | ")
 		-- A host picked while it is closed. The keyboard is in the pane's
 		-- own list, where the step before this left it.
 		key code 125
 		delay 1
+		if frontmost then
+			set fronts to fronts & "Y"
+		else
+			set fronts to fronts & "n"
+		end if
 		set picked to my joinText(my textsIn(front window, 0), " | ")
 		-- Back, so the window is as the checks below expect it: the middle
 		-- column keeps about 300pt of its own while the inspector is up, so
 		-- the narrowest window is a different number without it.
 		keystroke "i" using {option down, command down}
 		delay 1
+		if frontmost then
+			set fronts to fronts & "Y"
+		else
+			set fronts to fronts & "n"
+		end if
 		set reopened to my joinText(my textsIn(front window, 0), " | ")
-		return "SHUT " & shut & linefeed & "PICKED " & picked & linefeed & "AGAIN " & reopened
+		return "SHUT " & shut & linefeed & "PICKED " & picked & linefeed & "AGAIN " & reopened & linefeed & "FRONT " & fronts
 	end tell
 end tell
 APPLESCRIPT
 
+# **This is the block that was found failing**, 2026-12-09: ⌥⌘I with the
+# nearest `raise` 189 lines back, and Slack in front. All three readings came
+# back byte for byte identical — the inspector never closed, the arrow never
+# moved, and so the control read no "What will run" and the run failed as
+# "⌥⌘I did not bring the inspector back" against a build whose four arms just
+# above it had read that very inspector. A key press behind another app is
+# worse than a stale read: ⌥⌘I is somebody else's shortcut over there.
+raise
 stays=$(osascript -e "$INSPECTORSTAYS" 2>&1)
 shut_said=$(printf '%s' "$stays" | grep '^SHUT ' || :)
 picked_said=$(printf '%s' "$stays" | grep '^PICKED ' || :)
 again_said=$(printf '%s' "$stays" | grep '^AGAIN ' || :)
-# The control first: with it open again the reader finds the inspector, so a
+# **Was this copy in front for all three readings?** A `raise` before the
+# block only covers its first key press: this one presses, waits, reads a
+# whole tree, presses again, and anything that activates in those few seconds
+# takes the rest of the keys with it. Twice on 2026-12-09 that read as the
+# **app** being broken — the first ⌥⌘I landed and closed the inspector, the
+# second went to Slack, and the control below failed as "⌥⌘I did not bring
+# the inspector back" against a build that toggles it ten times out of ten
+# when measured on an idle Mac. So the front is read beside each reading and
+# said here, where it is the cause rather than the symptom.
+front_said=$(printf '%s' "$stays" | grep '^FRONT ' || :)
+case "$front_said" in
+    "FRONT YYY") ;;
+    *) fail "this copy was not in front for every reading of the inspector arm ($front_said,
+       one flag per reading), so its key presses went to whatever was — nothing here was
+       measured: $stays" ;;
+esac
+# The control next: with it open again the reader finds the inspector, so a
 # miss below is the inspector being closed rather than the read having failed.
 printf '%s' "$again_said" | grep -q "What will run" \
     || fail "⌥⌘I did not bring the inspector back, so nothing here was measured: $stays"

@@ -195,6 +195,28 @@ Production and Production's inspector grid. It asks what the front window
 is before arrowing it, and answers `NO-SETTINGS-WINDOW` or
 `SETTINGS-NOT-IN-FRONT` apart from the pane walk's own failure, with the
 window counts in the answer either way so a passing run can be audited.
+**Three more did not, found 2026-12-09 by auditing the other half**: the
+first three audits swept the **menu reads**, and these three only press
+keys — the arrow walk that opens the tree, the one that arrows the pane's
+own list, and the inspector arm. `keystroke` and `key code` go to whatever
+is in front whatever process the `tell` names, so arrows sent from behind
+another app scroll that app's list and leave this sidebar folded, which
+reads word for word as a tree the keyboard cannot reach. **Audit key
+presses as well as menu reads**, and note that the pane arm is the reason
+the four inspector readings above it hold over its arrows never landing:
+its `focused of pane` is an AX write and lands either way, so those arms
+read the host the **sidebar** had selected.
+**And one `raise` covers only a block's first press.** The inspector arm
+presses, waits, walks a whole tree, presses again: twice that day it read
+as the **app** being broken — the first ⌥⌘I closed the inspector, whatever
+activated next took the second, and the control failed as "⌥⌘I did not
+bring the inspector back" against a build that toggles it **ten times out
+of ten** when measured on an idle Mac, by a probe of the arm's own
+sequence. Both failures had Slack in front. So the front is read beside
+each of the three readings and said in the answer (`FRONT YYY`), and a
+copy that lost it fails as that rather than as the app — the shape
+`SETTINGS-NOT-IN-FRONT` already has, moved inside a block that spans
+seconds.
 **Each tab's form is told from the command's box by
 height**, measured 2026-12-06 at two window heights: the host editor's sheet
 has two scroll areas as direct children, the form 560×553 and the box
