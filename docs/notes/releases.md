@@ -1146,6 +1146,126 @@ assistant will not route around a guard to finish a release.
 **No walk ran for this cycle either**, so the walk open since 0.5.0 is still
 open, and 0.6.0's own editors have never been walked.
 
+**0.7.0 is four things in Settings**, published at `6483c51` with the feed
+and the cask on `c5afcc6`. Thirteen commits of its own, past the one that
+closed 0.6.0 out. Live on the release, the tag and the feed; **the tap is
+not**, for the reason below. This entry was written two releases late, with
+0.8.0 already building, which is why it carries no pre-publish verification
+readings — nobody wrote them down at the time. What is on the record today
+is the release at `v0.7.0`, the appcast item naming 0.7.0 with its enclosure
+signed, its URL placed under the per-version prefix, and its length the
+DMG's own 16,133,016 bytes — 12,438 *fewer* than 0.6.0's, so nothing grew
+unexplained — and the repository's own cask at 0.7.0 with its digest.
+
+**Host keys are listed because nothing anywhere said where they were.** They
+have gone into a file beside the host list rather than the
+`~/.ssh/known_hosts` your own shell reads since 0.4.0, seeded once from
+yours — and no screen said so, so trusting a machine here and then looking
+in your own file found nothing, and no explanation for it. Settings ▸
+General names the file with the others now. It is the one path nobody could
+have guessed.
+
+**The scrollback became a choice**, 1,000 to 50,000 in Settings ▸ Terminal,
+where it had been fixed at 10,000. A session takes the number **once**, when
+it is made, and does not follow the setting as the font and Option do:
+following it down means shrinking a live buffer, which is lines thrown away
+with nothing to say so — and Clear Scrollback puts back that session's own
+number for the same reason. 100,000 is not offered though the old
+measurements reached it, a search that finds nothing taking 1–2 seconds
+there. What made this a choice at all is `SessionProgress.watches`: before
+it, the watchdog read the whole history five times a second for the life of
+a tab.
+
+**A locale-formatted number drew "10.000 lines" above a caption saying
+"10,000".** `.formatted(.number)` takes the Mac's locale and nothing in this
+app is localized — two separators for one number on one page, and visible
+only in a photograph. The picker groups in English now.
+
+**Raising the window's height reached nobody until the autosave name moved.**
+A saved frame is applied the moment `setFrameAutosaveName` is called, so
+every copy that had ever opened Settings kept the old height and went on
+cutting off the very sentence the new height was for. The old name had to be
+let go for the change to arrive anywhere at all.
+
+**The window was 757, then 841, then 932, in one day.** A section costs
+General about 90pt: the Host keys row and its sentence took the content from
+736 to 820, and Restore Defaults added another. 932 fits the 1084pt screen
+it was measured on and would be clamped on a 13-inch laptop. **The next
+section added to General should split the pane rather than grow the window a
+fourth time** — "as tall as its tallest pane" runs out around here. And the
+height can only be read by photographing the window: walked to depth 14
+there is no `AXScrollArea` anywhere in Settings, so the editors' fit rule
+has no counterpart there.
+
+**Restore Defaults takes away only its own pane's keys**, never
+`hostInspector` or `libraryLayout`, which record where a window was left
+rather than anything anybody chose.
+
+**The release run threw away a signed build whose app Apple had already
+accepted.** notarytool's retry matched a failed transport by its wording,
+and a third wording slipped it: `HTTPError(… NSURLErrorDomain Code=-1005
+"The network connection was lost." …)` matches neither "timed out" nor
+"HTTPClientError" nor `connection (lost|refused|reset)`, because
+"connection **was** lost" has a word in the middle. It gave up after one
+attempt. **The files left beside the DMG are what told the two submissions
+apart**: 0 bytes of stderr next to the app's zip and 872 next to the DMG's,
+which rules the notary profile out in one look, where the failure's own
+message offers it as a possibility. The pattern matches the error's
+**domain** now — every transport failure here arrives carrying
+`NSURLErrorDomain` or `kCFErrorDomainCFNetwork`, while a rejection of what
+is being shipped comes back as a submission that *succeeded*, with
+`"status": "Invalid"` in the JSON written beside the complaint. Both
+patterns were run against the saved stderr before and after.
+
+**The tap is two versions behind, and "level with its remote" is what hid
+it.** The clone under `/opt/homebrew/Library/Taps` is level with
+`origin/master`, and its last commit is "Update the shellhand cask to
+0.5.0" — so neither 0.6.0 nor 0.7.0 ever reached it, and a fresh
+`brew install` still fetches 0.5.0. The check this project keeps is to
+fast-forward that clone before copying a cask in; at 0.7.0 it found nothing
+to do and that was read as the tap being current, where it says nothing
+about which version the cask there names. It is not a broken install — the
+app updates itself past whatever brew laid down, which is what
+`auto_updates true` is in the cask for — but the published cask should name
+the published version. **Read the clone's cask, not its branch.**
+
+**A stale bundle reads as current to both cheap freshness checks.** A
+`window-check.sh` run came back PASSED with its banner saying 0.5.0 (24)
+against a tree at 0.6.0 (25): `project.yml` had been bumped and `xcodegen`
+run, and only the Debug products were never rebuilt — so grepping
+`project.yml` reads the new version, and no Swift file is newer than the
+binary, a version bump touching none. The code really was identical that
+time, so every finding held; but that is a chain of reasoning, and the
+banner exists so that nobody has to follow it.
+
+**Three `raise` audits in three days, and the third found that auditing the
+menu reads was half the job.** 2026-12-07 swept the `osascript` menu reads
+and found two with no `raise`; 2026-12-08 found the Settings read, whose
+nearest one was 110 lines back — behind another app ⌘, opens *that* app's
+settings, and the check could not say so, because the host window has an
+outline of its own, so `findList` found the wrong sidebar and the walk
+reported "never reached the last pane" over All Hosts and Production;
+2026-12-09 swept the **key presses** and found three more, arrows sent from
+behind another app scrolling that app's list and leaving this sidebar
+folded. And one `raise` covers only a block's first press: the inspector arm
+twice read as the app being broken with Slack in front, so it reads the
+front beside each of its three readings now.
+
+**The arrow walk's flake was the Host menu lagging the sidebar's selection**
+by nought to two presses — standing on EU it answered as the host below it,
+and the walk stands on a group at four of its twenty stops. "No group" is
+gone as an answer: the selection never moving and the menu never naming a
+group are different failures, and only the second is this app's.
+
+**The sidebar-focus intermittent did not reproduce.** Twenty launches under
+the check's own conditions came back `AXOutline 0` twenty times out of
+twenty. A clean batch concludes nothing about an episodic failure, so that
+race is not ruled out; what is measured is that the keyboard lands where it
+should on an idle Mac, and load is the arm still untried.
+
+**No walk ran for this cycle either**, so the walk open since 0.5.0 is open
+across three releases now, and neither manager window has ever been walked.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody

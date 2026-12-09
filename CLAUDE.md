@@ -3479,7 +3479,14 @@ fast-forward it before copying a cask in — it was two versions behind when
 0.4.0 went out, and two behind again at 0.6.0, still naming 0.3.0, where
 copying over it would have clobbered both the commits it had missed. **At
 0.7.0 it was level with its remote**, so the fast-forward found nothing to
-do — which is what the check is for, not a reason to stop making it.
+do — which is what the check is for, not a reason to stop making it. **And
+level is not current**: read 2026-12-09, that clone's last commit is
+"Update the shellhand cask to 0.5.0", so neither 0.6.0 nor 0.7.0 ever
+reached the tap and a fresh `brew install` still fetches 0.5.0. The app
+updates itself past whatever brew laid down, which is what `auto_updates
+true` is for, so nobody is stranded — but **read the clone's cask, not its
+branch**, since a tap level with its own remote says nothing about which
+version it serves.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
