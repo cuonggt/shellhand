@@ -58,6 +58,7 @@
 		3A3665741D034387ED16AEEF /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 5F1C9A8EC9E8345D811B6F3C /* Sparkle */; };
 		3BCCCCA1FCE58A325424678F /* HostHeaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4C89B31825E734E49A057E /* HostHeaderTests.swift */; };
 		3EFECB53C1922E12066D5C4A /* RowMarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB86C1AE700CA78A3E16DFF /* RowMarkTests.swift */; };
+		3F628B0837CC1EE9A232621E /* KeyPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE6F27D44C401DAFC8139309 /* KeyPicker.swift */; };
 		3F90EECAEB4C66925537D6EA /* YAMLDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C19A882D9D32CC6EEFFC555 /* YAMLDocuments.swift */; };
 		4014E7F5E27F15C047D144A3 /* TerminalSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 698FB29279E1A464B3B505E5 /* TerminalSessionTests.swift */; };
 		41010B3442CF0D67DB46B249 /* HelpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EB4E77B205AE7FFEDB57909 /* HelpTests.swift */; };
@@ -115,6 +116,7 @@
 		80DA80513BDDDE4F58D35CFA /* RouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68CA28334DFC582B3A999D1C /* RouteTests.swift */; };
 		82A3852E94D0A15B1E2ED097 /* OSMarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3473C3E584F456CD7438584F /* OSMarkTests.swift */; };
 		832BFBA8CB738078B234995E /* SettingsDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653595CDD900BCFA4416F337 /* SettingsDefaults.swift */; };
+		833D01546A0A4B88188F5EA4 /* SSHKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BE549B4CCA81BAA31A05EA /* SSHKeys.swift */; };
 		859DE5BE2E4F84E2820353C5 /* ClosingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF621E4651793C0613EFA8B2 /* ClosingTests.swift */; };
 		85DB10380D1BA75E78FF8554 /* AskpassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 710BF29AB8DD315F3C7BEA58 /* AskpassTests.swift */; };
 		8616DC3036D6892CAB562898 /* SSHConfigFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B79D4DCBCDC7698F63377F3 /* SSHConfigFile.swift */; };
@@ -160,6 +162,7 @@
 		AC97815BB96C48F963FC996A /* KnownHostsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369A6966AAAEDF961C4B3827 /* KnownHostsTests.swift */; };
 		B114599180E87EA9B0F8DEF1 /* RowMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A821BEB7E13FCB01D4775B9 /* RowMark.swift */; };
 		B21B689C295987D3C3A0834F /* BrowsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BE0F06FBAF9F6EDA06B0BB /* BrowsingTests.swift */; };
+		B26C69F36AAA7113D5B5FDCE /* SSHKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC985B479D44919B948DCB13 /* SSHKeysTests.swift */; };
 		B3D5370B49F11AC5EE224F75 /* HostStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A515CFA7668FD3B7721BCDBF /* HostStoreTests.swift */; };
 		B428A5C09CB4E497BA6A38F1 /* Tags.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB7415E72159874F3B55359 /* Tags.swift */; };
 		B57872FBBCB2B2C9A9BFD845 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06523BF579AB128F2163614 /* Places.swift */; };
@@ -371,9 +374,11 @@
 		A46987776580326EDD78B010 /* OnFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnFill.swift; sourceTree = "<group>"; };
 		A515CFA7668FD3B7721BCDBF /* HostStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostStoreTests.swift; sourceTree = "<group>"; };
 		A59768A220DBBFDDA6EE1EC0 /* SSHOptionsField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHOptionsField.swift; sourceTree = "<group>"; };
+		A7BE549B4CCA81BAA31A05EA /* SSHKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHKeys.swift; sourceTree = "<group>"; };
 		AB37F1A2F77BD3681694BF9D /* SnippetsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsWindowController.swift; sourceTree = "<group>"; };
 		AB64165C843191AFB132FDE8 /* LearnOSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnOSTests.swift; sourceTree = "<group>"; };
 		AC1AEFAB8DCEE81C36BC3350 /* os-ubuntu.svg */ = {isa = PBXFileReference; path = "os-ubuntu.svg"; sourceTree = "<group>"; };
+		AC985B479D44919B948DCB13 /* SSHKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHKeysTests.swift; sourceTree = "<group>"; };
 		ACB8354500537C9135313FCA /* CommandLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLines.swift; sourceTree = "<group>"; };
 		ACE990965FED1D8D36CAF7C0 /* SSHConfigFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHConfigFileTests.swift; sourceTree = "<group>"; };
 		AFE0A277FFB387246A7C1825 /* SFTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPClient.swift; sourceTree = "<group>"; };
@@ -430,6 +435,7 @@
 		ED9F08CFB4CE47D072E27962 /* TerminalPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPane.swift; sourceTree = "<group>"; };
 		EDF187AD846B3AE09D9CCFD8 /* SessionStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStatusTests.swift; sourceTree = "<group>"; };
 		EDFA905F2313EAE92AE2520C /* os-pop.svg */ = {isa = PBXFileReference; path = "os-pop.svg"; sourceTree = "<group>"; };
+		EE6F27D44C401DAFC8139309 /* KeyPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPicker.swift; sourceTree = "<group>"; };
 		EE70B996ABCAD60FBB203D3E /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		EF6861EB3BE4AFD16FC3CAAD /* os-fedora.svg */ = {isa = PBXFileReference; path = "os-fedora.svg"; sourceTree = "<group>"; };
 		F165387269A225BDCCCE790A /* HostOSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostOSTests.swift; sourceTree = "<group>"; };
@@ -531,6 +537,7 @@
 				C0CF29EBA0986A68187D8D5A /* SSHArgsTests.swift */,
 				ACE990965FED1D8D36CAF7C0 /* SSHConfigFileTests.swift */,
 				9A550ED4559E11D150C6B861 /* SSHConfigReachTests.swift */,
+				AC985B479D44919B948DCB13 /* SSHKeysTests.swift */,
 				347E307C5B541D903A2ED8CD /* SSHTransportTests.swift */,
 				F52160538EBB21DDA0233CCF /* StartupTypingTests.swift */,
 				287AE931BEA1EE294A3CD956 /* StoreTests.swift */,
@@ -671,6 +678,7 @@
 				473F746720005584CD63F0BA /* Snippets.swift */,
 				9F30BECE69E1DA23C37953AE /* SSHArgs.swift */,
 				8B79D4DCBCDC7698F63377F3 /* SSHConfigFile.swift */,
+				A7BE549B4CCA81BAA31A05EA /* SSHKeys.swift */,
 				74F618F3BB7CC761EA980324 /* Store.swift */,
 				CFB7415E72159874F3B55359 /* Tags.swift */,
 				D73E4F1964E8F5B7DD8576B5 /* TestRun.swift */,
@@ -720,6 +728,7 @@
 				8DAFFE70024C0AFE57E75AD1 /* ImportSheet.swift */,
 				8EB5E90B6E796CD457848420 /* Inspectors.swift */,
 				62B7E2B9CD110DE3B22FAF37 /* JumpHostField.swift */,
+				EE6F27D44C401DAFC8139309 /* KeyPicker.swift */,
 				A46987776580326EDD78B010 /* OnFill.swift */,
 				5FB89EF6BBD76A8206B7162E /* PalettePicker.swift */,
 				53922636D26F782CC80079B8 /* Panes.swift */,
@@ -937,6 +946,7 @@
 				2EA71C4B5CA4952E7DB64A20 /* SSHArgsTests.swift in Sources */,
 				C645D14004B98E57D2525464 /* SSHConfigFileTests.swift in Sources */,
 				0AA4EAF57EC939A59E0A3E5D /* SSHConfigReachTests.swift in Sources */,
+				B26C69F36AAA7113D5B5FDCE /* SSHKeysTests.swift in Sources */,
 				F231DB3C40B28A1F037712C2 /* SSHTransportTests.swift in Sources */,
 				5651C0234D94D19625AB4769 /* ScriptedSFTP.swift in Sources */,
 				04E2E5A9DDE8AC15F390A3AD /* SessionProgressTests.swift in Sources */,
@@ -1008,6 +1018,7 @@
 				CDAFB463546EC02CCDB803D1 /* ImportSheet.swift in Sources */,
 				8D7C57DD0EAC29F99A9917AE /* Inspectors.swift in Sources */,
 				1ECA8EDAFB6E7A91A92E2E8D /* JumpHostField.swift in Sources */,
+				3F628B0837CC1EE9A232621E /* KeyPicker.swift in Sources */,
 				D663810AD0099B4993B550C9 /* Keychain.swift in Sources */,
 				74BA49E18E41F05E3AEF4D7C /* KnownHosts.swift in Sources */,
 				8D47EFA3F81EF5C89DC1B145 /* Merge.swift in Sources */,
@@ -1033,6 +1044,7 @@
 				474950C3E6ECFE6BF7F32AF5 /* SFTPWire.swift in Sources */,
 				3A2EB394976CF16932AA9BF0 /* SSHArgs.swift in Sources */,
 				8616DC3036D6892CAB562898 /* SSHConfigFile.swift in Sources */,
+				833D01546A0A4B88188F5EA4 /* SSHKeys.swift in Sources */,
 				D471A3549BB81BB35D351A02 /* SSHOptionsField.swift in Sources */,
 				BD06AD5CF49720F6D0E5EF1E /* ScriptEditor.swift in Sources */,
 				944D829CC695E6F942818678 /* Selectable.swift in Sources */,

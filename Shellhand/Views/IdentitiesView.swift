@@ -257,13 +257,31 @@ struct IdentityDetail: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if identity.kind == .key {
+                        // **The keys on this Mac, rather than a field to type
+                        // a path into.** `keyExample` offers
+                        // `~/.ssh/id_ed25519` and two more by name — a guess
+                        // at what somebody might have, where nothing in this
+                        // app had ever looked at what they do have. Other…
+                        // keeps every path that is not one of these typable,
+                        // which is the shape the jump host and New group…
+                        // already use.
                         LabeledContent("Key") {
-                            TextField("", text: $identity.keyPath, prompt: Text(
-                                HostEditorSheet.keyExample(avoiding: keysInList))
-                            )
-                            .textFieldStyle(.roundedBorder)
-                            .labelsHidden()
-                            .multilineTextAlignment(.leading)
+                            // **Read here rather than held in state.** It
+                            // was `@State`, filled by the `.task` below
+                            // beside the keychain read, and drew an empty
+                            // pop-up: a counter put into the help string
+                            // read `n=0 direct=5` — the state empty while
+                            // the very same call at draw time found five
+                            // keys. Rather than go on guessing at when that
+                            // task runs, the call is made here. It is one
+                            // `readdir` of a folder holding eighteen things,
+                            // timed at **79 microseconds**, where the
+                            // keychain read beside it can block on a prompt:
+                            // the two are not the same cost, and this
+                            // comment said they were until it was measured.
+                            KeyPicker(
+                                path: $identity.keyPath, found: SSHKeys.found(),
+                                prompt: HostEditorSheet.keyExample(avoiding: keysInList))
                         }
                     }
                 }

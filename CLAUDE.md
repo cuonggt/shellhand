@@ -698,6 +698,35 @@ credentials, which is most of it.
   prominent and cancel, and labelling them would be the one thing in the
   editors that did not look like a Mac.
   → [the footer's buttons](docs/notes/identities.md#the-footers-buttons)
+  **Its Key row is a pop-up of the keys on this Mac** (`SSHKeys`,
+  `KeyPicker`, 2026-12-09), at the owner's word after Proxyman's SSL
+  Proxying List, whose add sheet lists what it discovered and keeps a
+  custom path beside it. It was a field whose placeholder came from
+  `keyExample` — `~/.ssh/id_ed25519` and two more by name, a **guess** at
+  what somebody might have, where nothing in this app had ever looked at
+  what they do have. **A key is a file with a `.pub` of the same name
+  beside it**, which separates keys from `config`, `known_hosts` and
+  `authorized_keys` without opening any of them; one kept without its
+  public half is not listed, and Other… is there for those, since guessing
+  at them would mean reading them. This is the third thing here that
+  touches `~/.ssh` and the shallowest — the importer reads `config`,
+  `KnownHosts` copies the file once, and this reads a list of names — and
+  `found(in:)` takes the folder so the suite hands it one of its own.
+  **The pop-up starts where the fields start**, which copying
+  `JumpHostPicker` did not give it: that one hangs at the trailing edge
+  because the host editor's fields end on a common right edge, and this
+  form's "Logs in with" had already been told `alignment: .leading` for the
+  same reason. Photographed at the far right against fields starting at the
+  left, then read back with every control at **x=1002** — the number the
+  row above it records. **It is read at the call site, not held in
+  `@State`**: in state, filled by the detail's `.task` beside the keychain
+  read, it drew an empty pop-up, and a counter put into the help string
+  read `n=0 direct=5` — the state empty while the same call at draw time
+  found five keys. One `readdir` of eighteen entries times at **79
+  microseconds**, where the keychain read beside it can block on a prompt;
+  the two are not the same cost, and the comment there said they were until
+  it was measured. **The host editor's Key row is still the old field**, so
+  the two are out of step until it follows.
   **In both editors an identity is picked in the User row**
   (`UserField`), at the owner's word (2026-11-08) and where Termius puts
   it: the user has a line of its own above the key, typed or an identity
@@ -2737,8 +2766,12 @@ credentials, which is most of it.
   old title and no longer resolves.
   → [System Events](docs/notes/driving.md#system-events)
 - **A key path is spelled however it was typed**, so anything comparing two
-  must settle both first — tilde expanded, `.pub` dropped. Nothing compares
-  them now; write that again rather than comparing strings.
+  must settle both first — tilde expanded, `.pub` dropped
+  (`HostEditorSheet.settledKey`). **`KeyChoice.of` is the first caller**
+  (2026-12-09), matching a stored path against the keys found in `~/.ssh` so
+  that `~/.ssh/id_ed25519`, the expanded path and the `.pub` are one key
+  rather than three; the line here used to say nothing compared them and to
+  write the settling again rather than comparing strings.
   → [key paths](docs/notes/cuts-and-sweeps.md#key-paths)
 - **A screenshot needs the app frontmost**: ScreenCaptureKit refuses a freshly
   built tool. Check who is frontmost first, and skip rather than take focus
