@@ -138,39 +138,91 @@ struct IdentitiesView: View {
 
     // MARK: the footer
 
-    /// `+` and `−` as one group, with Edit… beside it.
+    /// `+` and `−` as one group, Edit… beside it and a More menu at the far
+    /// end — with the keys named **above** all four.
     ///
     /// **Three controls, not two.** The first drawing of this had the keys
     /// named along the bottom and nothing to click for Edit, which is the
     /// gap anybody hits the moment they have a row picked. A key and a
     /// double-click are both invisible; one of the three ways has to be a
-    /// button you can see. It is a button rather than a More menu for the
-    /// reason "Logs in with" is segmented: a menu of two is a click to open
-    /// before a click to choose.
+    /// button you can see.
+    ///
+    /// **And a More menu beside them, at the owner's word (2026-12-09)**,
+    /// where this had argued one was wrong: a menu of two being a click to
+    /// open before a click to choose is why "Logs in with" is segmented, and
+    /// it is why Edit… is a button rather than *becoming* a menu. It is a
+    /// weaker argument against a menu that stands **beside** the buttons and
+    /// takes nothing away — it is where somebody who has not found the keys
+    /// or the `+` looks, and it is what the window this was drawn from does.
+    ///
+    /// **The keys moved above the row** the same day, also at the owner's
+    /// word, from the trailing end where Proxyman prints its list's keys. A
+    /// line of its own is where they can name all three without the row
+    /// having to hold them and four controls at once.
     private var footer: some View {
-        HStack(spacing: 10) {
-            ControlGroup {
-                Button { identities.add() } label: { glyph("plus") }
-                    .accessibilityLabel("New identity")
-                    .help("New identity")
-                Button { identities.less() } label: { glyph("minus") }
-                    .accessibilityLabel(IdentitiesModel.lessTitle)
-                    .help(IdentitiesModel.lessTitle)
-                    .disabled(identities.picked == nil)
-            }
-            .fixedSize()
-            Button("Edit\u{2026}") { identities.edit() }
-                .disabled(identities.picked == nil)
-                .keyboardShortcut(.return, modifiers: .command)
-                .help(IdentitiesModel.editTitle)
-            Spacer()
-            // Where Proxyman prints its list's keys, and for the reason it
-            // does: a key no menu carries is a key nobody finds.
+        VStack(alignment: .leading, spacing: 8) {
+            // Above the buttons they belong to, so each key sits over the
+            // thing it presses rather than at the other end of the row.
             Text(IdentitiesModel.keyHints)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                ControlGroup {
+                    Button { identities.add() } label: { glyph("plus") }
+                        .accessibilityLabel("New identity")
+                        .help("New identity")
+                        // **⌘N here is the window's own control**, which sees
+                        // a key before the menus do — the rule the SFTP
+                        // window's ⌘R and ⇧⌘N already stand on. `File ▸ New
+                        // Host…` holds ⌘N and is greyed with this window in
+                        // front, and a disabled menu item still swallows its
+                        // key, so this only works from the window side;
+                        // `window-check.sh` presses it on every run rather
+                        // than leaving that to reasoning.
+                        .keyboardShortcut("n", modifiers: .command)
+                    Button { identities.less() } label: { glyph("minus") }
+                        .accessibilityLabel(IdentitiesModel.lessTitle)
+                        .help(IdentitiesModel.lessTitle)
+                        .keyboardShortcut(.delete, modifiers: .command)
+                        .disabled(identities.picked == nil)
+                }
+                .fixedSize()
+                Button("Edit\u{2026}") { identities.edit() }
+                    .disabled(identities.picked == nil)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .help(IdentitiesModel.editTitle)
+                Spacer()
+                more
+            }
         }
         .padding(12)
+    }
+
+    /// The same three actions as a menu, at the trailing end.
+    ///
+    /// Drawn as the SFTP side's own More menu is — `ellipsis.circle`,
+    /// borderless, at its own width — because one thing has one shape here,
+    /// and that one is already measured in a header beside a row of buttons.
+    ///
+    /// **The keys are on the buttons and not on these items.** Two controls
+    /// in one window holding one key is the hazard this app keeps Connect's
+    /// ⌘↩ in a single place to avoid, and the line above the row is what
+    /// teaches them, so a Mac menu's own key column would be the third
+    /// statement of the same thing.
+    private var more: some View {
+        Menu {
+            Button("New Identity\u{2026}") { identities.add() }
+            Button("Edit Identity\u{2026}") { identities.edit() }
+                .disabled(identities.picked == nil)
+            Divider()
+            Button(IdentitiesModel.lessMenuTitle) { identities.less() }
+                .disabled(identities.picked == nil)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("More actions")
+        .menuStyle(.borderlessButton)
+        .fixedSize()
     }
 
     /// Both glyphs held to one box, so `+` and `−` come out one size.

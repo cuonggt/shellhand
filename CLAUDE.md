@@ -134,6 +134,22 @@ are told apart **by behaviour** — the greyed one is Add, an identity with no
 name being one `Validation.problem` refuses, and the live one beside it is
 Cancel — and the Add helper notes that index **before** typing, since with a
 name in the field neither is greyed and the two are indistinguishable again.
+**Its two keys are pressed here too, since 2026-12-09**, and ⌘N is the one
+worth the press: `File ▸ New Host…` holds that key and is greyed with this
+window in front, so either the window's own `+` sees it first or the greyed
+item swallows it — a dialog against no dialog, which is a reading rather
+than an argument. The host window's sheet count is read either side of it,
+since the other way to be wrong is File's item firing after all and opening
+a host editor over there (`elsewhere=0->0`). Then ⌘⌫ with a row picked, which
+must put the deletion question up naming the identity — the row's selection
+read off the **table** as the premise, where reading it off the `−`'s own
+enabled state came back `no-minus`: once a sheet has been up and dismissed
+on this window a by-name hunt no longer finds the footer's buttons, though
+the arm above it measured both a moment earlier. The premise before that was
+the Edit… button, which cannot be found at all: `.help()` is not an
+accessibility name and System Events gives a SwiftUI button none unless
+`.accessibilityLabel` put one there, which is why `+` is findable.
+
 **What went with the inline draft went from here with it**: the `−`'s two
 titles, the flush on close measured against its own debounce, and the count
 of 1 for a draft nobody typed into. Those were the last arms of either
@@ -672,9 +688,24 @@ credentials, which is most of it.
   store has just minted — the whole of what used to go wrong. The footer is
   `+` and `−` as one `ControlGroup` with **Edit…** beside it, since a key and
   a double-click are both invisible and one of the three ways has to be a
-  button you can see; it names `Edit: ⌘↩` and `Delete: ⌫` and **not `⌘N`**,
-  which `File ▸ New Host…` holds and a disabled menu item would still
-  swallow. **`window-check.sh` drives the new shape on every run**: `+`
+  button you can see — and, since 2026-12-09 at the owner's word, a **More
+  menu** at the far end carrying the same three actions, and the keys named
+  on a line **above** the row rather than at its trailing end. The menu is
+  not the thing this once argued against: a menu of two being a click to
+  open before a click to choose is why Edit… is a button rather than
+  *becoming* a menu, and is a weaker argument against one standing beside
+  the buttons and taking nothing away. Its items carry no keys, because the
+  buttons do and the line above says so, and two controls in one window
+  holding one key is what keeping Connect's ⌘↩ in a single place avoids.
+  **All three keys are named, ⌘N included** — `New: ⌘N`, `Edit: ⌘↩`,
+  `Delete: ⌘⌫`. This had said ⌘N could never fire, since `File ▸ New Host…`
+  holds it and a disabled menu item still takes its key; what that missed is
+  that the key here is on **this window's own `+`**, and a window's own
+  controls see a key before the menus — the rule the SFTP window's ⌘R and
+  ⇧⌘N already rest on. It is driven rather than argued (below). Delete is
+  **⌘⌫ rather than bare ⌫**: plain ⌫ on the table still does it
+  (`onDeleteCommand`), as in any Mac list, and the key that gets *named* is
+  the one that cannot be pressed by accident with a row picked. **`window-check.sh` drives the new shape on every run**: `+`
   putting one sheet up headed New identity, Cancel leaving the store at one
   record, then a name typed with real key events and Add leaving a row of
   that name — with the two buttons told apart **by behaviour**, the greyed
@@ -1549,7 +1580,12 @@ credentials, which is most of it.
   a later menu never fires — measured, two menus and ⌘R. A window's own
   controls see a key before the menus, so the SFTP window's ⌘R and ⇧⌘N are
   its active pane's buttons (`FilesModel.active`), and ⌘W with no host window
-  in front is Close Window, where it did nothing. With SFTP in front the bar
+  in front is Close Window, where it did nothing. **The Identities window's
+  ⌘N is the second instance** (2026-12-09): `File ▸ New Host…` holds ⌘N and
+  is greyed with that window in front, and the footer's `+` gets the key
+  anyway because it is the window's own control. That is the half worth
+  keeping apart from the first sentence — a key a menu holds is still
+  available to a window, and only to a window. With SFTP in front the bar
   names them, by `FilesInFront`, its model while its window is key: File's
   ⇧⌘N item is New Folder…, asking the side in front
   (`FilesModel.askNewFolder`), View has Refresh — at its head, a divider

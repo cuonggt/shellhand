@@ -555,14 +555,21 @@ nonisolated struct IdentityTests {
         #expect(IdentitiesView.usedBy(7) == "7 hosts")
     }
 
-    @Test("the footer names no key that a menu would swallow")
-    func keyHintsNameNoCommandN() {
-        // `File ▸ New Host…` holds ⌘N and a disabled menu item still takes
-        // its key, so a ⌘N named here could never fire. The two that are
-        // named do not appear in any menu, which is the whole reason the
-        // footer names them.
-        #expect(!IdentitiesModel.keyHints.contains("⌘N"))
+    @Test("the footer names all three keys, delete with its modifier")
+    func keyHintsNameAllThree() {
+        // All three since 2026-12-09, ⌘N included. This test used to assert
+        // the opposite — that ⌘N must not be named, because `File ▸ New
+        // Host…` holds it and a disabled menu item still takes its key —
+        // and what that missed is that the key is on this window's own `+`,
+        // which sees it before the menus. That is the half no test here can
+        // hold: `window-check.sh` presses ⌘N at the window and reads the
+        // dialog back.
+        #expect(IdentitiesModel.keyHints.contains("⌘N"))
         #expect(IdentitiesModel.keyHints.contains("⌘↩"))
-        #expect(IdentitiesModel.keyHints.contains("⌫"))
+        #expect(IdentitiesModel.keyHints.contains("⌘⌫"))
+        // Delete is the modified key, not the bare one it was: plain ⌫ still
+        // works on the table, and naming it would name the key that can be
+        // pressed by accident with a row picked.
+        #expect(!IdentitiesModel.keyHints.contains("Delete: ⌫"))
     }
 }

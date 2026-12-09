@@ -1079,6 +1079,221 @@ cancel_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
        that was cancelled wrote a record anyway"
 echo "window-check: the cancelled dialog wrote nothing"
 
+# --- and ⌘N opens it too -------------------------------------------------
+#
+# **The one key here that something else already holds.** `File ▸ New Host…`
+# carries ⌘N, and a disabled menu item still takes its key — which is why the
+# footer named ⌘↩ and ⌫ and refused to name ⌘N at all until 2026-12-09. What
+# that reasoning missed is that the key is not on a menu item in this window
+# but on the window's **own** `+`, and a window's own controls see a key
+# before the menus: the rule the SFTP window's ⌘R and ⇧⌘N already rest on.
+#
+# Either it fires or the greyed menu item swallows it, and the two are a
+# dialog against no dialog, so this is worth a press rather than an argument.
+# The host window's sheet count is read beside it, since the other way to be
+# wrong is File's item firing after all and opening a host editor over there.
+read -r -d '' IDENTITIES_KEY <<'APPLESCRIPT'
+on saidIn(el, d)
+	set out to ""
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then set out to out & "|" & (value of el as text)
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my saidIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end saidIn
+
+on buttonsIn(el, d)
+	set out to {}
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXButton" then set out to out & {el}
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my buttonsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end buttonsIn
+
+on tableIn(el, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is in {"AXTable", "AXOutline"} then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my tableIn(k, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end tableIn
+
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if (name of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+tell application "System Events" to tell process "Shellhand"
+	set w to first window whose title is "Identities"
+	-- The key goes to the key window, so say which window that is rather
+	-- than inheriting whatever the last arm left in front.
+	try
+		perform action "AXRaise" of w
+	end try
+	delay 0.8
+	set elsewhere to 0
+	repeat with other in windows
+		try
+			if (title of other as text) is not "Identities" then
+				set elsewhere to elsewhere + (count of sheets of other)
+			end if
+		end try
+	end repeat
+	keystroke "n" using {command down}
+	delay 1.2
+	set upNow to (count of sheets of w)
+	if upNow is 0 then return "NO-DIALOG elsewhere=" & (elsewhere as text)
+	set said to my saidIn(sheet 1 of w, 0)
+	set afterNow to 0
+	repeat with other in windows
+		try
+			if (title of other as text) is not "Identities" then
+				set afterNow to afterNow + (count of sheets of other)
+			end if
+		end try
+	end repeat
+	-- Away again, by the live one of the two: nothing is typed, so Add is
+	-- the greyed one, as the arm above this reads it.
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	set deadAt to 0
+	repeat with i from 1 to 2
+		if (enabled of (item i of bs)) is false then set deadAt to i
+	end repeat
+	if deadAt is 0 then return "NONE-GREYED"
+	click (item (3 - deadAt) of bs)
+	delay 1
+	set shut to (count of sheets of w) as text
+	-- **And ⌘⌫, the other key that had never been pressed.** `.delete` being
+	-- the key equivalent macOS calls backspace is the part worth driving;
+	-- that a `ControlGroup`'s buttons take a shortcut at all is answered by
+	-- the ⌘N above, both being buttons in that group. A row has to be picked
+	-- first, since `−` is greyed without one — Edit… going live is how this
+	-- says the pick landed rather than trusting the press.
+	set t to my tableIn(w, 0)
+	if t is missing value then return "NO-TABLE"
+	set focused of t to true
+	delay 0.5
+	key code 125
+	delay 0.7
+	set picked to "?"
+	try
+		-- **The `−`'s own state, read by its accessibility label.** Neither
+		-- its tooltip nor a plain button's title is readable here — `.help()`
+		-- is not an accessibility name, and System Events gives a SwiftUI
+		-- button no name unless `.accessibilityLabel` put one there, which
+		-- is why the `+` above is findable and Edit… is not. So the premise
+		-- is the button this key presses: greyed with nothing picked, live
+		-- with a row.
+		-- **The table's own selection, not a button's state.** Reading it
+		-- off the `−` was the first try and it came back `no-minus`: once a
+		-- sheet has been up and dismissed on this window, a by-name hunt no
+		-- longer finds the footer's buttons, though the arm above this
+		-- measured both of them a moment earlier. The selection is the thing
+		-- being asserted anyway, and the table answers for it directly.
+		try
+			set picked to (count of (rows of t whose selected is true)) as text
+		end try
+	end try
+	keystroke (ASCII character 8) using {command down}
+	delay 1.2
+	set asked to (count of sheets of w)
+	set askedSays to ""
+	if asked > 0 then
+		set askedSays to my saidIn(sheet 1 of w, 0)
+		key code 53
+		delay 0.8
+	end if
+	return "KEY up=" & (upNow as text) & " afterCancel=" & shut ¬
+		& " elsewhere=" & (elsewhere as text) & "->" & (afterNow as text) ¬
+		& " rowPicked=" & picked & " askedToDelete=" & (asked as text) ¬
+		& " said=" & said & " asks=" & askedSays
+end tell
+APPLESCRIPT
+
+raise
+ident_key=$(osascript -e "$IDENTITIES_KEY" 2>&1)
+case "$ident_key" in
+    NO-DIALOG*) fail "⌘N opened nothing with the Identities window in front, so File ▸ New
+       Host…'s greyed item swallowed it and the footer is naming a key that does
+       nothing: $ident_key" ;;
+    NOT-TWO-BUTTONS*) fail "the dialog ⌘N opened should have exactly Cancel and Add: $ident_key" ;;
+    NONE-GREYED*) fail "neither of the dialog's buttons is greyed, so Add is live over an
+       identity with no name: $ident_key" ;;
+    KEY*) ;;
+    *) fail "could not press ⌘N at the Identities window: $ident_key" ;;
+esac
+case "$ident_key" in
+    *"up=1 afterCancel=0"*) ;;
+    *) fail "⌘N should put one sheet up and leaving should take it away: $ident_key" ;;
+esac
+case "$ident_key" in
+    *"New identity"*) ;;
+    *) fail "⌘N opened a sheet that is not headed New identity: $ident_key" ;;
+esac
+# The other way to be wrong: File's item fires after all and a host editor
+# opens on the host window, which would be a dialog either way.
+case "$ident_key" in
+    *"elsewhere=0->0"*) ;;
+    *) fail "a sheet came up on a window other than Identities, so ⌘N reached File ▸ New
+       Host… rather than this window's +: $ident_key" ;;
+esac
+# And it wrote nothing, as the cancelled dialog above did not.
+sleep 1
+key_rows=$(sqlite3 "$db" 'select count(*) from identities' 2>&1)
+[ "$key_rows" = "1" ] \
+    || fail "the identities table answers \"$key_rows\" where it should answer 1 — the dialog
+       ⌘N opened wrote a record although it was cancelled"
+case "$ident_key" in
+    *"rowPicked=1"*) ;;
+    *) fail "the table would not take a row from the keyboard, so ⌘⌫ was pressed with
+       nothing picked and the reading under it holds over nothing: $ident_key" ;;
+esac
+case "$ident_key" in
+    *"askedToDelete=1"*) ;;
+    *) fail "⌘⌫ asked nothing with a row picked, so the key the footer names for Delete
+       does nothing: $ident_key" ;;
+esac
+case "$ident_key" in
+    *"Delete deploy?"*) ;;
+    *) fail "⌘⌫ put up a sheet that is not the deletion question: $ident_key" ;;
+esac
+echo "window-check: ⌘N reaches this window's + rather than File's greyed New Host…, and ⌘⌫ asks — $ident_key"
+
 # --- and Add writes -------------------------------------------------------
 #
 # **The other half, and the one that says the dialog is wired to anything.**

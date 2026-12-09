@@ -155,13 +155,32 @@ final class IdentitiesModel {
     /// leaves a dialog, and macOS announces both; ⌫ on a list, and the two
     /// below it, are conventions this app obeys and nothing else names.
     /// Proxyman prints its list's keys along the bottom for the same reason.
-    /// ⌘N is **not** among them: `File ▸ New Host…` holds that key, a
-    /// disabled menu item still takes its key, and naming one here that can
-    /// never fire would be worse than naming none.
-    nonisolated static let keyHints = "Edit: ⌘↩    Delete: ⌫"
+    ///
+    /// **All three are named, ⌘N included, since 2026-12-09** — at the
+    /// owner's word, and they sit on a line above the buttons rather than at
+    /// the trailing end of their row. This had said ⌘N could never fire,
+    /// because `File ▸ New Host…` holds it and a disabled menu item still
+    /// takes its key; what that missed is that the key is not on a menu item
+    /// here but on **this window's own `+`**, and a window's own controls see
+    /// a key before the menus — which is what the SFTP window's ⌘R and ⇧⌘N
+    /// already rest on. Reasoning is not what settles it: `window-check.sh`
+    /// presses ⌘N with this window in front on every run and reads the
+    /// dialog back.
+    ///
+    /// **Delete is ⌘⌫ rather than bare ⌫**, also at the owner's word. Plain
+    /// ⌫ on the table still does it (`onDeleteCommand`), as it does in any
+    /// Mac list; the named key is the one with a modifier, which is the one
+    /// that cannot be pressed by accident while a row is picked.
+    nonisolated static let keyHints = "New: ⌘N    Edit: ⌘↩    Delete: ⌘⌫"
 
     /// What `−` and Edit… say they would do, for the tooltip and for
     /// accessibility.
     nonisolated static let lessTitle = "Delete this identity"
     nonisolated static let editTitle = "Edit this identity"
+
+    /// The More menu's wording for the same action. Named for its subject as
+    /// a row's menu names its own — `Delete Host…`, `Delete Group…` — where
+    /// `lessTitle` is a tooltip over a glyph and says "this" because the
+    /// pointer is already on the row.
+    nonisolated static let lessMenuTitle = "Delete Identity\u{2026}"
 }
