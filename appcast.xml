@@ -3,6 +3,43 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.9.0</title>
+            <pubDate>Thu, 10 Dec 2026 00:09:38 +0700</pubDate>
+            <sparkle:version>28</sparkle:version>
+            <sparkle:shortVersionString>0.9.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Nothing nags before you have typed anything.** The New identity and New
+snippet dialogs opened with an orange warning saying the record needed a
+name — before a key had been pressed. They say it quietly now, in grey, and
+only warn once you have typed something, which is what the host and group
+editors already did. A warning you earn is worth reading; one you are given
+for opening a window is not.
+
+**"add a tag" stays inside its box.** In the host editor the tag field's
+placeholder was drawn past the tag menu and clipped against the edge of the
+form, so the word you were meant to read was cut in half. The field is held
+to its box now, whatever it asks for.
+
+**The note under Agent forwarding no longer says "this host" in a group
+editor**, where there is no host — a group hands that setting down to the
+machines beneath it. It names the machine you connect to instead, which is
+true wherever the setting is shown.
+
+**Host keys follow the list.** If you run Shellhand with `--db` to keep a
+host list somewhere of your own, its host keys now sit beside that list
+rather than in Shellhand's usual folder, and Settings ▸ General shows all
+three paths together. The file beside your list is seeded from
+`~/.ssh/known_hosts` the same way a first run's is, so machines your shell
+already trusts are not asked about again. If you have never used `--db`,
+nothing about this release changes where your keys are kept.
+
+This is a small release. Everything in it came out of a walk over the
+window — the drive-and-photograph pass this project does once per release —
+or out of a decision taken during one.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.9.0/Shellhand-0.9.0.dmg" length="16200769" type="application/octet-stream" sparkle:edSignature="gcpTdi1IUrsMNBQavQP7zQGwGlW81CA8G47aJUryImslkal/6kgANx/PhhPw7Gkk57hicbuUqyhX8tHwoU5+Bw=="/>
+        </item>
+        <item>
             <title>0.8.0</title>
             <pubDate>Wed, 09 Dec 2026 20:35:52 +0700</pubDate>
             <sparkle:version>27</sparkle:version>
@@ -58,14 +95,6 @@ the room there is, as it has been since 0.1.7.
             <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.7.0/Shellhand-0.7.0.dmg" length="16133016" type="application/octet-stream" sparkle:edSignature="oG9NZAJOaRa9FqqIK0ee4jvN6gfw5sJ0ZYs/euseyBn7PyGQ1mku1maW9VcwGiu6PcS+44xzHPewPIZmXdCUBA=="/>
-        </item>
-        <item>
-            <title>0.6.0</title>
-            <pubDate>Wed, 09 Dec 2026 20:35:43 +0700</pubDate>
-            <sparkle:version>25</sparkle:version>
-            <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.6.0/Shellhand-0.6.0.dmg" length="16145454" type="application/octet-stream" sparkle:edSignature="3TwKL8T2VRznNfb4Gz0CwljcAjYxjgMXpoyVXflAAngjf0s7yAryv61/FwYZU+DB3tn3qOvnjNvxbzYvNuCHAA=="/>
         </item>
     </channel>
 </rss>
