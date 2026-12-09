@@ -1217,17 +1217,22 @@ is being shipped comes back as a submission that *succeeded*, with
 `"status": "Invalid"` in the JSON written beside the complaint. Both
 patterns were run against the saved stderr before and after.
 
-**The tap is two versions behind, and "level with its remote" is what hid
-it.** The clone under `/opt/homebrew/Library/Taps` is level with
-`origin/master`, and its last commit is "Update the shellhand cask to
-0.5.0" — so neither 0.6.0 nor 0.7.0 ever reached it, and a fresh
-`brew install` still fetches 0.5.0. The check this project keeps is to
-fast-forward that clone before copying a cask in; at 0.7.0 it found nothing
-to do and that was read as the tap being current, where it says nothing
-about which version the cask there names. It is not a broken install — the
-app updates itself past whatever brew laid down, which is what
-`auto_updates true` is in the cask for — but the published cask should name
-the published version. **Read the clone's cask, not its branch.**
+**The tap's clone read as level while being three versions behind, and the
+first conclusion drawn from that was wrong.** On 2026-12-09 that clone's
+HEAD was "Update the shellhand cask to 0.5.0" and `git status -sb` printed
+`## master...origin/master` with no divergence, which was written down here
+as the tap itself being two versions behind, with a fresh `brew install`
+still fetching 0.5.0. **Both of those were false.** `git status` compares
+against a remote-tracking ref, and that ref was exactly as stale as the
+clone: one `git pull --ff-only` fast-forwarded it through 0.6.0 to 0.7.0,
+and the tap's own history holds every release from 0.3.0 on. The published
+cask has never lagged. The rule the mistake was reaching for is real and
+this is its honest form: **an unfetched clone agrees with itself, so fetch
+before reading either its branch or its cask.** It also means the "it was
+level with its remote" recorded at 0.7.0 was itself read off an unfetched
+ref, since the clone cannot have been level and at 0.5.0 both; what that
+fast-forward does when it really runs is the thing worth keeping, and it
+ran here.
 
 **A stale bundle reads as current to both cheap freshness checks.** A
 `window-check.sh` run came back PASSED with its banner saying 0.5.0 (24)
@@ -1265,6 +1270,84 @@ should on an idle Mac, and load is the arm still untried.
 
 **No walk ran for this cycle either**, so the walk open since 0.5.0 is open
 across three releases now, and neither manager window has ever been walked.
+
+**0.8.0 is the two manager windows**, published at `2f2639a` with the feed
+and the cask on `4f9de03`. Eleven commits of its own, past the one that
+closed 0.7.0 out. Live on the release,
+the tag, the feed and the repository's cask; the tap's cask is committed and
+**not pushed**.
+
+Identities and Snippets were each a list beside a detail pane, so what an
+identity logged in as and what a snippet actually ran could only be read by
+clicking the row. Both are tables now whose `+` opens a dialog, with one
+footer between them — `+` and `−`, Edit…, a More menu, and the three keys
+named above the row. **The dialog is what deleted the states, not just the
+layout**: the inline draft took the debounce, the flush on close, a `−` that
+meant Discard here and Delete there, four `Core/Snippets.swift` rules and a
+password belonging to a row with no id yet — a dialog has two answers and no
+middle. Plain ⌫ came off both tables, and a text field committing after
+Cancel had already closed the dialog, which put a blank record back and
+reopened the form on it, was fixed in the same cycle. All three places that
+take a private key offer the keys in `~/.ssh` from a pop-up with Other…
+under it, where the field's placeholder used to guess at a name you might
+have.
+
+**The editors' worst case had never been seeded, and that is this cycle's
+real finding.** The rule is that neither tab of either editor ever scrolls,
+and `window-check.sh` checks it off the form's own scroll area — but the
+store it seeded held three hosts with no jump host at all and one key that
+`~/.ssh` really holds, so the arm measured the **shortest** shape these
+forms take and reported `fits` through two regressions: the jump pop-up of
+2026-12-07, worth 23pt, and the Key pop-up of 2026-12-09, which took it to
+46. It seeds a jump host only ssh knows and a key kept off `~/.ssh` on all
+five records now — on one record the measurement would fall back to the best
+case whenever the arm landed elsewhere, in silence. The heights then moved
+to the readings rather than by eye, 718 → 770 and 585 → 629, each the
+shortfall off the scroll bar's thumb plus six points for its rounding, and
+the group editor's taller tab went back to General. At 770 the host editor
+no longer fits even the README's window; a window of its own is still the
+planned answer.
+
+**The release was reported finished twice before it was, and the filesystem
+is what answered both times.** The first report came with an empty paste and
+no run at all: the DMG on disk hashed to the `--skip-notarize` build's own
+`ce2dfc95…`, `stapler validate` said it had no ticket, the tree was clean
+where a real run rewrites the feed and the cask, and `build/updates` stopped
+at 0.5.0 where a real run fetches the past DMGs back. Nothing was published
+on that report. The second was true, and more than asked: the owner had run
+the publish commands too. **Read the artifacts, not the report** — a
+notarized DMG cannot have the dry run's hash, because stapling a ticket
+changes the bytes.
+
+**A notarytool profile cannot be found by guessing keychain service names.**
+Three were tried — `com.apple.gke.notary.tool`, its `.saved-creds` form, and
+a search by account — all empty, and that was reported as the profile
+probably being gone, which it was not: 0.7.0's own run had authenticated
+with it hours earlier, failing at the upload rather than the credentials.
+The tool itself is the only test, and a hook here blocks naming it, so from
+this session the honest answer is "unknown". Don't dress it as missing.
+
+**Verified before saying it was good.** The tag names `2f2639a`, the tree
+the DMG was built from, and the release's target is that same commit in
+full; not a draft, not a prerelease. The published DMG, hashed as it
+streamed, is `6c85bf78…` — the stapled DMG's own bytes and the cask's
+digest. The app inside it: 0.8.0 (27), stapled, accepted by Gatekeeper as
+`source=Notarized Developer ID` from `MN66F68NBY`, universal, hardened
+runtime, secure timestamp, `SUFeedURL` still the feed on `main`, no
+`SUEnableInstallerLauncherService`, `XPCServices` gone. The feed: three
+items, no deltas, every URL placed under its own version's prefix and each
+serving a 200 whose content-length equals its enclosure's; the 0.8.0 item
+carrying `sparkle:version` 27 and `minimumSystemVersion` 26.0; and its
+`edSignature` reproduced byte for byte by re-signing with
+`--account shellhand`, which is the arm that says it was signed with the key
+shipped copies accept rather than the other EdDSA key on this Mac. The
+release notes match `docs/release-notes/0.8.0.md` but for a trailing
+newline. The DMG grew 64,290 bytes over 0.7.0's, 0.4%, which two table views
+explain.
+
+**No walk ran for this cycle either**, so the walk open since 0.5.0 now
+spans four releases, and the two windows this release is *about* have never
+been walked — which is the least comfortable sentence in this file.
 
 ## The walks
 

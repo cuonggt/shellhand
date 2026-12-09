@@ -3329,7 +3329,8 @@ The dialog is what took the inline draft
 away, and the debounce, the flush on close, the `−` that meant Discard here
 and Delete there and the password belonging to a row with no id yet went with
 it — a dialog has two answers and no middle, so none of those states exist to
-get wrong. **Neither is in a release yet.**
+get wrong. **Both went out in 0.8.0** (2026-12-09), with the editors'
+heights measured against their worst case for the first time.
 
 **Before that was a handful of Settings** (2026-12-09, below), which is what
 0.7.0 carries. Before them came snippets (2026-12-07), at the owner's word, in
@@ -3472,21 +3473,22 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.7.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.8.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
 fast-forward it before copying a cask in — it was two versions behind when
 0.4.0 went out, and two behind again at 0.6.0, still naming 0.3.0, where
 copying over it would have clobbered both the commits it had missed. **At
 0.7.0 it was level with its remote**, so the fast-forward found nothing to
-do — which is what the check is for, not a reason to stop making it. **And
-level is not current**: read 2026-12-09, that clone's last commit is
-"Update the shellhand cask to 0.5.0", so neither 0.6.0 nor 0.7.0 ever
-reached the tap and a fresh `brew install` still fetches 0.5.0. The app
-updates itself past whatever brew laid down, which is what `auto_updates
-true` is for, so nobody is stranded — but **read the clone's cask, not its
-branch**, since a tap level with its own remote says nothing about which
-version it serves.
+do — which is what the check is for, not a reason to stop making it. **And level is read
+off a ref that can be as stale as the clone**: on 2026-12-09 that clone sat
+at "Update the shellhand cask to 0.5.0" with `git status` showing no
+divergence, which was taken here for the tap being two versions behind —
+wrong, since one `git pull --ff-only` fast-forwarded it through 0.6.0 to
+0.7.0 and the tap's history holds every release from 0.3.0 on. **An
+unfetched clone agrees with itself**, so fetch before reading either its
+branch or its cask, and do not conclude anything about what the tap serves
+from a clone nobody has fetched.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
