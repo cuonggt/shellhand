@@ -1349,6 +1349,92 @@ explain.
 spans four releases, and the two windows this release is *about* have never
 been walked — which is the least comfortable sentence in this file.
 
+## The walk after 0.8.0
+
+Driven 2026-12-09 on a copy built apart in `build/walk`, 0.8.0 (27), against
+a store of its own: a tree two deep, a loose host, two identities — one
+logging in with a key and one with a password — a snippet, and deliberately
+a host whose jump host and key are ones only ssh knows, which is the
+editors' worst case. Preferences borrowed and given back. Each state
+photographed with `screencapture -l` on a CoreGraphics window number, with
+every static text and every menu item dumped beside the photograph, and
+every finding put to its evidence before it counted.
+
+**It is a partial walk, and by the session that had just changed the
+editors' heights.** What was driven: the welcome, the list as cards, the
+Identities window, its dialog, the Snippets window, its dialog, the host
+editor's General on a new host, and the Tags row. **What was not: the host
+editor's Advanced tab, the group editor, Settings' panes, the SFTP window,
+the terminal's cards, Quick Connect and the import sheet.** A walk wants
+reading by somebody other than whoever built the thing, and half of this one
+is the writer marking his own homework. The next walk starts at the surfaces
+above rather than at the beginning.
+
+**Both manager dialogs warned before anyone had typed — fixed.** New
+identity and New snippet drew "An identity needs a name." and "A snippet
+needs a name." in orange with a warning triangle the moment they opened,
+where New host and New group say the same words in grey with an info mark
+and warn only once something has been typed. That rule is
+`HostEditorSheet.isUntouched`'s, written down because "a warning that a host
+needs a name, before anyone has had the chance to give it one, is nagging" —
+and the two newest dialogs in the app did not keep it. Photographed side by
+side to be sure it was the same situation in both. Both now choose the
+symbol and the colour as the editors do, and it is driven **both ways**:
+grey and quiet on opening, and orange with the triangle the moment `ops` is
+typed into User with the name still empty, which is the arm that says the
+warning was not simply deleted.
+
+**The host editor's Tags row drew "add a tag" outside its box — fixed.**
+The typing field ran x=806 to 1042 where every other control on that form
+ends at 984: through the tag menu at 948, past the form's edge, with the
+placeholder clipped mid-word against the command pane. The cause is in
+`FlowLayout.placeSubviews`, which places each subview at the size it asks
+for unprompted — and the wrap test cannot help the first on a line, so a
+subview asking for more than the whole box is placed anyway and draws
+outside it. A text field asks for an ideal width of its own, so it was that
+subview every time. Each is held to the box's width now: the field reads
+x=759 to 937, clear of the menu, and the placeholder is drawn inside the
+box. A token is narrower than the box and is untouched by the clamp.
+
+**"add a tag" sits at the right of its box — named and left.** The recorded
+rule wants it at the left: `.multilineTextAlignment(.leading)` is applied to
+that field and does not reach it, because the flow places the field against
+the box's trailing edge rather than its leading one. It is pre-existing —
+the overflow above was hiding it — and with nothing clipped any more it is a
+position rather than a loss, which is the threshold for naming a finding
+instead of fixing it.
+
+**Two findings were withdrawn, which is the method working rather than the
+app being right by luck.**
+
+- **"Every File item is greyed on the welcome."** Read off a menu dump taken
+  3.5 seconds after launch: New Host…, New Group…, Import…, Snippets… and
+  Identities… all answered `enabled=false`, which would have meant a fresh
+  install could not add a host or open either manager window from the menu
+  bar. Put to a genuinely empty store with six seconds and a `raise`, every
+  one of them is live and `Export…` alone is greyed, which is
+  `HostStore.canExport` doing its job. The first reading was this walk's own
+  probe racing `AppActions`, not the app. **A menu read taken too early
+  reads exactly like a feature that has been lost.**
+- **"The `−` is live with no row selected."** Read off a photograph of the
+  Identities window scaled down for viewing, where the `−` looked as black
+  as the `+` beside a plainly grey Edit…. The accessibility probe answers
+  `enabled=false`, and a crop at full resolution shows it grey. **Judge a
+  control's state from the probe or from a full-resolution crop, never from
+  a scaled photograph** — the same rule as measuring a colour rather than
+  judging it by eye, one step earlier.
+
+**Two traps in the harness, both of which read as the app being broken.**
+The seed has to go in **between two launches**: the app loads the list once
+at launch, so rows put in behind a running copy are not drawn, and the first
+run of this showed the welcome over a store holding three hosts. And the
+wait before seeding must be on the **last** migration, not a middle one:
+`identities` is v11 and `snippets` is v16, so a poll that breaks on the
+first kills the app with the rest half run, and the seed then fails on
+columns that do not exist yet — which reads as a broken seed rather than a
+broken wait. `window-check.sh` waits on `identities` for its own reasons and
+is unaffected, since it seeds nothing from v16.
+
 ## The walks
 
 **A walk is a drive over the whole window on a scratch copy, read by somebody

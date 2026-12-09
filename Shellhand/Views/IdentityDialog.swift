@@ -20,6 +20,18 @@ struct IdentityDialog: View {
 
     private var store: HostStore { identities.store }
 
+    /// A new identity nobody has typed into, which is told what it needs but
+    /// not **warned** — `HostEditorSheet.isUntouched`'s rule, which this
+    /// window did not keep. Found by the walk after 0.8.0, photographed
+    /// beside New host: both say a record needs a name before anything has
+    /// been typed, and that one said it in grey with an info mark where this
+    /// said it in orange with a triangle. A warning before anyone has had
+    /// the chance to give a name is nagging, whichever window draws it.
+    private var isUntouched: Bool {
+        guard identities.isNew, let draft = identities.editing else { return false }
+        return draft.name.isEmpty && draft.user.isEmpty && draft.keyPath.isEmpty
+    }
+
     /// The copy being filled in. Nothing it holds reaches the store until
     /// the button at the foot is pressed.
     private var identity: Binding<Identity> {
@@ -107,9 +119,11 @@ struct IdentityDialog: View {
             Divider()
             HStack(spacing: 10) {
                 if let problem = identities.problem {
-                    Label(problem, systemImage: "exclamationmark.triangle")
+                    Label(
+                        problem,
+                        systemImage: isUntouched ? "info.circle" : "exclamationmark.triangle")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(isUntouched ? Color.secondary : Color.orange)
                         .lineLimit(2)
                 } else if let trouble {
                     Text(trouble).font(.caption).foregroundStyle(.red)

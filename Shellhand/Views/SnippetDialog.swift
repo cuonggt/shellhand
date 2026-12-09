@@ -18,6 +18,15 @@ struct SnippetDialog: View {
 
     private var store: HostStore { snippets.store }
 
+    /// A new snippet nobody has typed into, told what it needs and not
+    /// warned, as both record editors say it and as the identity dialog
+    /// beside this one now does. The walk after 0.8.0 found the same orange
+    /// triangle here, before a key had been pressed.
+    private var isUntouched: Bool {
+        guard snippets.isNew, let draft = snippets.editing else { return false }
+        return draft.name.isEmpty && draft.script.isEmpty
+    }
+
     /// The copy being filled in. Nothing it holds reaches the store until
     /// the button at the foot is pressed.
     private var snippet: Binding<Snippet> {
@@ -75,9 +84,11 @@ struct SnippetDialog: View {
             Divider()
             HStack(spacing: 10) {
                 if let problem = snippets.problem {
-                    Label(problem, systemImage: "exclamationmark.triangle")
+                    Label(
+                        problem,
+                        systemImage: isUntouched ? "info.circle" : "exclamationmark.triangle")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(isUntouched ? Color.secondary : Color.orange)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)

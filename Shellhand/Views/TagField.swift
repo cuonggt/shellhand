@@ -203,7 +203,7 @@ struct FlowLayout: Layout {
         let limit = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = held(view, within: CGRect(x: 0, y: 0, width: limit, height: 0))
             if x > 0, x + size.width > limit {
                 widest = max(widest, x - spacing)
                 x = 0
@@ -224,7 +224,17 @@ struct FlowLayout: Layout {
     ) {
         var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            // **Never wider than the box.** A subview is placed at the size
+            // it asks for unprompted, and the wrap below cannot help the
+            // first on a line — so one that asks for more than the whole
+            // box is placed anyway and draws outside it. The typing field
+            // asks for an ideal width of its own, so on the host editor's
+            // Tags row it ran 58pt past where every other control ends,
+            // through the tag menu, and "add a tag" was drawn outside the
+            // box and clipped at the form's edge: measured and photographed
+            // by the walk after 0.8.0. A token is narrower than the box and
+            // is untouched by this.
+            let size = held(view, within: bounds)
             if x > bounds.minX, x + size.width > bounds.maxX {
                 x = bounds.minX
                 y += rowHeight + spacing
@@ -234,6 +244,15 @@ struct FlowLayout: Layout {
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
+    }
+
+    /// What a subview is given: what it asks for unprompted, held to the
+    /// width of the box it is being placed in. Asked of an infinite width —
+    /// which is what a flow with no proposal has — it is the ask itself.
+    private func held(_ view: LayoutSubview, within bounds: CGRect) -> CGSize {
+        let asked = view.sizeThatFits(.unspecified)
+        guard bounds.width.isFinite, bounds.width > 0 else { return asked }
+        return CGSize(width: min(asked.width, bounds.width), height: asked.height)
     }
 
     /// The first line's text baseline, its first view's, which sits at the
