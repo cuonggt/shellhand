@@ -36,6 +36,50 @@ nonisolated struct KnownHostsTests {
         #expect(KnownHosts.defaultPath != KnownHosts.yoursPath)
     }
 
+    /// **The keys follow the list**, at the owner's word (2026-12-09). The
+    /// walk after 0.8.0 found a copy driven on a store of its own recording
+    /// host keys in the user's real file, with Settings naming two scratch
+    /// paths and one of theirs under one heading.
+    ///
+    /// Driven on arguments rather than on this process's own, because the
+    /// suite's are fixed and `pathInUse` is redirected under test anyway: it
+    /// is `path(given:)` that holds the rule.
+    @Test("the host keys go beside the store --db names")
+    func besideTheStoreGiven() {
+        #expect(KnownHosts.path(given: ["Shellhand", "--db", "/tmp/walk/walk.sqlite"])
+            == "/tmp/walk/known_hosts")
+        // The last `--db` wins, as the launch options take it.
+        #expect(KnownHosts.path(given: ["--db", "/tmp/one/a.sqlite", "--db", "/tmp/two/b.sqlite"])
+            == "/tmp/two/known_hosts")
+    }
+
+    /// Every way of naming no folder falls back, rather than writing
+    /// `known_hosts` into the process's working directory — which for an app
+    /// launched by LaunchServices is `/`.
+    @Test("a --db that names no folder leaves the keys where they were")
+    func givenNoFolder() {
+        #expect(KnownHosts.path(given: []) == KnownHosts.defaultPath)
+        #expect(KnownHosts.path(given: ["--config", "/tmp/c.yml"]) == KnownHosts.defaultPath)
+        // Nothing after it names no store.
+        #expect(KnownHosts.path(given: ["--db"]) == KnownHosts.defaultPath)
+        // A bare filename, and the root, each name no folder to sit beside.
+        #expect(KnownHosts.path(given: ["--db", "hosts.sqlite"]) == KnownHosts.defaultPath)
+        #expect(KnownHosts.path(given: ["--db", "/hosts.sqlite"]) == KnownHosts.defaultPath)
+    }
+
+    /// One reading of the command line, because `KnownHosts` and the launch
+    /// options both take `--db` from it and two readings would drift — the
+    /// one that drifted putting the keys beside a store the window never
+    /// opened.
+    @Test("the flag reading is the last value, and nil where there is none")
+    func flags() {
+        #expect(LaunchFlags.value(of: "--db", in: ["--db", "/tmp/a"]) == "/tmp/a")
+        #expect(LaunchFlags.value(of: "--db", in: ["--db", "/tmp/a", "--db", "/tmp/b"]) == "/tmp/b")
+        #expect(LaunchFlags.value(of: "--db", in: ["--config", "/tmp/a"]) == nil)
+        #expect(LaunchFlags.value(of: "--db", in: ["--db"]) == nil)
+        #expect(LaunchFlags.value(of: "--db", in: []) == nil)
+    }
+
     @Test("a run of the suite records keys in scratch, never in the real file")
     func underTestItMoves() {
         #expect(TestRun.active, "this is a test run, so the redirect must be on")

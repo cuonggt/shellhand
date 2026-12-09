@@ -1439,11 +1439,22 @@ Nothing was written here, because a refused connection on port 1 never gets
 as far as a host key — but `window-check.sh` opens its header with "It
 touches nothing of the user's: not their host list, not their preferences,
 not their keychain", and host keys are not in that list and would not be
-true of it. **The fix is a judgement, which is why this is named and not
-made**: following `--db` would put the keys beside the store, which is what
-"beside the store" has always claimed — and it would also re-ask every
-machine for anybody who uses `--db` to keep a second list, which is the one
-thing the seeding from `~/.ssh/known_hosts` exists to prevent.
+true of it. **It was named rather than made, and then the owner made it**: the keys
+follow `--db` since the same day. The cost this was waiting on turned out
+not to be one — the file beside a named store is seeded from
+`~/.ssh/known_hosts` exactly as a first run's is, so a second list kept
+with `--db` is not re-asked about anything. Driven end to end: a copy
+launched on `khdrive/mylist.sqlite` showed all three Settings rows under
+that folder, and its first connection left a `known_hosts` there of 53,747
+bytes, byte for byte the user's. **That measurement is also the new cost**,
+and it is a drive's rather than a user's: every run of `window-check.sh`,
+`readme-picture.sh` or a walk now copies the user's whole list of trusted
+machines into its scratch folder. It is a read of their file and never a
+write — theirs was last modified three days before any of this — and it
+goes with the scratch directory. Whether a `--db` run should seed at all
+is the question that is now open, and it is the same one from the other
+side: seeding is what keeps a real second list from re-asking, and not
+seeding is what would keep a drive off the user's file entirely.
 
 **And one wording, named and left**: the host editor's subtitle reads "Empty
 fields come from the group above; the hints say which." on a host filed

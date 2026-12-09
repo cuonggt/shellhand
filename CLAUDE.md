@@ -1043,7 +1043,22 @@ credentials, which is most of it.
   a connection that is really gone ends after ssh's three unanswered, about
   a minute and a half, where it froze until a write gave up.
 - **Host keys are recorded in a file of this app's own**
-  (`Core/KnownHosts.swift`), beside the store, and **seeded once** from
+  (`Core/KnownHosts.swift`), beside the store — **beside whatever store
+  `--db` names, since 2026-12-09 and at the owner's word**
+  (`KnownHosts.path(given:)`, reading the command line through
+  `Core/LaunchFlags.swift`, which exists because `Core` cannot reach up into
+  `App/` where `LaunchOptions` lives, and two readings of one command line
+  would drift). Before that the path was fixed wherever the store was, so a
+  copy driven on a store of its own recorded keys in **yours** — found by
+  the walk after 0.8.0, which read Settings ▸ General naming two scratch
+  paths and one of the user's under one heading. **The seeding follows the
+  file**, so a second list kept with `--db` is not re-asked about machines
+  your shell already trusts; what that costs is that a drive now copies
+  your `known_hosts` into its scratch folder — measured at 53,747 bytes,
+  byte for byte yours, gone with the scratch directory, and a read of your
+  file rather than a write. A `--db` naming no folder falls back rather
+  than writing `known_hosts` into a launched app's working directory,
+  which is `/`. It is **seeded once** from
   `~/.ssh/known_hosts` where ours is not there yet — so a machine your shell
   already trusts is not asked about again, the two go their own ways from then
   on, and nothing reads or writes yours after that one copy. It was ssh's

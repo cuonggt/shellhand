@@ -39,10 +39,44 @@ nonisolated enum KnownHosts {
         NSString(string: "~/.ssh/known_hosts").expandingTildeInPath
     }
 
+    /// The file for a launch given these arguments: **beside the store**
+    /// `--db` names, where it names one, and otherwise where it lives when
+    /// nothing says otherwise.
+    ///
+    /// **The keys follow the list**, at the owner's word (2026-12-09), after
+    /// the walk after 0.8.0 found that they did not: a copy driven on a
+    /// store of its own recorded host keys in the user's real file, and
+    /// Settings ▸ General said so, naming the run's scratch paths for the
+    /// host list and the settings file and the user's own for the host keys,
+    /// three rows under one heading where one of them was theirs.
+    ///
+    /// **What it costs is less than it looked.** The worry was that anybody
+    /// keeping a second list with `--db` would be asked about every machine
+    /// again — but the file beside that store is seeded from
+    /// `~/.ssh/known_hosts` exactly as a first run's is (`ready`), so a
+    /// machine their shell already trusts is still not asked about. What is
+    /// new is that a **drive** — `window-check.sh`, `readme-picture.sh`, a
+    /// walk — now makes a `known_hosts` beside its scratch store and seeds
+    /// it from the user's: a read of their file, never a write, and it goes
+    /// with the scratch directory at the end of the run.
+    ///
+    /// A `--db` whose value is a bare filename names no folder, and that
+    /// falls back rather than writing `known_hosts` into the process's
+    /// working directory, which for a launched app is `/`.
+    static func path(given arguments: [String]) -> String {
+        guard let store = LaunchFlags.value(of: "--db", in: arguments) else { return defaultPath }
+        let folder = NSString(string: store).deletingLastPathComponent
+        guard !folder.isEmpty, folder != "/" else { return defaultPath }
+        return NSString(string: folder).appendingPathComponent("known_hosts")
+    }
+
     /// A run of the suite records keys somewhere else, as the store and both
     /// configs are sent elsewhere: the test bundle is hosted by the app, so
     /// a run that trusted a key would otherwise write the user's own file.
-    static var pathInUse: String { TestRun.active ? TestRun.knownHosts : defaultPath }
+    /// Past that, the store a launch was told to open decides.
+    static var pathInUse: String {
+        TestRun.active ? TestRun.knownHosts : path(given: ProcessInfo.processInfo.arguments)
+    }
 
     /// The `-o` settings: where the keys go, and that rotation still
     /// happens. They are the app's own default, so everything written

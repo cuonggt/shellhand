@@ -127,20 +127,13 @@ struct LaunchOptions {
         // would take whatever the user wrote there — a `ProxyCommand` included
         // — into every connection the suite makes to its own `sshd`.
         var config = LaunchOptions.underTest ? LaunchOptions.scratchConfig : ""
-        var i = 0
-        while i < arguments.count {
-            switch arguments[i] {
-            case "--db" where i + 1 < arguments.count:
-                db = arguments[i + 1]
-                i += 1
-            case "--config" where i + 1 < arguments.count:
-                config = arguments[i + 1]
-                i += 1
-            default:
-                break
-            }
-            i += 1
-        }
+        // Read through `LaunchFlags`, in `Core`, because `KnownHosts` reads
+        // `--db` too — the host keys go beside the store — and `Core` cannot
+        // reach up into here. Two readings of one command line would drift,
+        // and the one that drifted would put the keys beside a store the
+        // window never opened.
+        if let given = LaunchFlags.value(of: "--db", in: arguments) { db = given }
+        if let given = LaunchFlags.value(of: "--config", in: arguments) { config = given }
         self.db = db
         self.configPath = config
     }
