@@ -13,9 +13,11 @@ final class FilePlace {
     private(set) var listing = Listing()
     private(set) var connecting = false
     private(set) var failure: String?
-    /// Off by default, as a file manager shows a home directory without
-    /// forty dotfiles in front of what you came for.
-    var showHidden = false
+    /// What Settings says a side opens showing; this side's own menu then
+    /// overrides it for this side alone. It was `false` outright, so a side
+    /// turned on forgot again the moment the window closed, and there was
+    /// nowhere to say otherwise.
+    var showHidden = Places.opensHiddenNow
 
     private(set) var session = ""
     /// Whether this side has been pointed anywhere yet. A pane that has not

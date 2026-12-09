@@ -116,6 +116,20 @@ nonisolated struct PlacesTests {
         #expect(Places.shown([Self.entry(".")], hidden: false).isEmpty)
     }
 
+    @Test("a side opens showing them only where that was stored")
+    func opensHidden() {
+        // Nothing stored is what every copy did before there was a switch.
+        #expect(Places.opensHidden(nil) == false)
+        // The control: without this the three readings of `false` below would
+        // all hold over a function that cannot answer anything else.
+        #expect(Places.opensHidden(true) == true)
+        #expect(Places.opensHidden(false) == false)
+        // Not a Bool falls back rather than reading as on, the shape
+        // `Host.asks` and `Closing.confirms` already keep: a key written by
+        // hand as a string should not quietly turn it on.
+        #expect(Places.opensHidden("true") == false)
+    }
+
     // MARK: naming a child
 
     @Test("a child of an ordinary directory")

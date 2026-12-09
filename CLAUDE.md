@@ -201,7 +201,7 @@ branch fires at all**, which nothing had shown: capped to a 632pt sheet,
 General's form read its bar as 19×481 and the check failed as it should, so
 `size of b` does resolve three levels down and that line was not passing for
 free. The heights the editors were tuned to by eye hold:
-765pt and 517 — that Settings opens at 757pt and its sidebar arrows to the
+765pt and 517 — that Settings opens at 841pt and its sidebar arrows to the
 last pane, which is **SFTP** since sync was taken out (it was the Sync pane,
 and deleting the check with the pane would have taken every bit of Settings
 coverage with it). Not that the pane fits: a Settings pane's height cannot be
@@ -2342,8 +2342,15 @@ credentials, which is most of it.
   indented for a selection it will never have, and the inset left so little
   width that the build number fell off the end of "Version 0.0.1 (1)".
 - Settings is a **window**, like Files, so the three dialog widths below do
-  not apply to it. It opens at 700×757, as tall as its tallest pane,
-  General, and will not go below 620×420 — made in the order the SFTP
+  not apply to it. It opens at 700×841, as tall as its tallest pane,
+  General — **757 until 2026-12-09**, when the Host keys row and the
+  sentence about them took General's content from 736pt to 820, and 757
+  then cut that sentence off mid-line at the window's foot. 841 is the
+  old arithmetic on the new number: the content, the form's 20 under it,
+  and a fraction more. It was photographed and the image scanned for the
+  last section's edge, which is the only way to read it — a Settings pane
+  has no `AXScrollArea` at any depth, so the editors' rule has no
+  counterpart here. It will not go below 620×420 — made in the order the SFTP
   window's is: the hosting controller, then the size, then the autosave
   name, `SettingsFrame`. Before the controller they were undone by it:
   Settings opened at its minimum, 620×472, re-centred every time, no resize

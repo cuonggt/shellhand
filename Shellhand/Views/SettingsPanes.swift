@@ -86,14 +86,25 @@ struct GeneralSettingsPane: View {
             // file" — and a way to make it, which nothing gave.
             Section("Where things are") {
                 PathRow(label: "Host list", path: storePath)
+                // The one path here nobody can guess. The list and the
+                // settings file are where somebody would look for them; the
+                // keys moved out of `~/.ssh/known_hosts` in 0.4.0, so
+                // trusting a host here and then grepping your own file finds
+                // nothing, with nothing anywhere to say why.
+                PathRow(label: "Host keys", path: KnownHosts.pathInUse)
                 PathRow(label: "Settings file", path: configPath)
                     .id(made)
                 Button(settingsFileThere ? "Open Settings File" : "Create Settings File") {
                     openSettingsFile()
                 }
-                Text("The list is this app's own. The settings file is yours to edit: ssh "
-                    + "options for every connection, and palettes of your own. It is read "
-                    + "each time Shellhand opens.")
+                // The path held whole, a word joiner after each slash, as the
+                // os-release sentence above holds its own.
+                Text("The list and the host keys are this app's own. Keys are copied once "
+                    + "from your ~/\u{2060}.ssh/\u{2060}known_hosts, so a machine your shell "
+                    + "already trusts is not asked about again; after that the two go their "
+                    + "own ways, and trusting a host here leaves yours alone. The settings "
+                    + "file is yours to edit: ssh options for every connection, and palettes "
+                    + "of your own. It is read each time Shellhand opens.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let trouble {
@@ -257,6 +268,9 @@ struct TerminalSettingsPane: View {
 /// Moving files about.
 struct FilesSettingsPane: View {
     @AppStorage("transferWidth") private var transferWidth = TransferQueue.defaultWidth
+    /// False, which is also what `Places.opensHidden` answers when nothing is
+    /// stored — so the switch and a side agree on a fresh install.
+    @AppStorage(Places.hiddenSetting) private var showHidden = false
 
     var body: some View {
         Form {
@@ -282,6 +296,20 @@ struct FilesSettingsPane: View {
                     + "connection, so each one takes longer to arrive.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Listings") {
+                Toggle(isOn: $showHidden) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show hidden files")
+                        Text("Where a side starts. Either side's \u{2026} menu still turns "
+                            + "them on or off for that side alone, and a side says how many "
+                            + "it is holding back.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .toggleStyle(.switch)
             }
         }
         .formStyle(.grouped)

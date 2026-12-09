@@ -130,6 +130,25 @@ nonisolated enum Places {
         entries.count - shown(entries, hidden: hidden).count
     }
 
+    /// Where Settings keeps what a side opens showing.
+    static let hiddenSetting = "showHiddenFiles"
+
+    /// Whether a side opens showing them: **no** while nothing is stored, as
+    /// a file manager shows a home directory without forty dotfiles in front
+    /// of what you came for, which is the default `FilePlace` carried before
+    /// there was a switch. A pure function of what is stored, as every other
+    /// switch in this app is, so the default is written once and a test can
+    /// ask for it without reaching the user's own defaults.
+    static func opensHidden(_ stored: Any?) -> Bool { stored as? Bool ?? false }
+
+    /// What Settings says now, which is what a side takes as it is made.
+    /// **Where a side starts, not what both sides must show**: either side's
+    /// own menu still overrides it for that side alone, so one can show them
+    /// on this Mac while the other does not on a host.
+    static var opensHiddenNow: Bool {
+        opensHidden(UserDefaults.standard.object(forKey: hiddenSetting))
+    }
+
     /// A child of the directory a pane is showing.
     ///
     /// The root is the case worth having: it already ends in a slash, and

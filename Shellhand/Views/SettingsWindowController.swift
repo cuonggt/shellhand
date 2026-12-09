@@ -32,13 +32,20 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         shared?.showWindow(nil)
     }
 
-    /// As tall as its tallest pane, General, which runs 736pt down with its
-    /// last section and wants the form's 20 under it, and a fraction more: at
-    /// 756 it still scrolled, by under a point. At 500, General's last
-    /// section and Terminal's Keyboard sat wholly below the edge, each pane
-    /// ending on a whole section with room under it, which said there was
-    /// nothing more: macOS shows no scroll bar until something scrolls.
-    private static let opening = CGSize(width: 700, height: 757)
+    /// As tall as its tallest pane, General, which runs 820pt down with its
+    /// last section and wants the form's 20 under it, and a fraction more. At
+    /// 500, General's last section and Terminal's Keyboard sat wholly below
+    /// the edge, each pane ending on a whole section with room under it,
+    /// which said there was nothing more: macOS shows no scroll bar until
+    /// something scrolls.
+    ///
+    /// **It ran 736 until 2026-12-09**, when the Host keys row and the
+    /// sentence about them went into "Where things are" — and 757 then cut
+    /// that sentence off mid-line at the window's foot. Measured by
+    /// photographing the window and scanning for the last section's edge,
+    /// which is the only way: a Settings pane has no `AXScrollArea` at any
+    /// depth, so its fit cannot be read the way an editor's form can.
+    private static let opening = CGSize(width: 700, height: 841)
 
     private init(storePath: String, configPath: String) {
         let window = NSWindow(
@@ -66,10 +73,22 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         // they were undone by it — Settings opened at its minimum, 620×472,
         // every time, re-centred, and no resize stuck — so every frame saved
         // under the old name is that minimum, and it is let go.
+        //
+        // **`SettingsFrame` is let go the same way, on 2026-12-09.** A saved
+        // frame is applied the moment the autosave name is set, which is the
+        // whole reason for the order above — so raising `opening` to 841
+        // moved nothing for anybody who had ever opened Settings: the window
+        // came back at the 757 they had saved, still cutting the sentence
+        // that the extra height is there to make room for. Driven and
+        // photographed before this line, where the window opened 700×757
+        // against an `opening` of 841. The **name** moves rather than the
+        // frame being removed on every launch, so a resize still sticks —
+        // under the new name, which nothing has written yet.
         window.setContentSize(Self.opening)
         window.center()
         UserDefaults.standard.removeObject(forKey: "NSWindow Frame SettingsWindow")
-        window.setFrameAutosaveName("SettingsFrame")
+        UserDefaults.standard.removeObject(forKey: "NSWindow Frame SettingsFrame")
+        window.setFrameAutosaveName("SettingsFrame2")
         titleWatch = window.observe(\.title) { [weak self] _, _ in
             Task { @MainActor in self?.listInWindowMenu() }
         }
