@@ -1365,9 +1365,11 @@ pass took the welcome, the list as cards, the Identities window and its
 dialog, the Snippets window and its dialog, the host editor's General on a
 new host, and the Tags row. The second went back for the host editor's
 Advanced tab, the group editor's General, Settings' General pane and a
-session's failure card. **Still unwalked: the group editor's Advanced,
-Settings' Terminal and SFTP panes, the SFTP window, Quick Connect, the
-import sheet and a full tab strip.** Twenty-two photographs in all. And a
+session's failure card. A third pass then took the
+group editor's Advanced, Settings' Terminal and SFTP panes, the SFTP
+window's unpointed side, Quick Connect with a machine typed, and the import
+sheet, **leaving only a full tab strip unwalked**. Twenty-six photographs
+in all. And a
 walk wants reading by somebody other than whoever built the thing, where
 this one is the writer marking his own homework — the editors' heights it
 checks were moved by the same session hours earlier. Read it as a sweep
@@ -1477,6 +1479,36 @@ thing: on web-1 its User field ends at 862 and its Key pop-up at 820 against
 the "fields end at one edge" in that rule means among the captioned rows,
 which they do. **A photograph of one editor made it look like that editor's
 defect; the same measurement of the other made it the app's shape.**
+
+**The third pass found a sentence about something that is not on the
+screen — fixed.** The group editor's Advanced tab said "Lets **this host**
+use the keys on your Mac, so you can connect onward from it" under Agent
+forwarding, on Production, which is a group and has no host: a group hands
+that setting down to the machines beneath it. `FieldHelpText` is one
+wording shown in both editors, on purpose and recorded as such, so the fix
+is the wording rather than a second copy of it — it names the far end now,
+"Lets the machine you connect to use the keys on your Mac", which is true
+of a host, true of every host under a group, and plainer than either.
+
+**And one named and left: Quick Connect keeps a fixed height.** Typed a
+machine that matches nothing in the list, the palette is 520×380 with one
+row at the top and about 300pt of empty white under it. Shrinking to the
+rows would be Spotlight's shape, which is what the palette is modelled on;
+it would also make the box jump as somebody types, which is what a fixed
+height buys. That is a decision rather than a defect, so it is written
+down rather than made.
+
+**What the third pass cleared.** The host editor's Advanced tab, both help
+lines and the agent switch reading "by default"; the group editor's
+General, where the Advanced segment carries its `•` because Production has
+a palette; Settings' Terminal pane, down to the font sample keeping
+`{} [] =>` and the scrollback caption's figures; Settings' SFTP pane; the
+SFTP window's unpointed side, which draws the question alone on the
+table's ground with its path field, its arrows and its … menu all greyed;
+Quick Connect's highlighted row, both lines of it in the selection's own
+text colour as `OnFill` asks; and the import sheet, which says what the
+config holds in one phrasing and names a count rather than the machines.
+None of those is a finding, and saying so is the point of walking them.
 
 **Two traps in the harness, both of which read as the app being broken.**
 The seed has to go in **between two launches**: the app loads the list once

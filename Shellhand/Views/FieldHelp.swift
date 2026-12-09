@@ -46,9 +46,20 @@ nonisolated enum FieldHelpText {
     /// What forwarding the agent actually does, and the part of it that is a
     /// decision rather than a convenience: ssh's own manual warns about this,
     /// and nothing in this app said it.
+    ///
+    /// **It does not say "this host", and that is why it reads as it does.**
+    /// One wording is shown in both editors, and in the group editor there
+    /// is no host — a group hands the setting down to the machines beneath
+    /// it. The walk after 0.8.0 read "Lets **this host** use the keys on
+    /// your Mac" off Production's Advanced tab, which is a sentence about
+    /// something that is not on the screen. Naming the far end instead is
+    /// true of a host, true of every host under a group, and plainer than
+    /// either: it is the machine the keys would be lent to that matters,
+    /// not which record you happen to be editing.
     static let agentForwarding =
-        "Lets this host use the keys on your Mac, so you can connect onward from it. "
-            + "Anyone with root on it can use them while you are connected."
+        "Lets the machine you connect to use the keys on your Mac, so you can "
+            + "connect onward from it. Anyone with root on it can use them while "
+            + "you are connected."
 
     /// When the snippet is typed, and the honest caveat about it not running
     /// — which is what somebody stares at an unchanged terminal wondering.
