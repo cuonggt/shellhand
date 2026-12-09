@@ -107,24 +107,39 @@ item still live with that window in front (`isOpen`), asking again giving one
 window and not two, and closing it leaving the host window alone and the app
 alive; **driven both ways on 2026-12-07**, since with the glyphs' 16pt box
 taken off and the app rebuilt the same run reads `plus=37x20 minus=37x11` and
-fails on the difference. The size is a floor rather than an equality, so a
-macOS that pads a bordered button differently does not fail it while one that
-shrinks the target does; and **the host window is found by elimination, never
-by title**, which this asked for first and failed against a correct build —
-with a host picked that window is `Hosts – web-1 · Production`, not the bare
-"Hosts" the Window menu lists. **The `−`'s two titles are read here too
-since 2026-12-08**, borrowed from the snippets block: Delete off the footer
-with no draft up, where that string had been printed and never asked
-anything of, then Discard off one the run's own `+` makes, with the verb
-taken off the button so the ⌫ hint cannot be read back to itself — and
-`select count(*) from identities` answering 1 afterwards, since `flush()`
-returns early on a record `Validation.problem` refuses and nothing had said
-so. **All of it was driven on 2026-12-08**, where this had said none of it
+fails on the difference. **The sizes are not pinned to a literal**, since
+`ControlGroup` is entitled to pad them differently — the grouped pair reads
+24×24 where the old bordered one read 40×24 — so what is pinned is that the
+two **match** and that neither shrinks under a target you can hit, which is
+the eleven-point `−` this was held to one box to end; and **the host window
+is found by elimination, never by title**, which this asked for first and
+failed against a correct build — with a host picked that window is
+`Hosts – web-1 · Production`, not the bare "Hosts" the Window menu lists.
+**All of it was driven on 2026-12-08**, where this had said none of it
 had been: the screen was locked when that was written, and nothing is
 concluded from behind a lock, so every arm stood on a crafted reading —
 eleven of them, plus three databases — until a run put each to the app and
-every one came back green. **The flush on close is driven too, since the
-same day**, and was the last arm of either manager window to stay by hand.
+every one came back green.
+
+**The table and its dialog are driven since 2026-12-09**, in place of the
+inline draft's arms: `+` putting **one** sheet up headed **New identity** and
+Cancel taking it away, with `select count(*) from identities` answering 1
+afterwards so that a cancelled dialog is read as having written nothing; then
+a name typed into that dialog with real key events, Add clicked, the sheet
+gone, and `select count(*) from identities where name = 'typedIn'` answering
+1 — the only thing here saying the dialog writes at all. **Neither button can
+be found by its label**: System Events reads no name on either, a probe
+answering `{n=missing value d=button t=missing value}` twice over, so they
+are told apart **by behaviour** — the greyed one is Add, an identity with no
+name being one `Validation.problem` refuses, and the live one beside it is
+Cancel — and the Add helper notes that index **before** typing, since with a
+name in the field neither is greyed and the two are indistinguishable again.
+**What went with the inline draft went from here with it**: the `−`'s two
+titles, the flush on close measured against its own debounce, and the count
+of 1 for a draft nobody typed into. Those were the last arms of either
+manager window to stay by hand, driven on 2026-12-08 and gone the next day —
+a dialog has two answers and no middle, so there is no draft for them to be
+about.
 
 **The same window is held for snippets**, driven for the first time on
 2026-12-07: File ▸ Snippets… there and live with an **empty** list, which is
@@ -637,9 +652,14 @@ credentials, which is most of it.
   a double-click are both invisible and one of the three ways has to be a
   button you can see; it names `Edit: ⌘↩` and `Delete: ⌫` and **not `⌘N`**,
   which `File ▸ New Host…` holds and a disabled menu item would still
-  swallow. Read the rest of this paragraph as the history of a shape that is
-  gone, except where it is about the glyph box, the segmented control, or
-  what deleting one costs — those are unchanged.
+  swallow. **`window-check.sh` drives the new shape on every run**: `+`
+  putting one sheet up headed New identity, Cancel leaving the store at one
+  record, then a name typed with real key events and Add leaving a row of
+  that name — with the two buttons told apart **by behaviour**, the greyed
+  one being Add, since System Events reads no label on either. Read the rest
+  of this paragraph as the history of a shape that is gone, except where it
+  is about the glyph box, the segmented control, or what deleting one
+  costs — those are unchanged.
   It is **File ▸ Identities…**, and since 2026-12-06 a **window**, at the
   owner's word (`IdentitiesWindowController`, one at a time, opening 820×520
   and remembering its frame as `IdentitiesWindow`): a sheet pinned the host
@@ -3073,8 +3093,18 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is a handful of Settings** (2026-12-09, below). Before
-them came snippets (2026-12-07), at the owner's word, in
+**The newest of it is the Identities window** (2026-12-09, after 0.7.0 went
+out), at the owner's word after reading Proxyman's: its Key row is a pop-up
+of the keys actually in `~/.ssh` rather than a field with a guess for a
+placeholder, and the list beside a detail pane became a **table** of four
+columns whose `+` opens a dialog. The dialog is what took the inline draft
+away, and the debounce, the flush on close, the `−` that meant Discard here
+and Delete there and the password belonging to a row with no id yet went with
+it — a dialog has two answers and no middle, so none of those states exist to
+get wrong. **Neither is in a release yet.**
+
+**Before that was a handful of Settings** (2026-12-09, below), which is what
+0.7.0 carries. Before them came snippets (2026-12-07), at the owner's word, in
 Termius' shape: a script kept by name, run in the session in front from
 Terminal ▸ Run Snippet or pasted onto its prompt, and attached to a host or a
 group as the one typed as soon as it connects — inherited as everything else

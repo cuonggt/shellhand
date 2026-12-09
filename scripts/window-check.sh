@@ -899,6 +899,38 @@ esac
 # doing nothing is the shape of defect this whole block exists for, and the
 # dialog is now the only way an identity is made at all.
 read -r -d '' IDENTITIES_DIALOG <<'APPLESCRIPT'
+on buttonsIn(el, d)
+	set out to {}
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXButton" then set out to out & {el}
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my buttonsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end buttonsIn
+
+on pressable(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXButton" and (name of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my pressable(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end pressable
+
 on hunt(el, wanted, d)
 	if d > 10 then return missing value
 	tell application "System Events"
@@ -940,15 +972,24 @@ tell application "System Events" to tell process "Shellhand"
 	set upNow to (count of sheets of w)
 	if upNow is 0 then return "NO-DIALOG"
 	set said to my saidIn(sheet 1 of w, 0)
-	set gone to "NO-CANCEL"
-	repeat with b in (every button of sheet 1 of w)
-		if (name of b as text) is "Cancel" then
-			click b
-			delay 1
-			set gone to (count of sheets of w) as text
-			exit repeat
-		end if
+	-- **Told apart by what they do, not by what they are called.** These
+	-- two carry no label System Events can read: name, description and
+	-- title come back `missing value`, `button` and `missing value`, which
+	-- is the same rule that makes a segmented picker's words unreadable.
+	-- So the greyed one is Add — nothing has been typed, and an identity
+	-- needs a name — and the live one is Cancel. That the pair is a pair,
+	-- and that exactly one of them is greyed, are the readings this needs
+	-- anyway.
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	set deadAt to 0
+	repeat with i from 1 to 2
+		if (enabled of (item i of bs)) is false then set deadAt to i
 	end repeat
+	if deadAt is 0 then return "NONE-GREYED"
+	click (item (3 - deadAt) of bs)
+	delay 1
+	set gone to (count of sheets of w) as text
 	return "DIALOG up=" & (upNow as text) & " afterCancel=" & gone & " said=" & said
 end tell
 APPLESCRIPT
@@ -958,7 +999,9 @@ ident_dialog=$(osascript -e "$IDENTITIES_DIALOG" 2>&1)
 case "$ident_dialog" in
     NO-PLUS*) fail "the Identities footer's + could not be found to click" ;;
     NO-DIALOG*) fail "+ opened no dialog, which is the one thing it is there to do" ;;
-    NO-CANCEL*) fail "the dialog + opened has no Cancel: $ident_dialog" ;;
+    NOT-TWO-BUTTONS*) fail "the dialog should have exactly Cancel and Add: $ident_dialog" ;;
+    NONE-GREYED*) fail "neither of the dialog's buttons is greyed, so Add is live over an
+       identity with no name: $ident_dialog" ;;
     DIALOG*) ;;
     *) fail "could not drive + and Cancel: $ident_dialog" ;;
 esac
@@ -990,6 +1033,38 @@ echo "window-check: the cancelled dialog wrote nothing"
 # presses Add. The name is read back out of the **store**, not out of the
 # window, which is the only place that can tell a write from a redraw.
 read -r -d '' IDENTITIES_ADD <<'APPLESCRIPT'
+on buttonsIn(el, d)
+	set out to {}
+	if d > 12 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXButton" then set out to out & {el}
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my buttonsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end buttonsIn
+
+on pressable(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXButton" and (name of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my pressable(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end pressable
+
 on hunt(el, wanted, d)
 	if d > 10 then return missing value
 	tell application "System Events"
@@ -1029,6 +1104,13 @@ tell application "System Events" to tell process "Shellhand"
 	click more
 	delay 1.2
 	if (count of sheets of w) is 0 then return "NO-DIALOG"
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	set addAt to 0
+	repeat with i from 1 to 2
+		if (enabled of (item i of bs)) is false then set addAt to i
+	end repeat
+	if addAt is 0 then return "ADD-NOT-GREYED"
 	set fld to my firstField(sheet 1 of w, 0)
 	if fld is missing value then return "NO-NAME-FIELD"
 	set focused of fld to true
@@ -1040,16 +1122,16 @@ tell application "System Events" to tell process "Shellhand"
 		set took to value of fld as text
 	end try
 	if took is not "typedIn" then return "TYPED-NOTHING [" & took & "]"
-	set done to "NO-ADD"
-	repeat with b in (every button of sheet 1 of w)
-		if (name of b as text) is "Add" then
-			if (enabled of b) is false then return "ADD-DEAD"
-			click b
-			delay 1.2
-			set done to (count of sheets of w) as text
-			exit repeat
-		end if
-	end repeat
+	-- Which of the two is Add was settled before anything was typed: it is
+	-- the one that was greyed, because an identity with no name cannot be
+	-- written. Reading it again now says the name reached the model and not
+	-- only the field.
+	set bs to my buttonsIn(sheet 1 of w, 0)
+	if (count of bs) is not 2 then return "NOT-TWO-BUTTONS " & (count of bs)
+	if (enabled of (item addAt of bs)) is false then return "ADD-DEAD"
+	click (item addAt of bs)
+	delay 1.2
+	set done to (count of sheets of w) as text
 	return "ADD typed=[" & took & "] afterAdd=" & done
 end tell
 APPLESCRIPT
@@ -1062,8 +1144,11 @@ case "$ident_add" in
     NO-NAME-FIELD*) fail "the dialog has no field to type a name into: $ident_add" ;;
     TYPED-NOTHING*) fail "a name typed with real key events never reached the field, so what
        Add writes could not be read from here: $ident_add" ;;
-    ADD-DEAD*) fail "Add was still greyed with a name typed, so nothing could be written" ;;
-    NO-ADD*) fail "the dialog has no Add button: $ident_add" ;;
+    ADD-DEAD*) fail "Add was still greyed with a name typed, so the name reached the field
+       and not the model: $ident_add" ;;
+    ADD-NOT-GREYED*) fail "neither button was greyed before anything was typed, so which one
+       is Add cannot be told apart: $ident_add" ;;
+    NOT-TWO-BUTTONS*) fail "the dialog should have exactly Cancel and Add: $ident_add" ;;
     ADD*) ;;
     *) fail "could not drive + and Add: $ident_add" ;;
 esac
