@@ -157,18 +157,50 @@ sqlite3 "$db" '.tables' 2>/dev/null | grep -q identities \
 # Every host here takes its login from one identity, two of them through the
 # group that points at it and one pointing at it itself, so the inspector
 # says the same thing whichever the pane lands on.
+#
+# **And every record carries the editors' worst case**: a jump host only ssh
+# knows, and a key kept off `~/.ssh`. Each of those rows is a pop-up with
+# Other… under it, which is **two controls tall**, and a row that can double
+# is the whole of what makes one of these forms too short for what it holds.
+# The jump pop-up cost the host editor's General 23pt on 2026-12-07 and the
+# Key pop-up took it to 52 on 2026-12-09, and neither was caught here,
+# because what this seeded was three hosts with no jump host at all and one
+# key that `~/.ssh` really holds — so the fit arm below measured the
+# **shortest** shape these forms take and reported that they fit.
+#
+# **On all five records, not one.** That arm opens whichever host the pane
+# landed on and whichever group the arrow walk stopped at, so a worst case
+# seeded on a single row would fall back to the best case whenever it landed
+# elsewhere, and say nothing — which is this script's own rule about an
+# assertion passing on silence.
+#
+# Seeded rather than clicked, because a stored value is the same every run
+# where two pop-up menus driven from outside are not. What a store cannot
+# carry is still unmeasured: New group… draws a name field under the Group
+# row, so the host editor has a taller state than this one, and only a click
+# reaches it.
 sqlite3 "$db" <<'SQL' || exit 1
 INSERT INTO identities (id, name, user, keyPath)
   VALUES ('i-deploy', 'deploy', 'deploy', '~/.ssh/id_ed25519');
-INSERT INTO host_groups (id, name, parentId, identityId)
-  VALUES ('g-prod', 'Production', '', 'i-deploy');
-INSERT INTO host_groups (id, name, parentId) VALUES ('g-eu', 'EU', 'g-prod');
-INSERT INTO hosts (id, name, addr, groupId) VALUES ('h-web', 'web-1', '198.51.100.1', 'g-prod');
-INSERT INTO hosts (id, name, addr, groupId) VALUES ('h-edge', 'edge-1', '198.51.100.2', 'g-eu');
-INSERT INTO hosts (id, name, addr, groupId, identityId)
-  VALUES ('h-loose', 'unfiled-1', '198.51.100.3', '', 'i-deploy');
+INSERT INTO host_groups (id, name, parentId, identityId, identity, proxyJump)
+  VALUES ('g-prod', 'Production', '', 'i-deploy',
+          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
+INSERT INTO host_groups (id, name, parentId, identity, proxyJump)
+  VALUES ('g-eu', 'EU', 'g-prod',
+          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
+INSERT INTO hosts (id, name, addr, groupId, identity, proxyJump)
+  VALUES ('h-web', 'web-1', '198.51.100.1', 'g-prod',
+          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
+INSERT INTO hosts (id, name, addr, groupId, identity, proxyJump)
+  VALUES ('h-edge', 'edge-1', '198.51.100.2', 'g-eu',
+          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
+INSERT INTO hosts (id, name, addr, groupId, identityId, identity, proxyJump)
+  VALUES ('h-loose', 'unfiled-1', '198.51.100.3', '', 'i-deploy',
+          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
 SQL
-echo "window-check: seeded an identity, 2 groups and 3 hosts into a store of its own"
+echo "window-check: seeded an identity, 2 groups and 3 hosts into a store of its own,
+             each with a jump host only ssh knows and a key off ~/.ssh — the
+             editors' worst case, which is two rows drawn two controls tall"
 
 # The pane draws rows or cards, and only the rows are a `List` with a
 # selection of its own — a `LazyVGrid` has none, so grid mode has buttons and

@@ -786,9 +786,15 @@ credentials, which is most of it.
   that the key here is on **this window's own `+`**, and a window's own
   controls see a key before the menus — the rule the SFTP window's ⌘R and
   ⇧⌘N already rest on. It is driven rather than argued (below). Delete is
-  **⌘⌫ rather than bare ⌫**: plain ⌫ on the table still does it
-  (`onDeleteCommand`), as in any Mac list, and the key that gets *named* is
-  the one that cannot be pressed by accident with a row picked. **`window-check.sh` drives the new shape on every run**: `+`
+  **⌘⌫, and bare ⌫ does nothing here any more**: `onDeleteCommand` came
+  off this table on 2026-12-09, at the owner's word, as it came off the
+  Snippets one the same day — the footer names ⌘⌫, so an unmodified key was
+  both a second way nothing said and the one that could be pressed by
+  accident with a row picked. **This claimed the opposite until it was
+  corrected**: that plain ⌫ still did it, as in any Mac list, and that the
+  key worth *naming* was the safer of two that both worked. That was true of
+  the build which first named three keys, and it was left standing when the
+  key came off the table later the same day. **`window-check.sh` drives the new shape on every run**: `+`
   putting one sheet up headed New identity, Cancel leaving the store at one
   record, then a name typed with real key events and Add leaving a row of
   that name — with the two buttons told apart **by behaviour**, the greyed
@@ -2761,22 +2767,37 @@ credentials, which is most of it.
 - **Both editors are sized so that neither tab ever scrolls**, and sized for
   **editing** rather than for a new record: an editor opened on something has
   a Delete in its footer, which costs the form 23pt.
-  **That claim no longer holds in the worst case, and has not since
-  2026-12-07** — measured 2026-12-09, both arms on one binary. A row whose
-  pop-up has Other… under it is **two controls tall**, and the jump host got
-  such a pop-up on 2026-12-07: with a jump host only ssh knows, the host
-  editor's General reads `SCROLLS short by 23`. The Key row joined it on
-  2026-12-09, taking the worst case to **52**, and the group editor's to
-  **12**. Nothing had caught the first because `window-check.sh` seeds no
-  host with a jump host and no key outside `~/.ssh`, so its fit arm measures
-  the shortest shape these forms take. **Seeding the worst case is the fix
-  worth making before the numbers are moved**: raising 765 by eye is the
-  band of nothing this rule's own last sentence warns about, and the heights
-  are capped by `SheetHeight` at the window's default size anyway, so the
-  honest question is which case the numbers are for rather than what they
-  should be. The host editor's
-  General needs **765** and its Advanced 640 — room for the command's six
-  lines at its foot and one line more, a problem or a rename note. It was
+  **The claim lapsed between 2026-12-07 and 2026-12-09 and holds again
+  since.** A row whose pop-up has Other… under it is **two controls tall**,
+  and both editors have two such rows: the jump host from 2026-12-07 and the
+  Key row from 2026-12-09. With a jump host only ssh knows and a key kept
+  off `~/.ssh`, the host editor's General read `SCROLLS short by 23` after
+  the first and 46 after the second, and the group editor's 38. Neither was
+  caught, because `window-check.sh` seeded three hosts with no jump host at
+  all and one key that `~/.ssh` really holds — so its fit arm measured the
+  **shortest** shape these forms take and reported that they fit.
+  **The worst case is seeded now**, on every one of the five records that
+  script writes, since the arm opens whichever host the pane landed on and
+  whichever group the arrow walk stopped at: on one record the measurement
+  would fall back to the best case and say nothing. The numbers then moved
+  to the readings rather than by eye — **770** for the host editor, one
+  height for both tabs, and **629** for the group editor, each the shortfall
+  read off the scroll bar's thumb plus six points against that read's own
+  rounding, and each confirmed by a run where both tabs of both editors come
+  back `fits`. What a store cannot carry is still unmeasured: New group…
+  draws a name field under the Group row, so the host editor has a taller
+  state than this one and only a click reaches it.
+  **At 770 no window here gives the host editor whole**: 1106×720 leaves 668
+  below its toolbar and the README's 1220×798 leaves 746, which 718 still
+  fitted, so in the worst case its General scrolls on both and room of 786 —
+  a window about 840 tall — is the first that holds it. A window of its own
+  is the planned answer; until then the form is what gives way, and it has a
+  scroll bar to say so.
+  **The numbers that follow are the history they were measured as**, not
+  what the code holds. The host editor's General needed **765** and its
+  Advanced 640 while the command sat in a box along its foot — room for its
+  six lines and one more, a problem or a rename note — and the two became a
+  single 718 when it moved into a pane beside the form (2026-12-07). It was
   **741** while the inherited user's caption sat under Connect to and an
   Identity row headed Connect with; both went into the User row above the
   key (2026-11-08). Driven from outside, the build before and the build
@@ -2811,7 +2832,11 @@ credentials, which is most of it.
   read. General fits at 368 in the 436 it then has, which is not a band of
   nothing — the sheet is drawn at its taller tab's height on both, so the
   height follows whichever tab needs more, and the help lines are on
-  Advanced. **The Startup snippet row
+  Advanced. **And 629 since 2026-12-09, General being the taller tab
+  again**: its jump and Key rows both double in the worst case, which took
+  it to `SCROLLS short by 38` where Advanced still fitted at 440, so 585 +
+  38 is 623 and 629 leaves the same six. Which tab governs has changed twice
+  in three days — read it off a run rather than off this paragraph. **The Startup snippet row
   (2026-12-07) moved neither height**, which is the one outcome worth
   measuring rather than assuming: it lands on Advanced in both, where the
   host editor's General was already the taller tab by over 80pt and where
@@ -3294,8 +3319,13 @@ with a guess for a placeholder, and the list beside a detail pane became a
 **table** of four columns whose `+` opens a dialog. Then its footer gained a
 More menu and three keys — ⌘N, ⌘↩, ⌘⌫, named on a line above the row — and
 **Snippets was made to match**, table and dialog and footer alike, with
-plain ⌫ taken off its list. Both editors' Key rows followed the pop-up, so
-all three places that take a key path now offer the same one. The dialog is what took the inline draft
+plain ⌫ taken off both lists. Both editors' Key rows followed the pop-up, so
+all three places that take a key path now offer the same one. **Both
+editors were then re-measured against their worst case**, which that pop-up
+and the jump pop-up before it had quietly broken: `window-check.sh` seeds a
+jump host only ssh knows and a key off `~/.ssh` on every record now, and the
+heights moved to 770 and 629 on what its fit arm read rather than by eye.
+The dialog is what took the inline draft
 away, and the debounce, the flush on close, the `−` that meant Discard here
 and Delete there and the password belonging to a row with no id yet went with
 it — a dialog has two answers and no middle, so none of those states exist to

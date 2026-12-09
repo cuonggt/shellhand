@@ -37,17 +37,23 @@ nonisolated struct SheetHeightTests {
     /// room the window has under its toolbar, which is why the host editor at
     /// 720 hung below the window in 0.1.7.
     /// **The host editor has outgrown the sheet**, and this says so rather
-    /// than hiding it. At 718 — measured, General being `SCROLLS short by
-    /// 71` at 641 once it gained the Identity row and Logs in with — it is
-    /// taller than the 668 a 1106×720 window leaves below its toolbar, so it
-    /// is cut short there and its form scrolls. It fits on a taller window.
+    /// than hiding it. At 770 — measured, General coming back `form 573
+    /// SCROLLS short by 46` at 718 with a jump host only ssh knows and a key
+    /// kept off `~/.ssh`, which is the worst case `window-check.sh` has
+    /// seeded since 2026-12-09 — it is taller than the 668 a 1106×720 window
+    /// leaves below its toolbar **and** than the 746 the README's 1220×798
+    /// leaves, which 718 still fitted whole. So the editor is cut short on
+    /// both and its form scrolls.
     ///
-    /// A window of its own removes the cap altogether, which is the planned
-    /// answer; until then the number here is the honest one.
-    @Test("the host editor is now taller than the window's default size allows")
+    /// Room of 786 is the first that holds it, which is a window about 840
+    /// tall. A window of its own removes the cap altogether, which is the
+    /// planned answer; until then the number here is the honest one.
+    @Test("the host editor is now taller than any window here gives it")
     func hostEditorOutgrewTheSheet() {
-        #expect(SheetHeight.fitted(718, in: 668) == 668 - SheetHeight.margin)
-        // On the README's window it fits whole.
-        #expect(SheetHeight.fitted(718, in: 746) == 718)
+        #expect(SheetHeight.fitted(770, in: 668) == 668 - SheetHeight.margin)
+        // And on the README's window, which 718 still fitted whole.
+        #expect(SheetHeight.fitted(770, in: 746) == 746 - SheetHeight.margin)
+        // The room that holds it whole: the height, and the margin under it.
+        #expect(SheetHeight.fitted(770, in: 786) == 770)
     }
 }

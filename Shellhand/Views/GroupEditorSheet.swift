@@ -124,13 +124,30 @@ struct GroupEditorSheet: View {
         // one measurement rather than two runs of guessing — so 517 + 62 is
         // 579, and 585 leaves six points against the rounding in that read.
         //
-        // **General's slack is not a band of nothing.** It fits at 368 and
-        // now sits in 436, because a sheet is drawn at its taller tab's
-        // height on both: one that changed height with the tab would move
-        // the tab control under the pointer. The height follows whichever
-        // tab needs more, and since this editor gained two help lines on
-        // Advanced and none on General, that is Advanced.
-        .frame(width: DialogSize.medium, height: SheetHeight.fitted(585, in: room.height))
+        // **629 since 2026-12-09, and General is the taller tab again.** A
+        // row whose pop-up has Other… under it is drawn **two controls
+        // tall**, and this form has two such rows: the jump host since
+        // 2026-12-07 and the Key row since today. With a jump host only ssh
+        // knows and a key kept off `~/.ssh`, General came back `form 440
+        // SCROLLS short by 38` at 585 — so 585 + 38 is 623, and 629 leaves
+        // six against the rounding in that read.
+        //
+        // **585 held only because nothing had ever opened the worst case.**
+        // `window-check.sh` seeded two groups with no jump host at all and
+        // no key of their own, so its fit arm measured the **shortest**
+        // shape this form takes and reported that it fits. It seeds both on
+        // every record now, so the 38 above is that arm's own reading.
+        //
+        // **A sheet is drawn at its taller tab's height on both**: one that
+        // changed height with the tab would move the tab control under the
+        // pointer, 7pt here. So the height follows whichever tab needs
+        // more, and which tab that is has now changed twice — Advanced when
+        // it gained two help lines on 2026-12-07, and General again today,
+        // its jump and Key rows having learned to double. Advanced fits at
+        // 440 and sits in 478, as General's 368 sat in 436 then: the slack
+        // belongs to the shorter tab and is not a band of nothing in
+        // either.
+        .frame(width: DialogSize.medium, height: SheetHeight.fitted(629, in: room.height))
         .onAppear { nameFocused = isNew }
         .confirmationDialog(
             "Delete \(group.name)?", isPresented: $confirmingDelete, titleVisibility: .visible

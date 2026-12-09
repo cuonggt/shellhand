@@ -98,7 +98,7 @@ struct HostEditorSheet: View {
     }
 
     /// What it gets, over the window it opens over.
-    private var height: CGFloat { SheetHeight.fitted(718, in: room.height) }
+    private var height: CGFloat { SheetHeight.fitted(770, in: room.height) }
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -150,6 +150,25 @@ struct HostEditorSheet: View {
         // Password rows collapsed into one, so 641 + 71 is 712 and 718
         // leaves six against the rounding in that read.
         //
+        // **770 since 2026-12-09, and measured against the worst case for
+        // the first time.** A row whose pop-up has Other… under it is drawn
+        // **two controls tall**, and this form has two such rows: the jump
+        // host since 2026-12-07 and the Key row since today. With a jump
+        // host only ssh knows and a key kept off `~/.ssh`, General came back
+        // `form 573 SCROLLS short by 46` at 718 — so 718 + 46 is 764, and
+        // 770 leaves six against the rounding in that read. Advanced is
+        // unaffected, fitting at the same 573: neither of its rows can
+        // double.
+        //
+        // **718 held only because nothing had ever opened the worst case.**
+        // `window-check.sh` seeded three hosts with no jump host at all and
+        // one key that `~/.ssh` really holds, so its fit arm measured the
+        // **shortest** shape this form takes and reported that it fits —
+        // through the jump pop-up of 2026-12-07, which cost 23pt, and the
+        // Key pop-up of today, which took it to 46. It seeds both on every
+        // record now, so the number above is that arm's own reading rather
+        // than a hand measurement.
+        //
         // 641 was 765 less the 124 the command's box and its spacing took at
         // `commandRoom`, which is the room the form was **guaranteed** under
         // the old layout — 492 — and fit in with about 28pt to spare. So the
@@ -166,14 +185,18 @@ struct HostEditorSheet: View {
         // instead of two, and the thing that gives way is the one with a
         // scroll bar to say so.
         //
-        // **And at 718 that is now the window's own default size**: 1106×720
-        // leaves 668 below its toolbar, so General scrolls there and fits
-        // only on a taller window — the README's 1220×798 gives 746. This
-        // editor has outgrown the sheet rather than been mis-measured: the
-        // rows it holds need more than a sheet centred on that window can
-        // ever be given. A window of its own is the answer and is planned;
-        // until then this is the honest state, and 718 is still strictly
-        // better than 641, which scrolled on every window.
+        // **And at 770 no window here gives it whole.** 1106×720, the
+        // window's own default, leaves 668 below its toolbar, and the
+        // README's 1220×798 leaves 746 — so in the worst case General
+        // scrolls on both, where at 718 it still fitted on the README's.
+        // Room of 786 is what holds it, which is a window about 840 tall.
+        // That is this editor having outgrown the sheet rather than having
+        // been mis-measured: the rows it holds need more than a sheet
+        // centred on that window can ever be given, and shrinking the
+        // number to fit the window would be measuring the sheet instead of
+        // the form. A window of its own is the answer and is planned; until
+        // then this is the honest state, and what gives way is the form,
+        // which has a scroll bar to say so.
         .frame(width: DialogSize.large, height: height)
         .onChange(of: previewKey) { tested = nil }
         .task(id: previewKey) {
