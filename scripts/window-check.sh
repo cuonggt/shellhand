@@ -5,8 +5,16 @@
 # sidebar flattens, the panes — but nothing checks that a real window, given a
 # real store, comes up and shows it. This drives the window the way a person
 # on the keyboard does, through System Events, against a scratch store it
-# seeds itself. It touches nothing of the user's: not their host list, not
+# seeds itself. It changes nothing of the user's: not their host list, not
 # their preferences, not their keychain.
+#
+# **One thing of theirs it reads.** Since the host keys follow `--db`
+# (2026-12-09), this run's scratch folder gets a `known_hosts` of its own,
+# seeded from `~/.ssh/known_hosts` as any first run's is - about 50KB of the
+# machines they trust, copied in, never written back, and thrown away with
+# the scratch directory. Said here because the line above used to claim
+# nothing of theirs was touched at all, and that stopped being true the day
+# the keys started following the store.
 #
 #   ./scripts/window-check.sh [--keep]
 #     --keep   leave the window open and the scratch directory behind

@@ -1451,10 +1451,13 @@ and it is a drive's rather than a user's: every run of `window-check.sh`,
 `readme-picture.sh` or a walk now copies the user's whole list of trusted
 machines into its scratch folder. It is a read of their file and never a
 write — theirs was last modified three days before any of this — and it
-goes with the scratch directory. Whether a `--db` run should seed at all
-is the question that is now open, and it is the same one from the other
-side: seeding is what keeps a real second list from re-asking, and not
-seeding is what would keep a drive off the user's file entirely.
+goes with the scratch directory. Whether a `--db` run should seed at all was put to
+the owner and answered the same day: **it keeps seeding.** The two sides
+were that seeding is what keeps a real second list from re-asking, and that
+not seeding is what would keep a drive off the user's file entirely — and a
+second list is a person's, where a drive is a few minutes of a scratch
+folder. So `window-check.sh`'s own header no longer claims it touches
+nothing of theirs without saying what it reads.
 
 **And one wording, named and left**: the host editor's subtitle reads "Empty
 fields come from the group above; the hints say which." on a host filed
