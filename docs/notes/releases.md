@@ -1349,6 +1349,61 @@ explain.
 spans four releases, and the two windows this release is *about* have never
 been walked — which is the least comfortable sentence in this file.
 
+**0.9.0 is the walk's own release**, published at `982fd50` with the feed
+and the cask on `1756356`. Six commits of its own, past the one that closed
+0.8.0 out, and four of those are the walk after 0.8.0 — which this release
+closes. Live on the release, the tag, the feed and the repository's cask;
+the tap's cask is committed and **not pushed**.
+
+What a user gets is four things, three of them found by looking at the app
+rather than by using it: the two manager dialogs no longer open with an
+orange warning that the record needs a name, "add a tag" is no longer drawn
+past the tag menu and clipped at the form's edge, and the note under Agent
+forwarding no longer says "this host" in the group editor, which has no
+host. The fourth was the owner's decision: **host keys follow `--db`**, so a
+copy run on a store of its own records them beside that store rather than in
+the user's own file, seeded from `~/.ssh/known_hosts` as a first run's is.
+
+**The release notes say it is a small release**, and say where it came from.
+That is worth keeping as a habit: a release whose whole content is a walk's
+findings reads as nothing happening unless the notes say that is what it is.
+
+**The owner ran the publishing sequence again**, as at 0.8.0 — the push, the
+release, and the feed-and-cask commit — so what came back here was a tree
+already clean with `Release 0.9.0` at its head.
+
+**Verified after publishing.** The tag names `982fd50` and the release's
+target is that commit in full; not a draft, not a prerelease. The published
+DMG, hashed as it streamed, is `c41591bc…`, which is the stapled DMG's own
+bytes and the cask's digest, all three equal. The app inside: 0.9.0 (28),
+stapled, accepted by Gatekeeper as `source=Notarized Developer ID` from
+`MN66F68NBY`, universal, hardened runtime, timestamped, `SUFeedURL` still
+the feed on `main`, no `SUEnableInstallerLauncherService`, `XPCServices`
+gone. The feed: three items, no deltas, every URL under its own version's
+prefix and each serving a 200 whose content-length equals its enclosure's;
+the 0.9.0 item carrying `sparkle:version` 28, `shortVersionString` 0.9.0 and
+`minimumSystemVersion` 26.0; and its `edSignature` reproduced byte for byte
+by re-signing with `--account shellhand`. The notes match the file but for a
+trailing newline. The DMG grew 3,463 bytes over 0.8.0's, which a changed
+string and a clamped layout explain.
+
+**And the tap was current this time**, which is the check doing its job
+rather than finding nothing: `git pull --ff-only` answered "Already up to
+date" against a clone that really was at 0.8.0, where the day before the
+same answer came from a ref nobody had fetched. The difference is that the
+fetch ran.
+
+**CI said less about this release than it should have.** Three runs in the
+day were cancelled rather than failed: two sat exactly 902 seconds without
+being assigned a runner and one was cancelled by the next push through
+`cancel-in-progress`. A cancelled run is reported as a **failed** one, with
+a conclusion of `failure` and a job carrying **zero steps** — which reads
+like a broken build until the step count is looked at. The green run on
+`1dba69d` covered everything but the agent-forwarding string and this bump.
+
+**A walk opens after this release** and closes with 0.10.0. The one it
+closes is below, and it left a full tab strip unwalked.
+
 ## The walk after 0.8.0
 
 Driven 2026-12-09 on a copy built apart in `build/walk`, 0.8.0 (27), against
