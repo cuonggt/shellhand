@@ -3,6 +3,28 @@
     <channel>
         <title>Shellhand</title>
         <item>
+            <title>0.10.0</title>
+            <pubDate>Thu, 10 Dec 2026 07:12:23 +0700</pubDate>
+            <sparkle:version>29</sparkle:version>
+            <sparkle:shortVersionString>0.10.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[**Cancelling an edit no longer blanks the form on its way out.** In the
+Identities and Snippets windows, Cancel emptied every field for the length
+of the closing animation and only then slid the dialog away — so it looked
+as though Cancel had wiped the record before closing it. Nothing was ever
+wiped: the dialog had let go of the record and was drawing a blank
+stand-in while it animated. It draws the record itself now, until it is
+gone.
+
+That is the whole of this release. It was reported by somebody using the
+app rather than found by the pass over the window this project does each
+release — which is worth saying, because it is a fault that only exists
+for the length of an animation, and a pass that works by photographing
+screens cannot see one.
+]]></description>
+            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.10.0/Shellhand-0.10.0.dmg" length="16203833" type="application/octet-stream" sparkle:edSignature="MsRgmE4TA31He2IdUUXqhjPK8KJ2tBJmsvyh7BN+Kw/2MAeVfcOuFSkfPs/rBSNhqtjTKccKI9OrE7TV8pAiCg=="/>
+        </item>
+        <item>
             <title>0.9.0</title>
             <pubDate>Thu, 10 Dec 2026 00:09:38 +0700</pubDate>
             <sparkle:version>28</sparkle:version>
@@ -87,14 +109,6 @@ for it now. On a window at its default size the editor is still capped to
 the room there is, as it has been since 0.1.7.
 ]]></description>
             <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.8.0/Shellhand-0.8.0.dmg" length="16197306" type="application/octet-stream" sparkle:edSignature="p9h9XiIaikfgV+ZBQoVDYMa237TjG44hxi1uYF624T4EHoDAQCR12/IOIJBn2Vcs/yy2s8oZU7nc1POxETbIAQ=="/>
-        </item>
-        <item>
-            <title>0.7.0</title>
-            <pubDate>Wed, 09 Dec 2026 20:35:40 +0700</pubDate>
-            <sparkle:version>26</sparkle:version>
-            <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/cuonggt/shellhand/releases/download/v0.7.0/Shellhand-0.7.0.dmg" length="16133016" type="application/octet-stream" sparkle:edSignature="oG9NZAJOaRa9FqqIK0ee4jvN6gfw5sJ0ZYs/euseyBn7PyGQ1mku1maW9VcwGiu6PcS+44xzHPewPIZmXdCUBA=="/>
         </item>
     </channel>
 </rss>
