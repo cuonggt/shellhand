@@ -354,6 +354,21 @@ nonisolated extension Host {
         ).spelled
     }
 
+    /// Where this host goes **and** where it is filed, in one line: the
+    /// sidebar's rows say it this way and so does the jump host dialog,
+    /// which needs it for the reason that dialog exists — two hosts of
+    /// similar names are told apart by where they are, not by their names.
+    ///
+    /// Shared rather than copied, for `destinationLine`'s own reason: a
+    /// second spelling of one thing is how five of them happened last time.
+    /// A host filed nowhere says its destination alone, as it does in the
+    /// sidebar.
+    func line(filedIn groupPath: String) -> String {
+        let path = groupPath.trimmingCharacters(in: .whitespaces)
+        guard !path.isEmpty else { return destinationLine }
+        return "\(destinationLine) · \(path)"
+    }
+
     /// The address alone, with the port when it is not 22, spelled the same.
     var addressLine: String {
         let port = effective.port

@@ -153,7 +153,17 @@ struct GroupEditorSheet: View {
         .frame(width: DialogSize.medium, height: SheetHeight.fitted(629, in: room.height))
         .onAppear { nameFocused = isNew }
         .sheet(isPresented: $pickingJump) {
-            JumpHostSheet(text: $group.proxyJump, hosts: sortedHosts)
+            // What inheriting gives goes in, so the dialog's first row can
+            // say what empty means here. Without it that row read "None"
+            // while the row that opened it read the inherited host in grey.
+            JumpHostSheet(
+                text: $group.proxyJump,
+                hosts: sortedHosts,
+                store: store,
+                subject: group.name,
+                about: "Every host under this group connects through it.",
+                inheriting: fromAbove.proxyJump,
+                inheritingFrom: fromAbove.proxyJumpFrom)
         }
         .confirmationDialog(
             "Delete \(group.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
@@ -467,7 +477,7 @@ struct GroupEditorSheet: View {
     /// came from.
     private func jumpRow(_ above: FromAbove) -> some View {
         let own = group.proxyJump.trimmingCharacters(in: .whitespaces)
-        let shown = own.isEmpty ? (above.proxyJump.isEmpty ? "None" : above.proxyJump) : own
+        let shown = JumpHostList.rowValue(own: group.proxyJump, inherited: above.proxyJump)
         return LabeledContent("Jump host") {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Button { pickingJump = true } label: {

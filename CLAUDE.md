@@ -1268,6 +1268,62 @@ credentials, which is most of it.
   place the two editors now differ in shape rather than in wording: the ask
   was for the group editor, and a dialog over the host editor's *window* is
   a different question from one over this sheet.
+
+  **The dialog's first row says what empty means in the record, and until
+  2026-12-10 it lied about it** (`JumpHostList.firstRow`, `rowValue`). Empty
+  means "ask above", so the editor's own row drew the inherited host in grey
+  — "bastion" — while the dialog it opened highlighted a row reading
+  **None**, which claims the group connects to nothing. One value, two
+  sentences, and the dialog's was the false one. The row reads
+  `Inherit — bastion` / `from Production` now, and `None` / `Connect to each
+  host directly` only where nothing is inherited. **Both sentences are lifted
+  out of the views and tested together**, since the fault was that they
+  disagreed and nothing could have noticed: `rowValue` is what the editor's
+  row shows and `firstRow` what the dialog's shows, and
+  `Tests/JumpHostListTests.swift` holds them to agreeing — with the
+  nothing-inherited case as the control, where **None is the right answer in
+  both** and a test that only forbade the word would pass over nothing. It
+  went unseen because a top-level group has nothing above it, so the two
+  agree exactly where most of them are. **There is still no way to say
+  "nothing, whatever the group above says"** — empty is the one spelling of
+  inherit, which is the third state agent forwarding keeps two positions for
+  and the startup snippet spells `Snippets.nothing`. Nobody has asked for it
+  here; this change only stops the dialog claiming the opposite.
+
+  **Four things came off the Proxyman reference the same day**, at the owner's
+  word, and each was already a rule this app keeps elsewhere: a **title** —
+  it opened as a bare list — and one line of what picking does; a **search**,
+  through `SidebarRows.matches`, where it listed every host you own
+  unfiltered; a **count** on the section header, as All Hosts, every group
+  and Ungrouped already count in the sidebar; and the **OS mark** on each
+  row, as every other host row draws it. The row's second line is
+  `Host.line(filedIn:)` — where the machine is, then where it is filed —
+  **shared with the sidebar rather than copied**, the sidebar's `HostRow`
+  having held its own private copy: a second spelling of one thing is how
+  `destinationLine` came to be written five ways. A host filed nowhere says
+  its destination alone, in both. **What was deliberately not taken is the
+  footer**: the reference puts Cancel at the far left and splits two custom
+  actions into the middle, where macOS puts the default button bottom-
+  trailing and both manager dialogs here already do.
+
+  **Other… is a band above the footer, not a row in the list.** As a
+  `TextField` inside a selectable `List` it scrolled away behind a long host
+  list and shared the arrow keys with the selection it sat in. Out of the
+  list it also takes this dialog's height out of play — the list is the only
+  part that scrolls now, so a height measured short shortens the list rather
+  than hiding the one way to reach a machine that is not yours, which is the
+  failure `DialogSize` records twice. **The keyboard opens in the list**, not
+  the search field, as the host window and the SFTP window each open in
+  theirs and for the same reason; a double-click chooses, through
+  `contextMenu(forSelectionType:)`'s `primaryAction` rather than a
+  `TapGesture(count: 2)`.
+
+  **None of it is driven.** The suite holds the rules — 12 tests, and the
+  two that are about the defect were watched failing against the shipped
+  behaviour before being kept, with `-only-testing` reading back `12 tests in
+  1 suite` so the identifier is known to have matched. What no test here
+  reaches is the dialog as drawn: `window-check.sh` has no arm for it, and
+  the opening height, **520**, is arithmetic rather than a measurement.
 - **Both editors' labels take one measured column** (`EditorLabel.column`,
   `EditorRowStyle`, 2026-12-07): a grouped `Form` splits a `LabeledContent`
   about half and half, and nothing in these editors asked for a width, so
@@ -1407,7 +1463,10 @@ credentials, which is most of it.
   shell's values 50.5pt left of a host's.
 - **A destination has one spelling, `Host.destinationLine`**, which is
   `QuickConnect.Destination.spelled`: the sidebar, the pane, the inspector,
-  ⌘K and the window's subtitle wrote it five ways. An inherited value says
+  ⌘K and the window's subtitle wrote it five ways. **`Host.line(filedIn:)`
+  is its sibling** (2026-12-10) — the destination, then where the host is
+  filed — shared by the sidebar's rows and the jump host dialog's, which is
+  where the second copy of it had started. An inherited value says
   "from Production", in the inspector as in the editors, and the command is
   read one argument a line (`HostPreview.lines`, drawn by `CommandLines`),
   a long value wrapping under itself rather than under its option — in the
@@ -3570,7 +3629,19 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is the host editor, reworked three times in one day**
+**The newest of it is the group editor's jump host dialog** (2026-12-10),
+reworked after Proxyman's "Add favorite app or domain": a title, a search
+through the sidebar's own `matches`, a count on the header, the OS mark on
+each row, and where the host is filed after its address. Reading it to
+propose the change turned up a defect nobody had seen — the dialog told a
+group that inherits a jump host that it connects to nothing — so the row
+that opens it and the row inside it are now one pair of rules, held to
+agreeing by the suite. Other… left the list for a band above the footer,
+which is what takes the dialog's height out of play. **It has not been
+looked at**: the suite is green at 1130 and `window-check.sh` has no arm for
+this dialog, so the 520 it opens at is arithmetic.
+
+**Before it was the host editor, reworked three times in one day**
 (2026-12-10, after 0.10.0 went out, all at the owner's word). The third pass
 is what the form looks like: **the fields are borderless with their words at
 the trailing edge**, as macOS draws a grouped form now, which reverses a rule

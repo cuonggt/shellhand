@@ -727,9 +727,11 @@ struct HostRow: View {
     }
 
     private var subtitle: String {
-        var parts = [host.destinationLine]
-        if showGroup, let group = store.group(host.groupId) { parts.append("· \(store.path(of: group))") }
-        return parts.joined(separator: " ")
+        host.line(filedIn: showGroup ? groupPath : "")
+    }
+
+    private var groupPath: String {
+        store.group(host.groupId).map { store.path(of: $0) } ?? ""
     }
 }
 
