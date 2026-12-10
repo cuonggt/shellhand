@@ -520,6 +520,22 @@ credentials, which is most of it.
   so it keeps its literal rather than being changed on a hunch.
   → [macOS was rewriting the script](docs/notes/snippets.md#macos-was-rewriting-the-script)
 
+- **Forcing one app into dark mode no longer works, so a dark drive moves
+  the Mac** (2026-12-11). `-AppleInterfaceStyle Dark` in the argument domain
+  still reaches the process — a probe reads `AppleInterfaceStyle=Dark` out of
+  `UserDefaults.standard` — but `NSApp.effectiveAppearance` stays
+  `NSAppearanceNameAqua`, so AppKit does not derive the appearance from that
+  default any more; writing it into the app's own domain fails for the same
+  reason, and both were driven before this was written down. **Read a light
+  screenshot as that, not as the flag not arriving**: the value is there and
+  the appearance is not. What is left is the system's own setting, through
+  System Events' `appearance preferences`, which means a dark photograph
+  flips the whole Mac for a minute — so set it from a trap that restores on
+  **any** exit, and record `AppleInterfaceStyleSwitchesAutomatically` too,
+  or a Mac on Auto comes back pinned. **Verify the theme from the picture**,
+  by sampling a ground rather than trusting the toggle: the two runs this
+  rule came from both reported success and both photographed a light window.
+
 - **`defaults import` merges, it does not replace**, so a drive that borrows
   the preference domain gives back every key the user had and **leaves behind
   any key it added that they did not** (2026-12-10). Measured: a scratch run
@@ -3714,11 +3730,14 @@ a string literal — the convention above says what that is and what the cure
 is. The drive is the arm in `window-check.sh`, on a group that inherits
 beside one that does not, and it earns its place on a build where **all 1130
 tests pass and the arm still fails**: the wiring from editor to dialog is
-what no unit test reaches. **Only light has been looked at.** Forcing a dark
-appearance failed twice, in the argument domain and in the app's own, and
-the dialog's ground read `rgb(255,255,255)` both times — so there is no dark
-reading, rather than a dark reading that passed. The 520 it opens at is
-still arithmetic.
+what no unit test reaches. **Both themes have been looked at**, the dark one
+after two failed attempts and a probe that said why (the convention below).
+Each is verified as the theme it claims by sampling the dialog's own ground
+rather than by eye: light `rgb(255,255,255)`, dark `rgb(42,40,38)` — the two
+earlier "dark" runs read white, so this is the difference between a dark
+reading and a dark reading that passed. The 520 it opens at is still
+arithmetic, and the arm covers what the dialog **says**, never Choose
+writing the value.
 
 **Before it was the host editor, reworked three times in one day**
 (2026-12-10, after 0.10.0 went out, all at the owner's word). The third pass
