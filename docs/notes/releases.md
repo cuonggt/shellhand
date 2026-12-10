@@ -1364,15 +1364,16 @@ keeps the last record it was editing now and offers `shown`, which every
 read the dialog makes **for drawing** goes through.
 
 **It was reported by the owner using the app, not found by the walk**, and
-that is the part worth keeping. A walk works by driving the window and
-photographing it, and this fault exists only for the length of an
-animation: the accessibility tree reports the sheet gone the instant Cancel
-lands, and two timed `screencapture` attempts and a burst of eight frames
-all came back with the dialog still whole — byte for byte identical, every
-one of them. **So it is pinned in the suite rather than driven**, and both
-new tests were watched failing against the old fallback before the fix was
-kept. If a later walk wants an instrument for this class of fault, that is
-the gap: nothing here can photograph a frame that lives 300ms.
+that is the part worth keeping: the fault exists only for the length of an
+animation, and the accessibility tree reports the sheet gone the instant
+Cancel lands. It is pinned in the suite, and both new tests were watched
+failing against the old fallback before the fix was kept.
+**What this entry said next was wrong, and the walk after 0.10.0 proved
+it**: it concluded from two timed `screencapture` attempts and a burst of
+eight identical frames that nothing here can photograph a frame that lives
+300ms. The frames were identical because **the click never landed**, not
+because the camera is too slow. The correction, and the shape that does
+work, are in that walk below.
 
 **The first two-digit minor, and it sorts right.** `generate_appcast`
 orders by the integer build rather than the version string, so 29 puts
@@ -1456,6 +1457,62 @@ like a broken build until the step count is looked at. The green run on
 
 **A walk opens after this release** and closes with 0.10.0. The one it
 closes is below, and it left a full tab strip unwalked.
+
+## The walk after 0.10.0
+
+Driven 2026-12-10 on a copy built apart in `build/walk`, 0.10.0 (29),
+against the usual seeded store. Two things were asked of it: the one
+surface the walk after 0.8.0 never reached, and the instrument the 0.10.0
+record said could not exist.
+
+**The instrument exists, and the record was wrong about it.** 0.10.0's
+entry said a frame that lives 300ms cannot be photographed here, on the
+evidence of two timed captures and a burst of eight frames that came back
+byte for byte identical. They were identical because **nothing happened**:
+`click.scpt` answers `NO-BUTTON` and goes on when the row has lost its
+selection, and — the real cause — an `osascript` started as `( … & )` is
+**killed when the shell command ends**, so the click that was supposed to
+race the camera never ran at all. Identical frames were read as "the camera
+cannot see it" when they meant "there was nothing to see".
+
+**The shape that works is the other way round**: the captures go in the
+**background** and the click in the **foreground**, with a `wait` on the
+capture loop, so the shell cannot end before either finishes. And the sheet
+count is read before and after, so a run that caught nothing says whether
+the click landed rather than leaving it to be assumed. Sixteen captures
+spanning the dismissal are enough: the frames are identical in runs of a
+dozen and then one or two differ, and those are the dismissal.
+
+**Both arms are photographed now.** On the shipped build, the odd frame
+shows the dialog fading with `switches` / `admin` / A password still drawn,
+the table showing through behind it. On a copy built with `shown` put back
+to `editing ?? Identity()`, the odd frame shows **the Edit dialog as an
+empty New identity form**: Name and User empty with their grey placeholders
+`operator` and `ubuntu`, "Logs in with" reset to A key on disk, Key None,
+and the new-identity line "This fills nothing in yet." That is exactly what
+was reported, and it is what the fix stops.
+
+**The tab strip walked clean**, which is what the walk after 0.8.0 left
+undone. Five sessions on the refusing host, at 1728pt and again at 1106:
+the Hosts tab stays outside the scrolling, the scrolled edge **fades**
+rather than shearing — "led-1" dissolving toward the Hosts tab, read at
+full resolution, since at a glance it looks square — each name is cut in
+the middle with its number whole, every session tab carries the mark for a
+connection that never opened, and the host's own sidebar row carries
+**none**, which is the rule that a list says where you are rather than what
+happened. The title bar reads `unfiled-1 (5) – admin@127.0.0.1:1 ·
+couldn't connect`.
+
+**Two things about this shell cost a cycle each.** `zsh` errors on an
+unmatched glob, so `rm -f $W/shots/f-*.png` with no matches **aborts the
+whole `&&` chain before anything runs** — which reads as a drive that did
+nothing. Use `find … -delete`. And `cat` is aliased to `bat` here, which
+decorates and paginates; name `/bin/cat` by path, as `sed` and `paste`
+already are.
+
+**Nothing in the app was found by this walk**, which is worth saying
+plainly: its two findings are about the instruments, and one of them is a
+correction to this file.
 
 ## The walk after 0.8.0
 
