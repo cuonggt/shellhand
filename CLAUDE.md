@@ -3705,9 +3705,20 @@ propose the change turned up a defect nobody had seen — the dialog told a
 group that inherits a jump host that it connects to nothing — so the row
 that opens it and the row inside it are now one pair of rules, held to
 agreeing by the suite. Other… left the list for a band above the footer,
-which is what takes the dialog's height out of play. **It has not been
-looked at**: the suite is green at 1130 and `window-check.sh` has no arm for
-this dialog, so the 520 it opens at is arithmetic.
+which is what takes the dialog's height out of play.
+
+**It was photographed and then driven** (2026-12-11), and both found
+something. The photograph found what no test can see a colour of: the
+Other… placeholder drawn as a live `mailto:` link, Markdown having autolinked
+a string literal — the convention above says what that is and what the cure
+is. The drive is the arm in `window-check.sh`, on a group that inherits
+beside one that does not, and it earns its place on a build where **all 1130
+tests pass and the arm still fails**: the wiring from editor to dialog is
+what no unit test reaches. **Only light has been looked at.** Forcing a dark
+appearance failed twice, in the argument domain and in the app's own, and
+the dialog's ground read `rgb(255,255,255)` both times — so there is no dark
+reading, rather than a dark reading that passed. The 520 it opens at is
+still arithmetic.
 
 **Before it was the host editor, reworked three times in one day**
 (2026-12-10, after 0.10.0 went out, all at the owner's word). The third pass
