@@ -84,13 +84,45 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
         self.key = key
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: Self.opening),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            styleMask: [.titled, .closable, .resizable, .miniaturizable,
+                        // The one that matters, as the Settings window
+                        // records: without it there is no glass, and setting
+                        // it afterwards through an `NSViewRepresentable` does
+                        // not hold — SwiftUI puts the window back as it had
+                        // it.
+                        .fullSizeContentView],
             backing: .buffered,
             defer: false)
         super.init(window: window)
 
-        // Named for the record, as the editor's own header names it.
+        // **The Settings window's chrome**, at the owner's word (2026-12-10):
+        // these three lines are that window's, copied, so the editor's title
+        // bar is the rounded translucent one macOS 26 draws rather than an
+        // opaque strip over a form.
+        //
+        // **Its title is still the record's**, where Settings titles itself
+        // by the pane it is showing. That is the one thing not copied, and
+        // deliberately: Settings is one window whose panes are what you are
+        // looking at, while this is one window **per host**, so "General"
+        // would name neither the host nor, with two open, which window you
+        // are in. The editor's own header names the record too, as Settings'
+        // does the pane.
         window.title = host.name.isEmpty ? "New Host" : host.name
+        window.toolbarStyle = .automatic
+        window.isMovableByWindowBackground = true
+        // **The title is in the content, not the bar**, at the owner's word
+        // (2026-12-10): the editor's own header already draws the record's
+        // name with a line under it saying where empty fields come from, so
+        // the bar repeating it centred was the same word twice.
+        //
+        // `title` is still set, and that matters for a reason the bar does
+        // not show: **AppKit lists a window in the Window menu by its
+        // title**, so hiding it here and leaving it unset would list this as
+        // nothing. Settings has the same split from the other side — its bar
+        // says the pane and `changeWindowsItem` puts "Settings" back in the
+        // menu.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         // Wider is harmless — the form takes the room — and narrower is not:
         // the form is `DialogSize.medium` exactly, which is where its
         // captions, its fields and the room kept for a field's menu were all

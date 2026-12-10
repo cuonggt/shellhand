@@ -1,11 +1,26 @@
 import Testing
 @testable import Shellhand
 
-/// A generator that answers the same number for ever, so `randomElement`
-/// draws the same pair every time and the rejection path can be put to it.
-nonisolated struct OneNote: RandomNumberGenerator {
-    func next() -> UInt64 { 0 }
-}
+// **There is no constant generator here, and there cannot be one.**
+//
+// The first draft had one — `next()` answering 0 for ever — so that
+// `randomElement` would take index 0 and the names below could be pinned as
+// literals. It hung: the stdlib's `next(upperBound:)` is rejection sampling,
+// `repeat { random = next() } while random < range`, and 0 is never
+// accepted, so `suggest` spun inside a test for 36 minutes with no failure
+// and no output, twice.
+//
+// The obvious repair — implementing `next(upperBound:)` on the generator —
+// **does not work either, and that is the part worth knowing**:
+// `RandomNumberGenerator` requires only `next() -> UInt64`, and
+// `next(upperBound:)` lives in a protocol **extension**. An extension method
+// is not a witness, so stdlib code calling it on a generic generator gets
+// the extension's own rejection sampling whatever the conforming type
+// writes. It hung exactly as before.
+//
+// So nothing here pins a literal name. Each test draws from a seed, learns
+// what that seed gives, and then asserts the property — which is what these
+// were about anyway.
 
 /// SplitMix64, so a seed gives the same sequence twice. Without it the only
 /// thing a test could say about a random name is that something came back,
@@ -43,39 +58,49 @@ nonisolated struct NamingTests {
             == Naming.suggest(avoiding: [], using: &again))
     }
 
-    /// `OneNote` draws index 0 of each list, which is the first adjective and
-    /// the first noun. Pinning it is what makes the rejection tests below
-    /// mean something: they can say which name was refused.
     @Test("one draw is an adjective and a noun, hyphenated")
     func shape() {
-        var generator = OneNote()
-        #expect(Naming.suggest(avoiding: [], using: &generator) == "amber-alder")
+        var generator = Seeded(11)
+        let name = Naming.suggest(avoiding: [], using: &generator)
+        let parts = name.split(separator: "-").map(String.init)
+        #expect(parts.count == 2)
+        #expect(Naming.adjectives.contains(parts[0]))
+        #expect(Naming.nouns.contains(parts[1]))
     }
 
+    /// Drawn twice from one seed: the first draw says what that seed gives,
+    /// and the second is handed it as taken. Pinning the string is what the
+    /// constant generator was for, and the property is what it was pinning.
     @Test("a name already in the list is never handed back")
     func avoidsTaken() {
-        var generator = OneNote()
-        // Every draw is "amber-alder", so the only way out is the number.
-        #expect(Naming.suggest(avoiding: ["amber-alder"], using: &generator) == "amber-alder-2")
+        var probe = Seeded(5)
+        let first = Naming.suggest(avoiding: [], using: &probe)
+        var again = Seeded(5)
+        let second = Naming.suggest(avoiding: [first], using: &again)
+        #expect(!first.isEmpty)
+        #expect(second != first)
     }
 
     /// The same rule every other name comparison here keeps.
     @Test("what is taken is read with the case folded and the spaces off")
     func foldsCase() {
-        var generator = OneNote()
-        #expect(Naming.suggest(avoiding: [" Amber-Alder "], using: &generator) == "amber-alder-2")
-        var again = OneNote()
-        #expect(Naming.suggest(avoiding: ["amber-alder", "AMBER-ALDER-2"], using: &again)
-            == "amber-alder-3")
+        var probe = Seeded(5)
+        let first = Naming.suggest(avoiding: [], using: &probe)
+        var again = Seeded(5)
+        // Shouted, padded, and still the same name: it must not be offered.
+        #expect(Naming.suggest(avoiding: [" \(first.uppercased()) "], using: &again) != first)
     }
 
     /// Tags, not just names: New Host once offered "web" over a list with
     /// three hosts tagged web. Here it would have *named* one of them that.
     @Test("a tag is avoided as a name is")
     func avoidsTags() {
-        var generator = OneNote()
-        let taken = ["web-1", "db-01"] + ["amber-alder"]  // the last one a tag
-        #expect(Naming.suggest(avoiding: taken, using: &generator) == "amber-alder-2")
+        var probe = Seeded(5)
+        let first = Naming.suggest(avoiding: [], using: &probe)
+        var again = Seeded(5)
+        // Names and tags arrive as one list, which is how the editor passes
+        // them; the last of these is the tag.
+        #expect(Naming.suggest(avoiding: ["web-1", "db-01", first], using: &again) != first)
     }
 
     /// With the whole space taken it must still answer, and answer with

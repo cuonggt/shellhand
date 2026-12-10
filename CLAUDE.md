@@ -2682,7 +2682,22 @@ credentials, which is most of it.
   captions' column, the room kept for a field's menu, where the fields end —
   so it is the floor and a wider window gives the room to the form. It is a
   window of its own (`HostEditorWindowController`), so those numbers are what
-  it **opens** at rather than what it is held to.
+  it **opens** at rather than what it is held to. **Its chrome is the
+  Settings window's**, at the owner's word (2026-12-10): the same three lines
+  on the window — `.fullSizeContentView` in the style mask, which is the one
+  that matters, `toolbarStyle = .automatic` and `isMovableByWindowBackground`
+  — so the title bar is the rounded translucent one macOS 26 draws. **The
+  title is in the content rather than the bar**, at the owner's word the same
+  day: `titleVisibility = .hidden` with a transparent bar, since the editor's
+  own header already draws the record's name over the line saying where empty
+  fields come from, and the bar repeating it centred was one word twice.
+  **`window.title` is still set** — AppKit lists a window in the Window menu
+  by its title, so hiding it and leaving it unset would list this as nothing.
+  Settings has the same split from the other side: its bar says the pane and
+  `changeWindowsItem` puts "Settings" back in the menu. **What does not match
+  the reference yet** is the sidebar running up behind the traffic lights:
+  Settings gets that from `NavigationSplitView`, and this editor's pane list
+  is in a plain stack, so the strip above it is the window's own ground.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
@@ -3304,6 +3319,25 @@ credentials, which is most of it.
   counter's trap above again in words that read even more like success. Read
   the count back whenever you narrow a run. Met 2026-12-06 driving a control
   for the suite audit.
+- **A generator whose `next()` is constant hangs the standard library, and
+  overriding `next(upperBound:)` does not save it** (2026-12-10). A test
+  helper answering 0 for ever, so that `randomElement` would take index 0 and
+  a name could be pinned as a literal, spun inside `Naming.suggest` for 36
+  minutes — twice — with no failure and no output: the bounded draw is
+  rejection sampling, `repeat { random = next() } while random < range`, and
+  0 is never accepted. **Implementing `next(upperBound:)` on the conforming
+  type changes nothing**: `RandomNumberGenerator` requires only `next() ->
+  UInt64`, the bounded call lives in a protocol **extension**, and an
+  extension method is not a witness — so stdlib code calling it on a generic
+  generator takes the extension's own loop whatever the type writes. Seed a
+  real generator (SplitMix64 is four lines), draw once to learn what the seed
+  gives, and assert the **property** rather than a literal. **A hung test
+  passes nothing and fails nothing**, which is this project's "passing on
+  silence" rule from a new direction: `xcodebuild` reported exit 0 because
+  the command line ended `; echo`, the only result bundle on disk was an
+  older run's, and that read back as 1109 green. Read the bundle's own
+  timestamp, and read the count: 1109 where the new tests should have taken
+  it past 1115 is the thing that gave it away.
 - **Sparkle's helpers are signed again by the release script**, not a build
   phase, which cannot be ordered after a package's frameworks are embedded; the
   app is then re-signed with `--preserve-metadata`.
