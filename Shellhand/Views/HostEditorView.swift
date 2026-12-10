@@ -496,17 +496,21 @@ struct HostEditorView: View {
     /// picked in the row above fills this in, and says so in that caption.
     /// How it proves who it is: a key on disk or a password, never both.
     ///
-    /// **Segmented, and starting where the fields start.** Two named answers
+    /// **Segmented, and hanging at the trailing edge.** Two named answers
     /// get a segmented control here — the shape agent forwarding was given up
-    /// for — and `alignment: .leading`, because a segmented control will not
-    /// stretch and `maxWidth: .infinity` alone centres it, which is what left
-    /// the Identities window's own "Logs in with" lined up with nothing.
+    /// for — and it is pinned with `.fixedSize()` before the frame, because a
+    /// segmented control will not stretch and `maxWidth: .infinity` alone
+    /// centres it, which is what left the Identities window's own copy of
+    /// this row lined up with nothing. It asked for `.leading` until
+    /// 2026-12-10, where every other control in these rows ends at the
+    /// right; it is **Credential** now, one word, at the owner's word the
+    /// same day.
     ///
     /// The row it hides keeps what was typed in it, so switching back
     /// restores it; what changes is only what reaches a connection
     /// (`Host.keyGiven`).
     private var logsInWithRow: some View {
-        LabeledContent("Logs in with") {
+        LabeledContent("Credential") {
             Picker("", selection: $host.logsInWith) {
                 ForEach(Identity.Kind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
@@ -514,12 +518,18 @@ struct HostEditorView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // A segmented control will not stretch, so `maxWidth` alone
+            // centres it in the room it does not use — `KeyPicker`'s trap,
+            // and the reason this asked for `.leading` until 2026-12-10.
+            // **It hangs at the trailing edge now**, at the owner's word,
+            // which is where every other control in these rows ends.
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
     private var userRow: some View {
-        LabeledContent("User") {
+        LabeledContent("Username") {
             // On the field's baseline, as `row` sets its rows.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 UserField(
@@ -578,16 +588,23 @@ struct HostEditorView: View {
             // label: centred, the stack's baseline was the caption's, and
             // the label stood 1.5pt above the field's words.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                // The field and the jump host's menu, or the menu's room, so
-                // every field in these rows ends at one edge.
+                // **The menu's room is kept only where a menu stands in
+                // it**, since 2026-12-10 and at the owner's word. It used to
+                // be kept beside every field in these rows, on the reasoning
+                // that the *fields* then ended at one edge with the menus
+                // beyond them — and what that did was leave the rows with no
+                // menu, the Key row here, ending 42 points short of every
+                // other control in the form: a pop-up or a field in a row
+                // the helper does not draw ends at the trailing edge, and
+                // this one stopped a menu's width before it. One edge is the
+                // row's trailing edge, and the last thing in a row reaches
+                // it, menu or not.
                 HStack(spacing: 6) {
                     content()
                     if let jump {
                         FieldMenu.room.overlay(alignment: .trailing) {
                             JumpHostMenu(text: jump, hosts: otherHosts)
                         }
-                    } else {
-                        FieldMenu.room
                     }
                 }
                 if let from = Self.shownFrom(from, set: set) {

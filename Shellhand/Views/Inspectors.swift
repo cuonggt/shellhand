@@ -98,7 +98,7 @@ struct GroupInspector: View {
                 // values 41.5pt left of what is passed down.
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 9) {
                     identity(above)
-                    given("User", own: group.user, picked: picked?.user ?? "",
+                    given("Username", own: group.user, picked: picked?.user ?? "",
                           above: above.user, from: above.userFrom)
                     given("Key", own: group.keyPath, picked: picked?.keyPath ?? "",
                           above: above.keyPath, from: above.keyPathFrom)
@@ -350,7 +350,7 @@ struct UnsavedHostInspector: View {
                 // the user. It gave the port a row of its own after the user.
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 9) {
                     ValueRow("Address", Self.addressLine(of: host))
-                    ValueRow("User", host.user)
+                    ValueRow("Username", host.user)
                 }
                 .font(.callout)
                 // What a listed host's inspector says as well: with two tabs

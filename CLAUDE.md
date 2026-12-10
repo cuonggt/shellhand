@@ -1252,6 +1252,22 @@ credentials, which is most of it.
   `user@bastion.example.com`, or a name out of your own ssh config, is a
   working jump host this app has never heard of — a pop-up of your hosts
   alone would have taken it away in silence.
+  **In the group editor it is a dialog since 2026-12-10** (`JumpHostSheet`),
+  at the owner's word: a button saying what the group goes through, opening
+  a list of your hosts where each row can say **where the machine is** as
+  well as what it is called, which is what tells two hosts of similar names
+  apart. **The button is the Colours row's**, at the owner's word the same
+  day — the words with `MenuArrows` beside them in a round bezel on a plain
+  button, the view `PaletteChoice` draws, reused rather than copied so the
+  bezel keeps the 3.5 points it holds in from the row's end. Both are a
+  value you choose in a dialog rather than from a menu, which is what makes
+  them one shape. Other… is the last section there, a field of its own, for the
+  reason above — and typing in it picks it, or the dialog would take a
+  machine and throw it away. It writes on Choose alone, so Escape leaves the
+  row as it was. **The host editor still has the pop-up**, which is the one
+  place the two editors now differ in shape rather than in wording: the ask
+  was for the group editor, and a dialog over the host editor's *window* is
+  a different question from one over this sheet.
 - **Both editors' labels take one measured column** (`EditorLabel.column`,
   `EditorRowStyle`, 2026-12-07): a grouped `Form` splits a `LabeledContent`
   about half and half, and nothing in these editors asked for a width, so
@@ -2879,6 +2895,36 @@ credentials, which is most of it.
 - **The group editor's tabs divide what a group is from what happens on its
   hosts**, and its Advanced tab shows `•` when anything there is set, the
   palette included.
+  **Its General tab was reworded and reshaped on 2026-12-10**, at the owner's
+  word, mostly by taking words out: the Name row's **asterisk is gone**,
+  since Save is greyed until there is a name and that says the same thing
+  where somebody is looking; **Inside is Group** in this row (File's New
+  Group Inside Production… keeps Inside, which is where a group *sits*); the
+  parent pop-up's empty answer is **None**, where it read "Nothing — a group
+  of its own"; the second section is **Authentication**, where it was
+  "Passed down, unless something beneath says otherwise"; and the button is
+  **Save** on a new group as well as an old one, where it was Add. **The
+  footer says only what is wrong** (`shownProblem`), as the host editor has
+  since earlier that day: a name not yet typed is said by the greyed Save
+  beside the empty row, while a name already taken, a group inside itself
+  and an ssh option that will not parse are still said in orange — so
+  `isUntouched` and the `needed` asterisk helper went with that line, and
+  `IdentityDialog`'s comment about the quiet-line rule points at
+  `SnippetDialog` now. **An identity picked disables the three rows it
+  fills** — Username, Credential and Key or Password — since the identity is
+  the login written once and a row still taking a value beside it was two
+  answers to one question; clearing the identity gives them back with
+  whatever was typed still in them. **And they show the identity's own
+  answers while it is picked** (`shownKind`, `shownKindChoice`), which the
+  first cut did not: the segmented control drew the *group's* answer and the
+  row under it followed that, so a group whose own answer was "a password"
+  showed a dead Password row beside an identity that logs in with a key —
+  a row nobody could type into for a password nothing would have used — and
+  the Key pop-up read "None" beside a caption crediting the identity for a
+  key it was not showing. Which row is drawn follows the identity now, and
+  the pop-up shows its key, without writing either into the group. **So a
+  group's own password is typed with no identity picked**, which is what
+  "an identity fills these in" means.
   → [the group editor](docs/notes/window.md#the-group-editor)
 - **Both editors are sized so that neither tab ever scrolls**, and sized for
   **editing** rather than for a new record: an editor opened on something has
@@ -3051,14 +3097,30 @@ credentials, which is most of it.
   the form sets the label: centred, the row's baseline was the caption's,
   and the label stood 1.5pt above the field's words. The captions stand in
   one column, as wide as the widest an editor shows (`FromCaption`), and
-  every such row keeps the room of the widest field menu beside its field
-  (`FieldMenu.room`: the jump host's, the tags' and the user's identities),
-  so the fields end at one edge: each caption at its
+  every such row keeps the room of the widest field menu **where a menu
+  stands in it** (`FieldMenu.room`: the jump host's and the tags'), so the
+  fields end at one edge: each caption at its
   own width, the jump host's field ended 2.5pt short of the key's above it —
   "from Production" against its menu and "from US" — near enough a line to
   read as a slip; and with the captions lined up and not the fields, the
   menu's arrow ended 7pt short of the key's border, a borderless menu
   padding its glyph.
+  **The room was kept beside every field in those rows until 2026-12-10**,
+  menu or no menu, on the reasoning that the *fields* then ended at one edge
+  with the menus beyond them. What it actually did was leave the rows with
+  no menu — the Key row in both editors, and the group editor's jump host
+  once that stopped being a pop-up — ending **42 points short** of every
+  other control in the form, since a pop-up or a field in a row the helper
+  does not draw ends at the trailing edge. Found by the owner looking at it.
+  The edge is the **row's** trailing edge now, and the last thing in a row
+  reaches it, menu or not. **`PasswordField` had it too**, found the same
+  way an hour later: its room holds the bin that forgets a password this Mac
+  keeps, and a record with none kept drew the room empty. There the room
+  follows **`keeps`** rather than whether the bin is drawn — the bin goes as
+  soon as something is typed, since what is typed replaces the one kept, and
+  a room that came and went with it would move the field 42 points sideways
+  under the person typing into it, where `keeps` is the record as it was
+  opened and cannot change while the editor is up.
   The user says it beside a line of its own, as the key does — "from
   Production", or "from the deploy identity" — where as part of Connect to
   it said it under the row for want of room, and before that said nothing
@@ -3121,7 +3183,14 @@ credentials, which is most of it.
   the fight the segmented "Logs in with" already lost once.
 - **One setting has one name** wherever it is shown: Jump host and Agent
   forwarding, in both editors and the inspectors, and Colours in Settings as
-  well. The host editor called the first two Through and Agent up to 0.1.5,
+  well. **Two were renamed on 2026-12-10**, at the owner's word, and the rule
+  is what carried each past the one editor it was asked about: **User is
+  Username** — both editors, the Identities table and dialog, and both
+  inspectors, with `EditorLabel.column`'s list of measured labels following
+  it — and **"Logs in with" is Credential**, one word asked for and this
+  one suggested, in both editors, the Identities table and its dialog. A
+  rename that stops at one of the places a setting is drawn is how a setting
+  comes to have two names. The host editor called the first two Through and Agent up to 0.1.5,
   and Settings the last Palette, under a header saying Colours, where an
   inspector's "System from Settings" sent you. **The jump host is typed or
   picked from your hosts in both editors** (`JumpHostField`,

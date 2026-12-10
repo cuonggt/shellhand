@@ -74,7 +74,7 @@ struct KeyPicker: View {
     var body: some View {
         // **The edge is the caller's**, for the reason on `aligned` above:
         // leading in the Identities dialog, where this form's controls start
-        // at the left and its "Logs in with" two rows up had to be told so
+        // at the left and its Credential row two rows up had to be told so
         // for the same reason, and trailing in the two record editors, whose
         // fields end on a common right edge.
         VStack(alignment: aligned, spacing: 6) {

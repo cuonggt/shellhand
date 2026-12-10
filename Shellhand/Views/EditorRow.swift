@@ -21,7 +21,7 @@ nonisolated enum EditorLabel {
     /// Every label either editor draws. Out here rather than counted by eye,
     /// so the column follows the labels instead of being remembered.
     static let all = [
-        "Name", "Connect to", "User", "Key", "Password", "Jump host", "Group", "Tags",
+        "Name", "Connect to", "Username", "Key", "Password", "Jump host", "Group", "Tags",
         "Colours", "Agent forwarding", "Startup snippet",
     ]
 

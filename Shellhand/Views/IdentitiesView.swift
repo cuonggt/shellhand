@@ -63,13 +63,13 @@ struct IdentitiesView: View {
                 Text(identity.name).lineLimit(1)
             }
             .width(min: 110, ideal: 150, max: 220)
-            TableColumn("User") { identity in
+            TableColumn("Username") { identity in
                 Text(identity.user.isEmpty ? "—" : identity.user)
                     .foregroundStyle(identity.user.isEmpty ? .tertiary : .secondary)
                     .lineLimit(1)
             }
             .width(min: 80, ideal: 110, max: 170)
-            TableColumn("Logs in with") { identity in
+            TableColumn("Credential") { identity in
                 Text(Self.logsInWith(identity))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -151,7 +151,7 @@ struct IdentitiesView: View {
     ///
     /// **And a More menu beside them, at the owner's word (2026-12-09)**,
     /// where this had argued one was wrong: a menu of two being a click to
-    /// open before a click to choose is why "Logs in with" is segmented, and
+    /// open before a click to choose is why Credential is segmented, and
     /// it is why Edit… is a button rather than *becoming* a menu. It is a
     /// weaker argument against a menu that stands **beside** the buttons and
     /// takes nothing away — it is where somebody who has not found the keys

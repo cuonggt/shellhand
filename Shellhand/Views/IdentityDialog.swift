@@ -21,7 +21,7 @@ struct IdentityDialog: View {
     private var store: HostStore { identities.store }
 
     /// A new identity nobody has typed into, which is told what it needs but
-    /// not **warned** — `GroupEditorSheet.isUntouched`'s rule, which this
+    /// not **warned** — `SnippetDialog.isUntouched`'s rule, which this
     /// window did not keep. Found by the walk after 0.8.0, photographed
     /// beside New host: both say a record needs a name before anything has
     /// been typed, and that one said it in grey with an info mark where this
@@ -73,7 +73,7 @@ struct IdentityDialog: View {
                         .labelsHidden()
                         .multilineTextAlignment(.leading)
                     }
-                    LabeledContent("User") {
+                    LabeledContent("Username") {
                         TextField("", text: identity.user, prompt: Text(
                             HostEditorView.userExample(
                                 avoiding: store.snapshot.identities.map(\.user)))
@@ -82,7 +82,7 @@ struct IdentityDialog: View {
                         .labelsHidden()
                         .multilineTextAlignment(.leading)
                     }
-                    LabeledContent("Logs in with") {
+                    LabeledContent("Credential") {
                         Picker("", selection: identity.kind) {
                             ForEach(Identity.Kind.allCases, id: \.self) { kind in
                                 Text(kind.title).tag(kind)

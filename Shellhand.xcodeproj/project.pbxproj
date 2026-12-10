@@ -136,6 +136,7 @@
 		8E23CA0238D0E009763C676A /* SettingsPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7641273D876FDBB807FCBED0 /* SettingsPanes.swift */; };
 		90B05B7092E0F280A22E9C0F /* Resolve.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8192A6AF313B243CB39AE9 /* Resolve.swift */; };
 		90D0957B423696CB8F482045 /* FilesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CBAF06EEAEC36794910612 /* FilesWindowController.swift */; };
+		9384D579528D9B091B774C95 /* JumpHostSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C05EC95FA723BB49267EC78 /* JumpHostSheet.swift */; };
 		944D829CC695E6F942818678 /* Selectable.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB08C1CB269C73C6583B79AD /* Selectable.swift */; };
 		94CDCF4487611DD7D0E0CE87 /* SFTPFolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B11BDA1B278165A7BB4747 /* SFTPFolderTests.swift */; };
 		958CA18DE32B07679F77ADAB /* SnippetsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62938150563EE23247D80C46 /* SnippetsModel.swift */; };
@@ -248,6 +249,7 @@
 		0985F94F2EA3F4723F856A87 /* TagsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagsTests.swift; sourceTree = "<group>"; };
 		0A763124084C72B0BAF2CD83 /* Route.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Route.swift; sourceTree = "<group>"; };
 		0AA9FDE0F20D80C5E32E04B5 /* LogsInWithTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsInWithTests.swift; sourceTree = "<group>"; };
+		0C05EC95FA723BB49267EC78 /* JumpHostSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpHostSheet.swift; sourceTree = "<group>"; };
 		0E8192A6AF313B243CB39AE9 /* Resolve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Resolve.swift; sourceTree = "<group>"; };
 		1067D48C871C2202CF2F0417 /* os-raspbian.svg */ = {isa = PBXFileReference; path = "os-raspbian.svg"; sourceTree = "<group>"; };
 		125F3BD4AF266D4EF8B03523 /* os-opensuse.svg */ = {isa = PBXFileReference; path = "os-opensuse.svg"; sourceTree = "<group>"; };
@@ -745,6 +747,7 @@
 				8DAFFE70024C0AFE57E75AD1 /* ImportSheet.swift */,
 				8EB5E90B6E796CD457848420 /* Inspectors.swift */,
 				62B7E2B9CD110DE3B22FAF37 /* JumpHostField.swift */,
+				0C05EC95FA723BB49267EC78 /* JumpHostSheet.swift */,
 				EE6F27D44C401DAFC8139309 /* KeyPicker.swift */,
 				A46987776580326EDD78B010 /* OnFill.swift */,
 				5FB89EF6BBD76A8206B7162E /* PalettePicker.swift */,
@@ -1039,6 +1042,7 @@
 				CDAFB463546EC02CCDB803D1 /* ImportSheet.swift in Sources */,
 				8D7C57DD0EAC29F99A9917AE /* Inspectors.swift in Sources */,
 				1ECA8EDAFB6E7A91A92E2E8D /* JumpHostField.swift in Sources */,
+				9384D579528D9B091B774C95 /* JumpHostSheet.swift in Sources */,
 				3F628B0837CC1EE9A232621E /* KeyPicker.swift in Sources */,
 				D663810AD0099B4993B550C9 /* Keychain.swift in Sources */,
 				74BA49E18E41F05E3AEF4D7C /* KnownHosts.swift in Sources */,

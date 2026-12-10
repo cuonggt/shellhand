@@ -33,6 +33,9 @@ struct GroupEditorSheet: View {
     /// as the host editor says it.
     @State private var saveFailure: String?
     @State private var tab: Tab = .general
+    /// Whether the jump host's dialog is up.
+    @State private var pickingJump = false
+
     @FocusState private var nameFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -149,6 +152,9 @@ struct GroupEditorSheet: View {
         // either.
         .frame(width: DialogSize.medium, height: SheetHeight.fitted(629, in: room.height))
         .onAppear { nameFocused = isNew }
+        .sheet(isPresented: $pickingJump) {
+            JumpHostSheet(text: $group.proxyJump, hosts: sortedHosts)
+        }
         .confirmationDialog(
             "Delete \(group.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
         ) {
@@ -219,11 +225,14 @@ struct GroupEditorSheet: View {
                         .editorField()
                         .focused($nameFocused)
                 } label: {
-                    needed("Name")
+                    // No asterisk, at the owner's word (2026-12-10): Add is
+                    // greyed until there is a name, which says the same
+                    // thing where somebody is looking.
+                    Text("Name")
                 }
-                LabeledContent("Inside") {
+                LabeledContent("Group") {
                     Picker("", selection: $group.parentId) {
-                        Text("Nothing — a group of its own").tag("")
+                        Text("None").tag("")
                         ForEach(possibleParents) { other in
                             Text(store.path(of: other)).tag(other.id)
                         }
@@ -232,7 +241,7 @@ struct GroupEditorSheet: View {
                 }
             }
 
-            Section("Passed down, unless something beneath says otherwise") {
+            Section("Authentication") {
                 // First, on a line of its own above the key, as in the host
                 // editor: who the hosts beneath log in as, typed or an
                 // identity picked, which fills the key in too.
@@ -242,26 +251,41 @@ struct GroupEditorSheet: View {
                         identityId: $group.identityId, user: $group.user,
                         identities: store.identitiesByName)
                 }
-                userRow(above)
-                logsInWithRow
-                // One or the other, as the host editor has it: the hidden
-                // row keeps what was typed in it, and only the chosen one
-                // reaches the hosts beneath.
-                if group.logsInWith == .key {
-                    let key = passedKey(above)
-                    row("Key", value: key.value, from: key.from,
-                        example: HostEditorView.keyExample(avoiding: keysInList),
-                        text: $group.keyPath, keys: SSHKeys.found())
-                } else {
-                    passwordRow(above)
+                // **An identity picked above fills these three in, so they
+                // are not typed into while one is**, at the owner's word
+                // (2026-12-10): the identity is the login written once, and
+                // a row that still took a value beside it was two answers
+                // to one question. Clearing the identity gives them back,
+                // with whatever was typed in them still there.
+                SwiftUI.Group {
+                    userRow(above)
+                    logsInWithRow
+                    // One or the other, as the host editor has it: the
+                    // hidden row keeps what was typed in it, and only the
+                    // chosen one reaches the hosts beneath — and **which of
+                    // the two is drawn follows the identity** where one is
+                    // picked, since the identity is what logs in then. A
+                    // group whose own answer was "a password" showed a
+                    // Password row, dead, beside an identity that logs in
+                    // with a key: a row nobody could type into for a
+                    // password nothing would have used.
+                    if shownKind == .key {
+                        let key = passedKey(above)
+                        row("Key", value: key.value, from: key.from,
+                            example: HostEditorView.keyExample(avoiding: keysInList),
+                            // The identity's own key stands in the pop-up
+                            // while one is picked, where the group's — empty,
+                            // since the identity is what fills it — read
+                            // "None" beside a caption crediting the identity
+                            // for a key it was not showing.
+                            text: picked.map { .constant($0.keyGiven) } ?? $group.keyPath,
+                            keys: SSHKeys.found())
+                    } else {
+                        passwordRow(above)
+                    }
                 }
-                row("Jump host", value: above.proxyJump, from: above.proxyJumpFrom,
-                    example: HostEditorView.jumpExample(
-                        avoiding: store.snapshot.hosts.map(\.name)),
-                    text: $group.proxyJump,
-                    picking: store.snapshot.hosts.sorted {
-                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
-                    })
+                .disabled(picked != nil)
+                jumpRow(above)
             }
         }
         .formStyle(.grouped)
@@ -318,13 +342,16 @@ struct GroupEditorSheet: View {
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // Said quietly while a new group has no name yet, as the host
-            // editor says it, where it was a warning before anything had
-            // been typed.
-            if let problem {
-                Label(problem, systemImage: isUntouched ? "info.circle" : "exclamationmark.triangle")
+            // **Only what is wrong**, at the owner's word (2026-12-10), as
+            // the host editor has said since earlier that day: a name that
+            // is merely missing is said by the greyed Save beside the empty
+            // row, where "A group needs a name." repeated what you could
+            // see. A name already taken, a group inside itself or an ssh
+            // option that will not parse are still said, in orange.
+            if let shownProblem {
+                Label(shownProblem, systemImage: "exclamationmark.triangle")
                     .font(.caption)
-                    .foregroundStyle(isUntouched ? Color.secondary : Color.orange)
+                    .foregroundStyle(Color.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
@@ -334,7 +361,7 @@ struct GroupEditorSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Add" : "Save") { save() }
+                Button("Save") { save() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(problem != nil || saving)
@@ -372,13 +399,13 @@ struct GroupEditorSheet: View {
     /// chosen. Where it came from is said beside the field rather than folded
     /// into that grey text, which is the shape the host editor settled on.
     ///
-    /// A field that names one of your hosts — the jump host — is `picking`
-    /// them, and offers them as the host editor's does.
+    /// The jump host is not one of these any more: it opens a dialog of its
+    /// own (`jumpRow`), so the `picking` parameter this used to take, and the
+    /// `JumpHostPicker` it drew, went with it.
     @ViewBuilder
     private func row(
         _ title: String, value: String, from: String,
-        example: String, text: Binding<String>, picking hosts: [Host]? = nil,
-        keys: [String]? = nil
+        example: String, text: Binding<String>, keys: [String]? = nil
     ) -> some View {
         LabeledContent(title) {
             // On the field's baseline, as the host editor's rows are: centred,
@@ -386,15 +413,12 @@ struct GroupEditorSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 // The field and the jump host's menu, or the menu's room, so
                 // every field in these rows ends at one edge.
+                // The menu's room is kept only where a menu stands in it,
+                // as the host editor's rows keep it — and nothing in this
+                // editor's rows does since the jump host left them, so the
+                // Key pop-up ends where every other control here ends.
                 HStack(spacing: 6) {
-                    if let hosts {
-                        // A pop-up of your hosts with Other… under it, as
-                        // the host editor has it: a jump host ssh knows and
-                        // this app does not is still a working one.
-                        JumpHostPicker(
-                            text: text, hosts: hosts,
-                            prompt: value.isEmpty ? example : value)
-                    } else if let keys {
+                    if let keys {
                         // A pop-up of the keys on this Mac, as the host
                         // editor and the Identities dialog have it. A group
                         // needs it as much as a host — Production handing
@@ -405,11 +429,9 @@ struct GroupEditorSheet: View {
                             path: text, found: keys,
                             prompt: value.isEmpty ? example : value,
                             aligned: .trailing)
-                        FieldMenu.room
                     } else {
                         TextField("", text: text, prompt: Text(value.isEmpty ? example : value))
                             .editorField()
-                        FieldMenu.room
                     }
                 }
                 if let from = Self.shownFrom(from, set: text.wrappedValue) {
@@ -421,20 +443,85 @@ struct GroupEditorSheet: View {
         }
     }
 
+    /// Your hosts, sorted as they are read.
+    private var sortedHosts: [Host] {
+        store.snapshot.hosts.sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    /// The jump host, picked from a dialog listing your hosts
+    /// (`JumpHostSheet`) rather than from a pop-up, at the owner's word
+    /// (2026-12-10).
+    ///
+    /// **It is drawn as the Colours row is**, at the owner's word: the words
+    /// with `MenuArrows` beside them in a round bezel, on a plain button —
+    /// the same control `PaletteChoice` uses to open the palette picker, and
+    /// for the same reason, since both are a value you choose in a dialog
+    /// rather than from a menu. Reusing that view rather than drawing a near
+    /// copy also keeps the 3.5 points it holds in from the row's end, which
+    /// is where the bezel beside Colours sits.
+    ///
+    /// The words say what the group would go through — its own in black, or
+    /// in grey what it inherits, as every other row here says where a value
+    /// came from.
+    private func jumpRow(_ above: FromAbove) -> some View {
+        let own = group.proxyJump.trimmingCharacters(in: .whitespaces)
+        let shown = own.isEmpty ? (above.proxyJump.isEmpty ? "None" : above.proxyJump) : own
+        return LabeledContent("Jump host") {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Button { pickingJump = true } label: {
+                    HStack(spacing: 7) {
+                        Text(shown)
+                            .foregroundStyle(own.isEmpty ? Color.secondary : Color.primary)
+                        MenuArrows()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Pick one of your hosts, or a machine only ssh knows")
+                .accessibilityLabel("Jump host: \(shown)")
+                if let from = Self.shownFrom(above.proxyJumpFrom, set: group.proxyJump) {
+                    FromCaption(from: from, among: shownFroms,
+                                help: "Inherited from \(from). Pick one here to set it "
+                                    + "for everything under this group.")
+                }
+            }
+        }
+    }
+
     /// How the hosts beneath prove who they are, where they say nothing
     /// themselves: a key on disk or a password, never both. Segmented and
     /// leading, as the host editor's is and for the reason recorded there.
     private var logsInWithRow: some View {
-        LabeledContent("Logs in with") {
-            Picker("", selection: $group.logsInWith) {
+        LabeledContent("Credential") {
+            Picker("", selection: shownKindChoice) {
                 ForEach(Identity.Kind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // A segmented control will not stretch, so `maxWidth` alone
+            // centres it in the room it does not use — `KeyPicker`'s trap,
+            // and the reason this asked for `.leading` until 2026-12-10.
+            // **It hangs at the trailing edge now**, at the owner's word,
+            // which is where every other control in these rows ends.
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    /// How the hosts beneath prove who they are **as the form stands**: the
+    /// identity's answer where one is picked, since that is what logs in
+    /// then, and the group's own otherwise.
+    private var shownKind: Identity.Kind { picked?.kind ?? group.logsInWith }
+
+    /// The same as a binding, so the segmented control draws the identity's
+    /// answer without writing it into the group: the rows an identity fills
+    /// are disabled, and a disabled control still needs something to show.
+    private var shownKindChoice: Binding<Identity.Kind> {
+        picked.map { identity in .constant(identity.kind) } ?? $group.logsInWith
     }
 
     /// Who the hosts beneath log in as, on a line of its own above the key:
@@ -442,7 +529,7 @@ struct GroupEditorSheet: View {
     /// editor has it, with where an inherited user comes from beside it.
     private func userRow(_ above: FromAbove) -> some View {
         let user = passedUser(above)
-        return LabeledContent("User") {
+        return LabeledContent("Username") {
             // On the field's baseline, as `row` sets its rows.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 UserField(
@@ -582,16 +669,6 @@ struct GroupEditorSheet: View {
         ].compactMap { $0 }
     }
 
-    /// A label for something that has to be filled in.
-    private func needed(_ title: String) -> some View {
-        HStack(spacing: 2) {
-            Text(title)
-            Text("*")
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("required")
-        }
-    }
-
     /// What the hosts under this group would come up in if it chose nothing.
     private func inheritedTheme(_ above: FromAbove) -> String {
         let (name, from) = above.paletteParts
@@ -614,9 +691,15 @@ struct GroupEditorSheet: View {
             || !SSHOptionsField.parse(optionsText).isEmpty
     }
 
-    /// A new group nobody has named yet: what it needs is said, but not as a
-    /// warning.
-    private var isUntouched: Bool { isNew && group.name.isEmpty }
+    /// What the footer says, which is **only what is wrong**: a name
+    /// already taken, a group inside itself, an ssh option that will not
+    /// parse. A name that is simply not typed yet is not said at all — the
+    /// row is on screen beside a greyed Save — which is the rule the host
+    /// editor took the same day.
+    private var shownProblem: String? {
+        guard !group.name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return problem
+    }
 
     private var problem: String? {
         var asSaved = group

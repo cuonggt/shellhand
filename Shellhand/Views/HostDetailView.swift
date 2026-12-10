@@ -147,7 +147,7 @@ struct HostDetailView: View {
                         ValueRow("Identity", host.effective.identity,
                                  from: host.effective.identityFrom)
                     }
-                    ValueRow("User", host.effective.user, from: host.effective.userFrom)
+                    ValueRow("Username", host.effective.user, from: host.effective.userFrom)
                     ValueRow("Key", host.effective.keyPath, from: host.effective.keyPathFrom)
                     // Only where one reaches it, and never more than that one
                     // is kept: the password is the keychain's, not the

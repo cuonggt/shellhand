@@ -5,7 +5,7 @@ import SwiftUI
 /// **Its own row, never inside the `LabeledContent`.** A grouped form
 /// trailing-aligns what it is handed, so a caption put in the value column
 /// comes out right-aligned — and leading-aligning the stack to fix that drags
-/// the control over with it, which is the fight the "Logs in with" segmented
+/// the control over with it, which is the fight the Credential segmented
 /// control already lost once. As a row of its own it sits at the form's
 /// leading edge, under the control it is about, and moves nothing.
 ///

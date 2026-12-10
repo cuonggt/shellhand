@@ -22,15 +22,28 @@ struct PasswordField: View {
     let inherited: Bool
 
     var body: some View {
-        // The field, then the room every field's menu stands in, as the
-        // jump host's row has them, so it ends where the key's ends.
+        // The field, and the room a menu stands in **only where this row
+        // has one**: the bin, which is there for a record that keeps a
+        // password of its own. Kept beside every password field, as it was
+        // until 2026-12-10, it left this field ending 42 points short of
+        // every other field in the form — the same stale room the Key row
+        // had, found the same day by the owner looking at it.
+        //
+        // **It follows `keeps`, not whether the control is drawn.** The bin
+        // goes as soon as something is typed, since what is typed replaces
+        // the one kept, and a room that came and went with it would move the
+        // field 42 points sideways under the person typing into it. `keeps`
+        // is the record as it was opened, so it cannot change while the
+        // editor is up.
         HStack(spacing: 6) {
             SecureField("", text: $typed, prompt: Text(
                 Self.prompt(keeps: keeps, forgetting: forgetting, inherited: inherited)))
                 .editorField()
                 .help("Kept in this Mac's keychain, never in the list or its export. A "
                     + "terminal tab types it when ssh asks for it, once, and SFTP hands it over.")
-            FieldMenu.room.overlay(alignment: .trailing) { control }
+            if keeps {
+                FieldMenu.room.overlay(alignment: .trailing) { control }
+            }
         }
     }
 
