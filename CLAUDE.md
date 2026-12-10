@@ -2628,10 +2628,20 @@ credentials, which is most of it.
   the glass shows through** instead of an opaque sheet painted over it, and
   `.contentMargins(.top, 8, for: .scrollContent)` to keep the first section
   off the toolbar.
-- The detail pane's `.navigationTitle` becomes the **window** title, so the
-  title bar says which pane you are on rather than "Settings". That is what
-  System Settings does, and `window.title` set in the controller is
-  overridden by it. **The Window menu lists it as Settings all the same**
+- **An `NSHostingController` owns its window's title**, and that is why the
+  detail pane's `.navigationTitle` becomes the **window** title: it bridges
+  the scene by default — `sceneBridgingOptions` reads **3**, `.title` and
+  `.toolbars` — so `window.title` set in a controller is not merely
+  overridden, it is **wiped to the empty string**, and a window whose view
+  sets no title draws none at all. Measured 2026-12-10, after the host
+  editor shipped a build with `window.title` set, the bar visible and
+  nothing in it: probed with a hosting controller round a view of that
+  shape, the title field reads `'' hidden=false alpha=1.0`, and with a
+  `.navigationTitle` on the root view it reads the name. **So a window made
+  this way is titled from its view**, Settings by its pane and the host
+  editor by its record (`HostEditorView`'s `.navigationTitle`, which follows
+  the Name field). Settings titling itself after the pane is what System
+  Settings does. **The Window menu lists it as Settings all the same**
   (`NSApp.changeWindowsItem`, put back whenever the title changes, since
   AppKit lists a window afresh by its title): by the pane's name it read
   "SFTP" on its SFTP pane, beside the SFTP window.
@@ -2688,9 +2698,12 @@ credentials, which is most of it.
   that matters, `toolbarStyle = .automatic` and `isMovableByWindowBackground`
   — so the title bar is the rounded translucent one macOS 26 draws. **The title is the
   bar's, drawn by macOS**, at the owner's word and after three tries at the
-  other thing the same day: `title` set, nothing hidden and no transparent
-  bar, exactly as Settings has it — which is also what the Window menu lists
-  it by. In between it was `titleVisibility = .hidden` with the record's name
+  other thing the same day: nothing hidden and no transparent bar, exactly
+  as Settings has it. **It is set by the view**, since a hosting controller
+  wipes a title the controller assigns (above) — which is one of the two
+  faults that shipped a build with an empty bar; the other was a tidying
+  edit that swallowed `title`, `toolbarStyle` and
+  `isMovableByWindowBackground` whole, and compiled. In between it was `titleVisibility = .hidden` with the record's name
   drawn in the content, first as a `.headline` and then, the hosting
   controller given **no safe area** (`safeAreaRegions = []`) so the column's
   top was the window's top, as a 22-point bold pane title in the bar's own

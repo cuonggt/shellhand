@@ -202,6 +202,14 @@ struct HostEditorView: View {
             Divider()
             footer
         }
+        // **The window's title is set here, not in the controller**: an
+        // `NSHostingController` bridges the title, so SwiftUI owns it and
+        // anything the controller assigns is wiped to nothing — which is
+        // why this window drew no title at all for one build. It names the
+        // record, as Settings' title names the pane it is showing, and it
+        // follows the Name field, since what the window is about is whatever
+        // is being typed into it.
+        .navigationTitle(host.name.isEmpty ? (isNew ? "New Host" : "Host") : host.name)
         // **One height for both tabs, and it is the window's.** As a sheet
         // this was drawn at the taller tab's height on both, because a sheet
         // is centred on its window and one that changed height with the tab

@@ -95,23 +95,25 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
             defer: false)
         super.init(window: window)
 
-        // **The Settings window's chrome, title and all**, at the owner's
-        // word (2026-12-10): these three lines are that window's, copied, so
-        // the bar is the rounded translucent one macOS 26 draws and the name
-        // is centred in it at the size this platform draws a title at.
-        // Nothing is hidden and the bar is not made transparent, which is
-        // the whole of what Settings does.
+        // **The Settings window's chrome**, at the owner's word
+        // (2026-12-10): these two lines are that window's, beside the
+        // `.fullSizeContentView` above. Nothing is hidden and the bar is not
+        // made transparent, which is the whole of what Settings does.
+        window.toolbarStyle = .automatic
+        window.isMovableByWindowBackground = true
+        // **The title is set in the view and not here, which is a
+        // measurement rather than a preference.** An `NSHostingController`
+        // bridges the scene's title by default — `sceneBridgingOptions`
+        // reads **3**, `.title` and `.toolbars` — so SwiftUI owns this
+        // window's title and **wipes whatever the controller assigned, to
+        // the empty string**. This window carried `window.title`, a visible
+        // title bar and an opaque one, and drew no title at all for exactly
+        // that reason: probed with a hosting controller round a view of this
+        // shape, the title field reads `'' hidden=false alpha=1.0`, and with
+        // a `.navigationTitle` on the root view it reads the name. So
+        // `HostEditorView` sets it, and the Window menu lists this window by
+        // what it sets.
         //
-        // **The title is the record's**, where Settings names itself after
-        // the pane it is showing: this is one window **per host**, so a
-        // fixed word would name neither the host nor, with two open, which
-        // window you are in. It is what the **Window menu** lists this by as
-        // well.
-        //
-        // For a few hours that day the bar was hidden and the name was drawn
-        // in the content instead, which took three sizes and never looked
-        // like a window title. It is set once, when the editor opens, so
-        // renaming a host does not move the bar under the person typing.
         // Wider is harmless — the form takes the room — and narrower is not:
         // the form is `DialogSize.medium` exactly, which is where its
         // captions, its fields and the room kept for a field's menu were all
