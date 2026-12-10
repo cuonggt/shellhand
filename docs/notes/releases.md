@@ -1349,6 +1349,59 @@ explain.
 spans four releases, and the two windows this release is *about* have never
 been walked — which is the least comfortable sentence in this file.
 
+**0.10.0 is one fix**, published at `eb0bdbb` with the feed and the cask on
+`c80dfa0`. Two commits of its own, past the one that closed 0.9.0 out. Live
+on the release, the tag, the feed, the repository's cask **and the tap**,
+all pushed.
+
+Cancelling an edit in either manager window emptied every field for the
+length of the closing animation and only then slid the dialog away, so
+Cancel read as having wiped the record before closing it. Nothing was ever
+wiped: the sheet is held up by `editing != nil`, Cancel sets that to nil,
+and SwiftUI goes on drawing the sheet's content until the animation ends —
+with the binding's `get` falling back to a fresh blank record. Each model
+keeps the last record it was editing now and offers `shown`, which every
+read the dialog makes **for drawing** goes through.
+
+**It was reported by the owner using the app, not found by the walk**, and
+that is the part worth keeping. A walk works by driving the window and
+photographing it, and this fault exists only for the length of an
+animation: the accessibility tree reports the sheet gone the instant Cancel
+lands, and two timed `screencapture` attempts and a burst of eight frames
+all came back with the dialog still whole — byte for byte identical, every
+one of them. **So it is pinned in the suite rather than driven**, and both
+new tests were watched failing against the old fallback before the fix was
+kept. If a later walk wants an instrument for this class of fault, that is
+the gap: nothing here can photograph a frame that lives 300ms.
+
+**The first two-digit minor, and it sorts right.** `generate_appcast`
+orders by the integer build rather than the version string, so 29 puts
+0.10.0 above 0.9.0 — read off the file and again off `main` through the
+CDN, where the newest item is 0.10.0 and not 0.9.0. A feed ordered by the
+string would have offered 0.9.0 to everybody for ever.
+
+**Verified after publishing.** The tag names `eb0bdbb` and the release's
+target is that commit in full; not a draft, not a prerelease. The published
+DMG, hashed as it streamed, is `4a7135ef…` — the stapled DMG's own bytes and
+the cask's digest, all three equal, and not the dry run's `af42fa4f…`,
+since stapling changes the bytes. The app inside: 0.10.0 (29), stapled,
+accepted by Gatekeeper as `source=Notarized Developer ID` from
+`MN66F68NBY`, universal, hardened runtime, timestamped, `SUFeedURL` still
+the feed on `main`, no `SUEnableInstallerLauncherService`, `XPCServices`
+gone. The feed: three items, no deltas, every URL under its own version's
+prefix and each serving a 200 whose content-length equals its enclosure's;
+its `edSignature` reproduced byte for byte by re-signing with
+`--account shellhand`. The notes match the file but for a trailing newline.
+
+**This is the first release published from the assistant's side**: the
+owner ran the notarized run in a terminal, as the rule says, and handed
+back the block it printed — the release, the feed-and-cask commit, the tap
+and the checks were done here. 0.8.0 and 0.9.0 the owner did both halves.
+
+**No walk ran for this cycle**, so the one 0.9.0 opened closes with a
+release whose only finding came from somebody using the app. A walk opens
+after this one.
+
 **0.9.0 is the walk's own release**, published at `982fd50` with the feed
 and the cask on `1756356`. Six commits of its own, past the one that closed
 0.8.0 out, and four of those are the walk after 0.8.0 — which this release
