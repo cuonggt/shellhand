@@ -28,7 +28,8 @@ struct IdentityDialog: View {
     /// said it in orange with a triangle. A warning before anyone has had
     /// the chance to give a name is nagging, whichever window draws it.
     private var isUntouched: Bool {
-        guard identities.isNew, let draft = identities.editing else { return false }
+        guard identities.isNew else { return false }
+        let draft = identities.shown
         return draft.name.isEmpty && draft.user.isEmpty && draft.keyPath.isEmpty
     }
 
@@ -36,7 +37,7 @@ struct IdentityDialog: View {
     /// the button at the foot is pressed.
     private var identity: Binding<Identity> {
         Binding(
-            get: { identities.editing ?? Identity() },
+            get: { identities.shown },
             // **Dropped once there is nothing being edited.** A text field
             // commits its value as it loses focus, which happens *after*
             // Cancel or Save has set `editing` to nil — and that write put a

@@ -29,7 +29,17 @@ final class SnippetsModel {
 
     /// The one being filled in, and nil when no dialog is up. A copy: nothing
     /// it holds reaches the store until Add or Save.
-    var editing: Snippet?
+    var editing: Snippet? {
+        didSet { if let editing { lastShown = editing } }
+    }
+
+    /// The last record this was editing — what the dialog draws while the
+    /// sheet dismisses, for the reason `IdentitiesModel.lastShown` gives.
+    private var lastShown = Snippet()
+
+    /// What the dialog draws: what is being edited, or the last thing that
+    /// was while the sheet is on its way out.
+    var shown: Snippet { editing ?? lastShown }
 
     /// Whether the dialog is making one or changing one, which is the whole
     /// of the difference between them — the fields are the same.

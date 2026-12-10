@@ -11,6 +11,39 @@ import Testing
 /// deletion says, what the file carries, and the store's own writes.
 @Suite("Identities")
 nonisolated struct IdentityTests {
+    /// **The dialog outlives `editing` by one animation.** Cancel sets it to
+    /// nil and the sheet begins to dismiss, but SwiftUI goes on drawing the
+    /// sheet's content until the animation ends — so a form bound to
+    /// `editing ?? Identity()` emptied itself on screen and only then slid
+    /// away, which reads as Cancel having wiped the record before closing.
+    /// Reported by the owner, 2026-12-10.
+    ///
+    /// It is pinned here rather than driven, because the frame it is about
+    /// is shorter than anything that can photograph it: the accessibility
+    /// tree reports the sheet gone the instant Cancel lands, and a
+    /// `screencapture` started beside the click arrives after the animation
+    /// either way — eight frames in a burst came back byte for byte the
+    /// same. What can be held is the rule the drawing reads.
+    @MainActor
+    @Test("what the dialog draws survives the record being let go")
+    func shownOutlivesEditing() {
+        let model = IdentitiesModel(
+            store: HostStore(dbPath: TestScratch.database("identities-shown.sqlite")))
+        model.editing = deploy
+        #expect(model.shown == deploy)
+        // Every keystroke writes through `editing`, and the last one is what
+        // the dismissal draws.
+        var typed = deploy
+        typed.name = "deployed"
+        model.editing = typed
+        #expect(model.shown == typed)
+        // Cancel. The record is let go — and the dialog still has something
+        // to draw while it goes away.
+        model.cancel()
+        #expect(model.editing == nil)
+        #expect(model.shown == typed, "a blank here is the form emptying on screen")
+    }
+
     private let deploy = Identity(
         id: "i1", name: "deploy", user: "deploy", keyPath: "~/.ssh/id_ed25519")
     private let operatorID = Identity(id: "i2", name: "operator", user: "ops")

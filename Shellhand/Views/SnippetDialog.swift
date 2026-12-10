@@ -23,7 +23,8 @@ struct SnippetDialog: View {
     /// beside this one now does. The walk after 0.8.0 found the same orange
     /// triangle here, before a key had been pressed.
     private var isUntouched: Bool {
-        guard snippets.isNew, let draft = snippets.editing else { return false }
+        guard snippets.isNew else { return false }
+        let draft = snippets.shown
         return draft.name.isEmpty && draft.script.isEmpty
     }
 
@@ -31,7 +32,7 @@ struct SnippetDialog: View {
     /// the button at the foot is pressed.
     private var snippet: Binding<Snippet> {
         Binding(
-            get: { snippets.editing ?? Snippet() },
+            get: { snippets.shown },
             // **Dropped once there is nothing being edited.** A text field
             // commits its value as it loses focus, which happens *after*
             // Cancel or Save has set `editing` to nil — and that write put a

@@ -159,6 +159,22 @@ nonisolated struct SnippetsTests {
         #expect(!tmux.saysNothing)
     }
 
+    /// The same rule the identities dialog keeps, for the same reason: what
+    /// the sheet draws while it dismisses is the record it was editing, not
+    /// a blank one. → `IdentityTests.shownOutlivesEditing`.
+    @MainActor
+    @Test("what the snippet dialog draws survives the record being let go")
+    func shownOutlivesEditing() {
+        let model = SnippetsModel(
+            store: HostStore(dbPath: TestScratch.database("snippets-shown.sqlite")))
+        let snippet = Snippet(id: "s1", name: "attach tmux", script: "tmux attach")
+        model.editing = snippet
+        #expect(model.shown == snippet)
+        model.cancel()
+        #expect(model.editing == nil)
+        #expect(model.shown == snippet, "a blank here is the form emptying on screen")
+    }
+
     @Test("the footer names the same three keys the Identities footer does")
     func keyHintsMatchIdentities() {
         // **The two windows have the same three actions now**, so they have

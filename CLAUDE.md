@@ -3159,6 +3159,23 @@ credentials, which is most of it.
   again. **Driven both ways the same day** — with the guard taken out the
   same run reads `afterEscape=1` and the sheet says "An identity needs a
   name.", which is the blank form itself.
+  **And the dialog outlives `editing` by one animation** (2026-12-10,
+  reported by the owner): Cancel sets it to nil, the sheet begins to
+  dismiss, and SwiftUI goes on drawing the sheet's content until the
+  animation ends — so a form whose binding read `editing ?? Identity()`
+  **emptied itself on screen and only then slid away**, which reads as
+  Cancel having wiped the record before closing it. Each model keeps the
+  last record it was editing (`lastShown`) and offers `shown`, which is
+  what every read the dialog makes **for drawing** goes through; only the
+  binding's `set` still asks `editing`, since that one is about whether a
+  write is still wanted rather than about what to put on the screen.
+  **It is pinned in the suite rather than driven**, because the frame is
+  shorter than anything here can photograph: the accessibility tree reports
+  the sheet gone the instant Cancel lands, and a `screencapture` started
+  beside the click arrives after the animation either way — two tries and a
+  burst of eight frames came back byte for byte the same, all of them the
+  dialog still whole. Both tests were watched failing against the old
+  fallback before the fix was kept.
 - **A button whose label is a stack needs `.accessibilityLabel`**, placed
   before its background and border — never `.accessibilityElement(children:
   .ignore)`, which leaves a button that does nothing when pressed.

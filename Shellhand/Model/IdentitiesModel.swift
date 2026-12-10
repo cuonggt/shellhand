@@ -25,7 +25,25 @@ final class IdentitiesModel {
 
     /// The one being filled in, and nil when no dialog is up. A copy: nothing
     /// it holds reaches the store until Add or Save.
-    var editing: Identity?
+    var editing: Identity? {
+        didSet { if let editing { lastShown = editing } }
+    }
+
+    /// The last record this was editing, kept for one reason: **the dialog
+    /// outlives `editing` by one animation.** Cancel sets that to nil, the
+    /// sheet begins to dismiss, and SwiftUI goes on drawing its content
+    /// until the animation ends — so a form bound to `editing ?? Identity()`
+    /// emptied itself on screen and only then slid away, which reads as
+    /// Cancel having wiped the record before closing it. Reported by the
+    /// owner, 2026-12-10.
+    private var lastShown = Identity()
+
+    /// What the dialog draws: what is being edited, or — while the sheet is
+    /// on its way out — the last thing that was. **Every read the dialog
+    /// makes for drawing goes through this**, and only the binding's `set`
+    /// still asks `editing`, since that one is about whether a write is
+    /// still wanted rather than about what to put on the screen.
+    var shown: Identity { editing ?? lastShown }
 
     /// Whether the dialog is making one or changing one, which is the whole
     /// of the difference between them — the fields are the same.
