@@ -500,6 +500,40 @@ credentials, which is most of it.
   at an identity would push the editor off the top.
   → [snippets](docs/notes/snippets.md#what-came-back-and-what-did-not)
 
+- **A literal in `Text("…")` is parsed as Markdown, so an example that looks
+  like an email becomes a link** (2026-12-10). `Text(_ key: LocalizedStringKey)`
+  is what a string *literal* selects, and SwiftUI runs it through inline
+  Markdown, which autolinks a bare address — so the jump host dialog's
+  placeholder, `user@bastion.example.com`, was drawn as a live `mailto:` in
+  the accent colour where every other placeholder in the app is grey. It had
+  been there since the row was a field and nothing caught it: the suite cannot
+  see a colour, and it is only obvious beside another placeholder. **Found by
+  photographing the dialog**, then put to the parser rather than guessed —
+  `AttributedString(markdown:)` with `.inlineOnlyPreservingWhitespace` hands
+  the string back carrying `mailto:user@bastion.example.com`. The cure is
+  `Text(verbatim:)`. **A variable is safe**: `Text(someString)` selects the
+  non-localized overload, so only literals are at risk — which is why
+  `UserField`, `KeyPicker` and `JumpHostField`, whose prompts are parameters,
+  never showed it. The same parser was asked about the others and said no:
+  Settings' font sample, `deploy@web:~$ ls -l 0O 1lI {} [] =>`, comes back
+  unchanged and unlinked — `web` has no dot, and a bare `[]` is not a link —
+  so it keeps its literal rather than being changed on a hunch.
+  → [macOS was rewriting the script](docs/notes/snippets.md#macos-was-rewriting-the-script)
+
+- **`defaults import` merges, it does not replace**, so a drive that borrows
+  the preference domain gives back every key the user had and **leaves behind
+  any key it added that they did not** (2026-12-10). Measured: a scratch run
+  wrote `AppleInterfaceStyle` into the domain, the trap imported the saved
+  plist, and the key was still there afterwards — while `libraryLayout`, which
+  the user did have, came back as theirs. `scripts/readme-picture.sh` and
+  `scripts/window-check.sh` both restore this way and both write keys
+  (`libraryLayout`, `hostInspector`, `askHostsWhatTheyRun`, and the rest), so
+  each leaks whichever of those the user had never set. It matters most for
+  `askHostsWhatTheyRun`, which is **on unless stored** (`Host.asks`): a
+  leftover `false` quietly stops the app learning what a machine runs. The fix
+  is to `defaults delete` the keys the run added before importing, not to
+  trust the import.
+
 - **A script box is `ScriptEditor`, never a `TextEditor`**: an
   `NSTextView` has the system's "Smart quotes and dashes" on by default, so
   a box whose whole purpose is shell script turned `"` into `"` and `--`

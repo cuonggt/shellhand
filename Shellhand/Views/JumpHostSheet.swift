@@ -240,7 +240,16 @@ struct JumpHostSheet: View {
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
-            TextField("", text: $typed, prompt: Text("user@bastion.example.com"))
+            // **`verbatim:`, and it is not decoration.** `Text("…")` takes a
+            // `LocalizedStringKey`, which SwiftUI parses as inline Markdown,
+            // and Markdown autolinks a bare email address — so this example
+            // was drawn as a live `mailto:` link, in the accent colour, where
+            // every other placeholder in the app is grey. Photographed, then
+            // put to the parser: `AttributedString(markdown:)` hands the same
+            // string back carrying `mailto:user@bastion.example.com`. The
+            // font sample in Settings was asked the same question and comes
+            // back untouched, so it keeps its literal.
+            TextField("", text: $typed, prompt: Text(verbatim: "user@bastion.example.com"))
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.leading)
                 .focused($focus, equals: .other)
