@@ -2694,10 +2694,30 @@ credentials, which is most of it.
   **`window.title` is still set** — AppKit lists a window in the Window menu
   by its title, so hiding it and leaving it unset would list this as nothing.
   Settings has the same split from the other side: its bar says the pane and
-  `changeWindowsItem` puts "Settings" back in the menu. **What does not match
-  the reference yet** is the sidebar running up behind the traffic lights:
-  Settings gets that from `NavigationSplitView`, and this editor's pane list
-  is in a plain stack, so the strip above it is the window's own ground.
+  `changeWindowsItem` puts "Settings" back in the menu. **And the title
+  stands in the bar's own band**, at the owner's word later the same day,
+  that what was there did not look like a window title at all: the hosting
+  controller is given **no safe area** (`safeAreaRegions = []`), so the form
+  is handed the whole window rather than the room below the bar. That line is
+  needed because `.fullSizeContentView` does not do it — the view fills the
+  window and SwiftUI is then handed the bar as a safe area and lays
+  everything out below it, so the title sat the bar's 32 points down with a
+  strip of bare ground above it, which is neither a window title nor
+  anything else.
+  The title's line is given the band's own height
+  (`HostEditorView.titleBar`, **asked of AppKit** rather than written down,
+  since one number places both this and the sidebar: it answers **32** on
+  macOS 27.2, where this was first written as 28, and it is asked with
+  `[.titled]` rather than this window's own mask, since
+  `.fullSizeContentView` makes the content rect the frame rect and the same
+  call then answers 0), so it is centred in the
+  band without guessing at a line height; a hairline under the pair ends the
+  band as a title bar's does. **The sidebar's rows are inset by that same
+  number**, the traffic lights being drawn over its column — which is what
+  `NavigationSplitView` gives Settings for free and what this editor's plain
+  stack was missing. **None of the three has been looked at**: the band, the
+  hairline and the sidebar's ground are what a photograph would settle, and
+  the form gained about 36 points with the window's 700 left where it was.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.

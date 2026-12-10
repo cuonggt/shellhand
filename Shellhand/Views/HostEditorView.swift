@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Editing what is written on a host.
@@ -114,6 +115,26 @@ struct HostEditorView: View {
     /// beside it is what the window's width is for.
     nonisolated static let sidebar: CGFloat = 180
 
+    /// How tall the title bar's band is — the band this form's own title
+    /// stands in, and the band the traffic lights are drawn in over the
+    /// sidebar beside it.
+    ///
+    /// **Asked of AppKit rather than written down**: the frame a titled window
+    /// needs for a content rect of nothing is the bar, whatever macOS is
+    /// drawing it at this year, and this one number places both the title and
+    /// the sidebar's first row. It answers **32** on macOS 27.2, not the 28
+    /// this was first written as — which is the reason to ask rather than to
+    /// write a number down.
+    ///
+    /// **The style mask here is `[.titled]` and not this window's own**, and
+    /// that is the trap: `.fullSizeContentView` means the content rect *is*
+    /// the frame rect, so the same call with the editor's real mask answers
+    /// **0** and the title would be drawn on top of the traffic lights. What
+    /// is wanted is the height of the bar macOS draws over the content, which
+    /// is the height it would have taken from it.
+    static let titleBar: CGFloat = NSWindow.frameRect(
+        forContentRect: .zero, styleMask: [.titled]).height
+
     /// Whether the pane shows the command: once there is an address to put
     /// in it, since `ssh ''` for an empty form says nothing anyone needs.
     private var showsCommand: Bool {
@@ -139,6 +160,14 @@ struct HostEditorView: View {
     /// drive is what settles it: `window-check.sh` reads the form's own
     /// scroll area and says how short it is, and this number moves to what
     /// that says rather than staying what this paragraph guessed.
+    ///
+    /// **The form gained about 36 points later the same day** and this number
+    /// did not move: the title went into the title bar's own band, so the 32
+    /// the safe area took and about 4 of the header's padding are the form's
+    /// now. Left here on purpose until the fit arm reads it — the rule is
+    /// that neither pane ever scrolls, so a band of empty form is the
+    /// cheaper of the two ways to be wrong, and both are guesses until
+    /// something measures them.
     nonisolated static let opening: CGFloat = 700
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
@@ -174,6 +203,7 @@ struct HostEditorView: View {
                 Divider()
                 VStack(spacing: 0) {
                     header
+                    Divider()
                     // SwiftUI's Group: the model has one of its own.
                     SwiftUI.Group {
                         switch pane {
@@ -299,6 +329,11 @@ struct HostEditorView: View {
             }
         }
         .listStyle(.sidebar)
+        // **The traffic lights are over this column**, since the window hands
+        // its content the whole of itself: the rows start below them while the
+        // list's own ground fills the band, which is how a sidebar meets the
+        // top of a window on this platform.
+        .safeAreaInset(edge: .top) { Color.clear.frame(height: Self.titleBar) }
         .frame(width: Self.sidebar)
     }
 
@@ -685,10 +720,27 @@ struct HostEditorView: View {
     }
 
 
+    /// What the window is called, drawn here rather than in the bar.
+    ///
+    /// **It stands in the bar's own band**, since 2026-12-10 and at the
+    /// owner's word that this did not look like a window title: the hosting
+    /// controller is given no safe area, so the top of this column is the top
+    /// of the window and the title sits level with the traffic lights, as a
+    /// window's title does. It sat **below** the band before, which left the
+    /// band's 32 points of bare ground above it — the padding this
+    /// answers — and a headline floating under an empty strip reads as the
+    /// first heading of the form rather than as the name of the window.
+    ///
+    /// The title's line is given the band's **own height** rather than a
+    /// padding guessed at, so it is centred in it however tall the line turns
+    /// out to be; and the hairline under the pair is what ends a title bar,
+    /// which is what makes the sentence belong to the title rather than to
+    /// the section beneath it.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(isNew ? "New host" : host.name.isEmpty ? "Host" : host.name)
                 .font(.headline)
+                .frame(height: Self.titleBar)
             Text(isNew
                 ? "Anything left empty is taken from the group it is filed under."
                 : "Empty fields come from the group above; the hints say which.")
@@ -697,7 +749,7 @@ struct HostEditorView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.bottom, 10)
     }
 
     /// The jump host is one of your own hosts by name, so the names are

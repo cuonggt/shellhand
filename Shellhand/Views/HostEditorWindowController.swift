@@ -135,12 +135,24 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
         // this controller holding a freed one. The controller owns it instead.
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentViewController = NSHostingController(
+        let hosting = NSHostingController(
             rootView: HostEditorView(store: store, host: host, close: { [weak window] in
                 // Weak: the window owns the hosting controller, which owns
                 // this closure.
                 window?.close()
             }))
+        // **The form is given the whole window, the title bar's band
+        // included**, at the owner's word (2026-12-10). With
+        // `.fullSizeContentView` the view already fills the window, but
+        // SwiftUI is handed the bar as a safe area and lays everything out
+        // below it — so the editor's own title sat the bar's 32 points down,
+        // behind nothing, with a strip
+        // of bare ground above it, which is neither a window title nor
+        // anything else. Given no safe area, the title stands in that band and
+        // the sidebar's ground runs up behind the traffic lights, which is
+        // what `HostEditorView.titleBar` keeps its rows clear of.
+        hosting.safeAreaRegions = []
+        window.contentViewController = hosting
         // The content size after the hosting controller, as the SFTP,
         // Settings, Identities and Snippets windows learned: a hosting
         // controller sizes the window to its view's minimum and throws away

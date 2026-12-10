@@ -827,6 +827,18 @@ tabs as that measurement arriving.
 The measurements that follow are still the live ones: what moved is where the
 form is drawn, not how much room it needs.
 
+**And the window's own chrome gave the form about 36 points back**, later the
+same day: the title went into the title bar's band, where it had been sitting
+below it with nothing in the gap, so the safe area's 32 -- AppKit's own answer
+for a titled window on macOS 27.2, where this was first written down as
+28 -- and about 4 of the header's padding are the form's now, less a
+hairline. The window still
+opens at 700. That is deliberate rather than an oversight -- 700 was
+arithmetic from the start, the rule it serves is that neither pane ever
+scrolls, and of the two ways to be wrong a band of empty form is the cheaper
+one. Both are guesses until `window-check.sh` reads the form's own scroll
+area and says which.
+
 **And then, the same day, how much room it needs moved too.** At the owner's
 word the two tabs became a sidebar of two panes, Group and Tags joined the
 first section, and the command's pane went altogether -- Copy as ssh Command
