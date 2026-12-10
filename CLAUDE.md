@@ -2704,20 +2704,26 @@ credentials, which is most of it.
   everything out below it, so the title sat the bar's 32 points down with a
   strip of bare ground above it, which is neither a window title nor
   anything else.
-  The title's line is given the band's own height
-  (`HostEditorView.titleBar`, **asked of AppKit** rather than written down,
-  since one number places both this and the sidebar: it answers **32** on
-  macOS 27.2, where this was first written as 28, and it is asked with
-  `[.titled]` rather than this window's own mask, since
-  `.fullSizeContentView` makes the content rect the frame rect and the same
-  call then answers 0), so it is centred in the
-  band without guessing at a line height; a hairline under the pair ends the
-  band as a title bar's does. **The sidebar's rows are inset by that same
-  number**, the traffic lights being drawn over its column — which is what
-  `NavigationSplitView` gives Settings for free and what this editor's plain
-  stack was missing. **None of the three has been looked at**: the band, the
-  hairline and the sidebar's ground are what a photograph would settle, and
-  the form gained about 36 points with the window's 700 left where it was.
+  **And it is a pane title, not a headline**, at the owner's word the same
+  day from DBngin's settings window: 22 points and bold at the top of the
+  content column, where it was `.headline` — 13 points, the size of the
+  labels in the form beneath it — so the one thing naming the record read as
+  the form's first heading. Its padding is read off that window: the
+  reference's capitals start 18.5 points below the window's top edge and a
+  22-point line is laid out about 5 above its own capitals, so the frame
+  starts at **13**. **No hairline under it**, which the reference does not
+  draw: the form's grouped ground is what says the title has ended, and one
+  was tried first. **The sidebar's rows are inset by `titleBar`** — the
+  frame a titled window needs for a content rect of nothing, **asked of
+  AppKit** rather than written down, which answers **32** on macOS 27.2
+  where this was first written as 28, and asked with `[.titled]` rather than
+  this window's own mask, since `.fullSizeContentView` makes the content
+  rect the frame rect and the same call then answers 0 — the traffic lights
+  being drawn over that column, which is what `NavigationSplitView` gives
+  Settings for free and what this editor's plain stack was missing. **None
+  of it has been looked at from here**: the band, the title's size and the
+  sidebar's ground are what a photograph would settle, and the form gained
+  about 28 points with the window's 700 left where it was.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.

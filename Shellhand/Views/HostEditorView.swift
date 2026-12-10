@@ -161,10 +161,11 @@ struct HostEditorView: View {
     /// scroll area and says how short it is, and this number moves to what
     /// that says rather than staying what this paragraph guessed.
     ///
-    /// **The form gained about 36 points later the same day** and this number
-    /// did not move: the title went into the title bar's own band, so the 32
-    /// the safe area took and about 4 of the header's padding are the form's
-    /// now. Left here on purpose until the fit arm reads it — the rule is
+    /// **The form gained about 28 points later the same day** and this number
+    /// did not move: the title stands at the top of the window now, so the 32
+    /// the safe area took are the form's, less the four the header grew by in
+    /// taking a 22-point title. Left here on purpose until the fit arm reads
+    /// it — the rule is
     /// that neither pane ever scrolls, so a band of empty form is the
     /// cheaper of the two ways to be wrong, and both are guesses until
     /// something measures them.
@@ -203,7 +204,6 @@ struct HostEditorView: View {
                 Divider()
                 VStack(spacing: 0) {
                     header
-                    Divider()
                     // SwiftUI's Group: the model has one of its own.
                     SwiftUI.Group {
                         switch pane {
@@ -722,25 +722,29 @@ struct HostEditorView: View {
 
     /// What the window is called, drawn here rather than in the bar.
     ///
-    /// **It stands in the bar's own band**, since 2026-12-10 and at the
-    /// owner's word that this did not look like a window title: the hosting
-    /// controller is given no safe area, so the top of this column is the top
-    /// of the window and the title sits level with the traffic lights, as a
-    /// window's title does. It sat **below** the band before, which left the
-    /// band's 32 points of bare ground above it — the padding this
-    /// answers — and a headline floating under an empty strip reads as the
-    /// first heading of the form rather than as the name of the window.
+    /// **It is a pane title, not a headline**, since 2026-12-10 and at the
+    /// owner's word, after DBngin's settings window: 22 points and bold at
+    /// the top of the content column, which is what a window whose bar says
+    /// nothing puts there. It was `.headline` — 13 points, the size of the
+    /// labels in the form under it — so the one thing naming the record read
+    /// as the first heading of the form.
     ///
-    /// The title's line is given the band's **own height** rather than a
-    /// padding guessed at, so it is centred in it however tall the line turns
-    /// out to be; and the hairline under the pair is what ends a title bar,
-    /// which is what makes the sentence belong to the title rather than to
-    /// the section beneath it.
+    /// **And it stands at the top of the window**, the hosting controller
+    /// being given no safe area: the column's top *is* the window's top, so
+    /// the only padding above the title is the padding written here. Before
+    /// that the bar's 32 points stood above it empty, which is the padding
+    /// the owner asked twice to have taken out.
+    ///
+    /// The numbers are read off that window: its title's capitals start 18.5
+    /// points below the window's top edge, and a 22-point line is laid out
+    /// about 5 points above its own capitals, so the frame starts at 13.
+    /// **No hairline under it**, which the reference does not draw either:
+    /// the form's own grouped ground is what says the title has ended.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(isNew ? "New host" : host.name.isEmpty ? "Host" : host.name)
-                .font(.headline)
-                .frame(height: Self.titleBar)
+                .font(.title)
+                .fontWeight(.bold)
             Text(isNew
                 ? "Anything left empty is taken from the group it is filed under."
                 : "Empty fields come from the group above; the hints say which.")
@@ -749,6 +753,7 @@ struct HostEditorView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
+        .padding(.top, 13)
         .padding(.bottom, 10)
     }
 
