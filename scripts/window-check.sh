@@ -2262,21 +2262,108 @@ end radioIn
 -- The host editor's panes are a **list** since 2026-12-10, not a segmented
 -- control, so Advanced is reached by arrowing rather than clicking. Setting
 -- `focused` is an AX write and lands whatever is in front; the arrow is a
--- key press and does not, which is why the answer below is checked by
--- reading the pane rather than assumed from the press.
+-- key press and does not, so the move is **read back off the list** rather
+-- than assumed from the press.
+--
+-- **It used to press and return the word "Advanced"** while the comment
+-- here claimed the very check the code left out, so `ADVANCED-NOT-TAKEN`
+-- could not fire for this editor at all and the only thing standing in for
+-- the premise was the two readings differing -- which they cannot, for the
+-- reason written where `SAME-PANE` used to be. Driven 2026-12-10, where
+-- that arm failed and read as a defect in the app.
+--
+-- **Both reads are taken and either settles it**: which row is selected,
+-- counted from 1, and the words under the selected row. The first assumes
+-- nothing about how SwiftUI publishes a row's text and the second nothing
+-- about `selected` resolving through a reference a recursive walk found,
+-- and each has been wrong here before. Both are printed either way, so a
+-- passing run can be audited and a failing one says which read answered.
 on arrowToAdvanced(holder)
 	set side to my findOutline(holder, 0)
 	if side is missing value then return missing value
+	set wasRow to my pickedRowIn(side)
+	set wasSaid to my pickedWordsIn(side)
 	tell application "System Events"
 		try
 			set focused of side to true
 		end try
 		delay 0.5
 		key code 125
-		delay 0.4
+		delay 0.6
 	end tell
-	return "Advanced"
+	set gotRow to my pickedRowIn(side)
+	set gotSaid to my pickedWordsIn(side)
+	set moveSaid to "<rows " & wasRow & "->" & gotRow & " words " & wasSaid & "->" & gotSaid & ">"
+	if gotRow > wasRow then return "Advanced " & moveSaid
+	if gotSaid is not wasSaid and gotSaid is not "" then return gotSaid & " " & moveSaid
+	return "SEGMENT-NOT-TAKEN " & moveSaid
 end arrowToAdvanced
+
+-- Which row of a list is selected, counted from 1, and 0 for none. The
+-- `whose selected is true` form this script drives on the identities table
+-- answers how **many**, and which is what says the arrow moved **down**.
+-- Walked with `repeat with r in rows`, never `item n of rows`.
+on pickedRowIn(side)
+	set n to 0
+	set i to 0
+	tell application "System Events"
+		try
+			repeat with r in rows of side
+				set i to i + 1
+				try
+					if selected of (contents of r) is true then set n to i
+				end try
+			end repeat
+		end try
+	end tell
+	return n
+end pickedRowIn
+
+-- The words under the selected row, through the filter the identities arm
+-- already drives, and "" where a row publishes none.
+on pickedWordsIn(side)
+	set out to ""
+	tell application "System Events"
+		try
+			repeat with r in (rows of side whose selected is true)
+				set got to my labelUnder(contents of r, 0)
+				if got is not "" then
+					set out to got
+					exit repeat
+				end if
+			end repeat
+		end try
+	end tell
+	return out
+end pickedWordsIn
+
+-- The first static text under an element. A SwiftUI row publishes no name
+-- of its own -- the rule this script keeps about buttons holds for rows --
+-- so the words are gathered from what is drawn in it.
+on labelUnder(el, depth)
+	set out to ""
+	if depth > 6 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then
+				set v to value of el
+				if v is not missing value then set out to (v as text)
+			end if
+		end try
+		if out is "" then
+			try
+				repeat with child in UI elements of el
+					set got to my labelUnder(contents of child, depth + 1)
+					if got is not "" then
+						set out to got
+						exit repeat
+					end if
+				end repeat
+			end try
+		end if
+	end tell
+	return out
+end labelUnder
 
 on clickSegment(holder, wanted)
 	set tabs to my radioIn(holder, 0)
@@ -2522,7 +2609,12 @@ tell application "System Events"
 		-- fired; these three markers are what answer it.
 		set tabName to my SWITCH
 		if tabName is missing value then return "NO-ADVANCED-TAB"
-		if tabName is "SEGMENT-NOT-TAKEN" then return "ADVANCED-NOT-TAKEN"
+		-- **`starts with`, not `is`**: the switch hands back the reading
+		-- beside the marker, and an exact match let a pane that never moved
+		-- fall through to the catch-all, which says "could not read whether
+		-- the host editor fits" of an arm that read it perfectly well. Driven
+		-- 2026-12-10, with the arrow's key press taken out on purpose.
+		if tabName starts with "SEGMENT-NOT-TAKEN" then return "ADVANCED-NOT-TAKEN " & tabName
 		delay 0.9
 		set holder to my HOLDER
 		if holder is missing value then return "NO-EDITOR-AFTER-TAB"
@@ -2533,13 +2625,21 @@ tell application "System Events"
 		if holderName is not "" then set said to said & " <" & holderName & ">"
 		set said to said & " — General" & generalFit
 		set said to said & ", " & tabName & advancedFit
-		-- **The two readings must differ.** Measuring one pane twice is the
-		-- mistake this arm made for a year behind a segment click that never
-		-- fired, and with a list it is a live risk again: a focus that does
-		-- not take leaves the arrow going nowhere. Two forms of exactly the
-		-- same height is either that or a coincidence worth looking at, and
-		-- a check that fails on the coincidence is the right way round.
-		if generalFit is advancedFit then set said to said & " SAME-PANE"
+		-- **The premise is the pane read back, not two readings differing.**
+		-- Measuring one pane twice is the mistake this arm made for a year
+		-- behind a segment click that never fired, and what rules it out is
+		-- `SEGMENT-NOT-TAKEN` above: both switches now read their answer off
+		-- the app, a segment's `value` and a list row's selection.
+		--
+		-- **Two forms of exactly the same height is not that mistake and
+		-- cannot be.** Each editor is drawn at one height for both panes --
+		-- the window at `HostEditorView.opening`, the sheet at its taller
+		-- tab's -- so the form's scroll area keeps its frame whichever pane
+		-- is shown, and the heights are equal on every correct build. Failing
+		-- on them read as the app's defect on 2026-12-10, the first run that
+		-- ever reached here: General and Advanced both 536 in a 569 pane,
+		-- with the window 741x650. It is said rather than asserted now.
+		if generalFit is advancedFit then set said to said & " [panes read alike]"
 		key code 53
 		delay 0.9
 		-- Whether the Escape above actually dismissed it. An editor left
@@ -2568,23 +2668,23 @@ case "$host_fit" in
     NO-EDITOR*) fail "the host editor's window did not open, or could not be told from the host window: $host_fit" ;;
     NO-ADVANCED-TAB*) fail "the host editor's pane list could not be found, so Advanced has not
        been measured: $host_fit" ;;
-    *SAME-PANE*) fail "both of the host editor's panes read exactly the same, so the arrow never
-       moved the list and one pane has been measured twice: $host_fit" ;;
-    ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced pane would not take the selection" ;;
+    ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced pane would not take the selection, so
+       what follows would measure General twice: $host_fit" ;;
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
     NO-SIZE*) fail "a scroll area in the host editor would not give its size, so which one is the form cannot be told: $host_fit" ;;
     *SCROLLS*) fail "the host editor's form scrolls — it is too short for what it holds: $host_fit" ;;
     # A form read on **each** pane, and a second scroll area beside it.
     # Matching "fits" twice anywhere would pass on one pane read twice,
-    # which is the mistake the Advanced segment made here for a year —
-    # `SAME-PANE` above is the other half of that guard. **The second area
+    # which is the mistake the Advanced segment made here for a year — so
+    # **the pane's own name has to stand between the two readings**, which
+    # is the verified answer `arrowToAdvanced` hands back. **The second area
     # is the pane list now**, where it was the command's pane until
     # 2026-12-10: a `List` is an outline inside a scroll area, so it reads
     # as one, narrower than the form and therefore ranked as a pane. Naming
     # it on both readings still does the job it always did — a form that
     # lost what sits beside it would fit more easily, not less, so the thing
     # beside it going missing has to fail rather than pass twice over.
-    *form*fits*pane*form*fits*pane*) ;;
+    *form*fits*pane*Advanced*form*fits*pane*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
 esac
 # **And the window is named for the record it edits**, which is also the
@@ -2748,12 +2848,17 @@ case "$group_fit" in
     NO-EDITOR-AFTER-TAB*) fail "the group editor's sheet went away when its Advanced tab was clicked: $group_fit" ;;
     NO-EDITOR*) fail "the group editor did not open: $group_fit" ;;
     NO-ADVANCED-TAB*) fail "the group editor has no segment reading \"Advanced\" — so this tab has never been measured: $group_fit" ;;
-    ADVANCED-NOT-TAKEN*) fail "the group editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
+    ADVANCED-NOT-TAKEN*) fail "the group editor's Advanced segment was clicked and did not take,
+       so what follows would measure General twice: $group_fit" ;;
     NO-READING*) fail "one of the group editor's tabs gave no scroll area to read: $group_fit" ;;
     NO-SIZE*) fail "a scroll area in the group editor would not give its size, so which one is the form cannot be told: $group_fit" ;;
     *SCROLLS*) fail "the group editor's form scrolls — it is too short for what it holds: $group_fit" ;;
-    # Both tabs again. It drew no command along its foot, so no box.
-    *form*fits*form*fits*) ;;
+    # Both tabs again, with the clicked segment's own name between the two
+    # readings as the host arm has it: this one's premise was already
+    # `clickSegment` reading `value of seg` back, and saying the name makes
+    # a reading that lost it fail rather than pass twice over. It drew no
+    # command along its foot, so no box.
+    *form*fits*Advanced*form*fits*) ;;
     *) fail "could not read whether the group editor fits: $group_fit" ;;
 esac
 echo "window-check: the group editor's form fits on both tabs — $group_fit"

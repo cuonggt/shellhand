@@ -2959,11 +2959,18 @@ credentials, which is most of it.
   not the worst case**, at the owner's word (2026-12-10) that the window was
   too big: 52 points is what the worst case costs over an ordinary host's
   General — the jump and Key rows each drawn two controls tall — and 650 is
-  700 less that. **So a host with both of those rows open scrolls**, against
-  the rule this whole section keeps. That is the trade as asked for: the
-  window is sized to the host you usually edit, and the rare one has a scroll
-  bar to say there is more. All of it is arithmetic off one real reading, and
-  `window-check.sh`'s fit arm is what settles it.
+  700 less that. **The trade it was expected to cost has not been spent.**
+  This said a host with both of those rows open would scroll, against the
+  rule this whole section keeps, and the fit arm says it does not: driven
+  2026-12-10 on the very host the script seeds with both — a jump host only
+  ssh knows and a key off `~/.ssh` — the window reads **741×650 with General
+  and Advanced each `form 536 fits pane 569`**, no scroll bar on either. So
+  the rule holds at 650 and nothing was traded for the smaller window. The
+  52 points were arithmetic off arithmetic: the 700 they were taken from was
+  itself derived, a reading of an earlier layout with a sidebar's saving and
+  a section's subtracted from it, where the fit arm is one measurement of
+  the form as drawn. **Read the arm, not this paragraph** — which is what
+  the paragraph already said, and is the reason it was worth driving.
   **At 770 no sheet could be given the host editor whole, so it is a window
   now** (2026-12-10, `HostEditorWindowController`): 1106×720 leaves 668 below
   its toolbar and the README's 1220×798 leaves 746, which 718 still fitted,
@@ -3600,21 +3607,45 @@ oversight. The view is `HostEditorView`, since it is
 not a sheet any more, and `ContentView` opens it through `openEditor` where it
 held an `editing` state and a `.sheet`.
 
-**Its check is written and compiled and not yet driven.** `window-check.sh`'s
-fit arm reads a window for the host editor now — found as the front window
-that is neither the host window by title nor one holding an outline, its name
-read back and asserted to be the record's — and its scroll-area walk stopped
-depending on depth at the same time, since what that walk was really for is
-excluding the ssh options editor rather than counting levels. The ⌘N arm's
-`elsewhere` reading was counting **sheets** on other windows, which a host
-editor opening as a window would not have moved at all, so it counts windows
-too and says `same` rather than a hard-coded nought. None of it has been run:
-the shell this was written in has no Accessibility grant, so every reading
-comes back empty — the "passing on silence" rule from the other side, met by
-reading `windows=0` from an app with a window plainly open — and a copy of the
-app was running besides, which the script refuses to drive next to. **Drive it
-before trusting any of these three readings.** The suite is green at 1109, and
-the build is clean.
+**Its check is driven since 2026-12-10, and the first run failed on the check
+rather than on the app.** `window-check.sh`'s fit arm reads a window for the
+host editor now — found as the front window that is neither the host window by
+title nor one holding an outline, its name read back and asserted to be the
+record's — and its scroll-area walk stopped depending on depth at the same
+time, since what that walk was really for is excluding the ssh options editor
+rather than counting levels. The ⌘N arm's `elsewhere` reading was counting
+**sheets** on other windows, which a host editor opening as a window would not
+have moved at all, so it counts windows too and says `same` rather than a
+hard-coded nought. All three of the readings this said to distrust hold:
+`holder 741x650 <web-1>`, `elsewhere=same (1)`, and the form fitting on both
+panes. The run before them had been impossible rather than red — the shell it
+was written in had no Accessibility grant, so every reading came back empty,
+which is the "passing on silence" rule from the other side, and a copy of the
+app was running besides.
+
+**What the first real run found was two faults of the script's own.**
+`arrowToAdvanced` pressed the arrow and returned the word "Advanced" without
+reading the pane back, while the comment above it claimed the very check the
+code left out — so `ADVANCED-NOT-TAKEN` could not fire for this editor at all.
+And the one thing standing in for that premise was `SAME-PANE`, the two
+readings differing, **which they cannot**: each editor is drawn at one height
+for both panes, so the form's scroll area keeps its frame whichever pane is
+shown, and a correct build reads `form 536 fits pane 569` twice over — the
+group editor's sheet reads 484 twice the same way. It failed as the app's
+defect. **The premise is the pane read back now**, by two reads either of
+which settles it and both of which are printed: which row of the pane list is
+selected, counted from 1, and the words under it. `SAME-PANE` is a note rather
+than an assertion.
+
+**Driven both ways on 2026-12-10.** With the arrow's key press taken out the
+arm reads `ADVANCED-NOT-TAKEN SEGMENT-NOT-TAKEN <rows 1->1 words
+General->General>`, which is the same run that says the retired guard could
+never have told that case from a correct build: it printed its marker for
+both. The first crafted run also caught the failure in the **catch-all**,
+"could not read whether the host editor fits", because the marker was matched
+with `is` where the switch now hands back the reading beside it — `starts
+with`, and both arms name the reading they failed on. The suite is green at
+1118, and the build is clean.
 
 **Before that were the two manager windows** (2026-12-09, after 0.7.0 went
 out), at the owner's word after reading Proxyman's. Identities came first:
