@@ -211,8 +211,11 @@ driven at all, the historical `plus=37x20 minus=37x11` among them, since a
 check nobody has watched fail is a check nobody has watched.
 
 It also holds that **neither tab of
-either editor scrolls**, read off each form's own scroll area with the window
-made tall enough that the sheets are not capped — **both tabs, measured for
+either editor scrolls**, read off each form's own scroll area — the host
+editor in **its own window since 2026-12-10**, told from the host window by
+holding no outline of its own, and the group editor as a sheet over a window
+made tall enough not to cap it, with each form's area found at whatever depth
+it sits rather than among a sheet's grandchildren — **both tabs, measured for
 the first time on 2026-12-04**, which settles the walk after 0.3.0's question:
 the Advanced segment had never been clicked in any run, because System Events
 gives a segmented picker's segments **no name at all** and puts their words in
@@ -2664,10 +2667,13 @@ credentials, which is most of it.
   form column stays at 560**, exactly the width every field in it was
   measured at — the captions' column, the room kept for a field's menu, where
   the fields end — so the pane takes what is left rather than being carved
-  out of the form. **The sheet does not change width**, and there is no
-  toggle for the pane, for the reason it does not change height with the tab:
-  it is centred on its window, so growing would move the control under the
-  pointer.
+  out of the form. **It is a window of its own since 2026-12-10**
+  (`HostEditorWindowController`), so 820 is what it **opens** at rather than
+  what it is held to: widened, the pane takes the room, the form column being
+  fixed. There is no toggle for the pane. As a sheet it changed neither width
+  nor height with the tab, for one reason — a sheet is centred on its window,
+  so growing moved the control under the pointer — and a window cannot have
+  that fault, since the tab no longer decides anything about its size.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
@@ -2802,12 +2808,24 @@ credentials, which is most of it.
   back `fits`. What a store cannot carry is still unmeasured: New group…
   draws a name field under the Group row, so the host editor has a taller
   state than this one and only a click reaches it.
-  **At 770 no window here gives the host editor whole**: 1106×720 leaves 668
-  below its toolbar and the README's 1220×798 leaves 746, which 718 still
-  fitted, so in the worst case its General scrolls on both and room of 786 —
-  a window about 840 tall — is the first that holds it. A window of its own
-  is the planned answer; until then the form is what gives way, and it has a
-  scroll bar to say so.
+  **At 770 no sheet could be given the host editor whole, so it is a window
+  now** (2026-12-10, `HostEditorWindowController`): 1106×720 leaves 668 below
+  its toolbar and the README's 1220×798 leaves 746, which 718 still fitted,
+  so in the worst case its General scrolled on both — breaking this very rule
+  in the shipped app from the day the Key pop-up landed. A window opens at the
+  height the form was measured to need and keeps it. **The group editor stays
+  a sheet**, 629 fitting the 668 the default window gives — **at the owner's
+  word (2026-12-10)**, asked when the host editor left. So the two editors are
+  deliberately different shapes, and the reason is the one that matters: one
+  outgrew what a sheet here can be given and the other has not. **Symmetry is
+  not a reason to move it**; what would is its own form coming back `SCROLLS
+  short by` on a tab, which is a measurement rather than a preference. **One editor per record**, since two on one row would be two windows
+  racing to save their own copy of it, and a window of its own for each new
+  host, there being no id to key those on — and a second editor steps down and
+  right from the first, which otherwise lands on its remembered frame exactly
+  on top of it. Shrink the window below the form and the form scrolls, which
+  has a scroll bar to say so; 770 is `HostEditorView.opening`, beside the
+  measurements it comes from.
   **The numbers that follow are the history they were measured as**, not
   what the code holds. The host editor's General needed **765** and its
   Advanced 640 while the command sat in a box along its foot — room for its
@@ -2870,9 +2888,12 @@ credentials, which is most of it.
   toolbar** (`SheetHeight`, the room read off the window's
   `contentLayoutRect` by `MeasuresRoom` — SwiftUI's geometry took the toolbar
   off twice — and held in `SheetRoom`, so a resize redraws an open sheet
-  rather than the whole window and its menus): the editors
-  and the import are what they were measured to need where that fits, and
-  otherwise the room less a margin, **with the form scrolling**. New group…'s
+  rather than the whole window and its menus): the group
+  editor and the import are what they were measured to need where that fits,
+  and otherwise the room less a margin, **with the form scrolling**. **The
+  host editor left this rule on 2026-12-10** and took a window of its own,
+  having outgrown what a sheet here can be given at all; `SheetRoom` and
+  `MeasuresRoom` stay for the two that are still sheets. New group…'s
   name sits in the Group row under its menu, not a row of its own: given one,
   the form scrolled 39pt at the window's default size with its Tags under the
   foot. **Two things used to give way and the order between them was a
@@ -2958,7 +2979,7 @@ credentials, which is most of it.
   A host's inherit rows are read off its groups
   (`FromAbove(of: host)`), not off what it resolves to, which has its own
   choice in it. **An
-  example never names something in the list** (`HostEditorSheet
+  example never names something in the list** (`HostEditorView
   .jumpExample`, `.userExample`, `.keyExample`, `.nameExample`,
   `GroupEditorSheet.nameExample`) — New Host's name "web" was a tag three
   hosts carried, the one example nothing checked: "bastion"
@@ -3032,7 +3053,7 @@ credentials, which is most of it.
   → [System Events](docs/notes/driving.md#system-events)
 - **A key path is spelled however it was typed**, so anything comparing two
   must settle both first — tilde expanded, `.pub` dropped
-  (`HostEditorSheet.settledKey`). **`KeyChoice.of` is the first caller**
+  (`HostEditorView.settledKey`). **`KeyChoice.of` is the first caller**
   (2026-12-09), matching a stored path against the keys found in `~/.ssh` so
   that `~/.ssh/id_ed25519`, the expanded path and the `.pub` are one key
   rather than three; the line here used to say nothing compared them and to
@@ -3344,7 +3365,40 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is the two manager windows** (2026-12-09, after 0.7.0 went
+**The newest of it is the host editor's own window** (2026-12-10, after
+0.10.0 went out, at the owner's word): that editor had outgrown the sheet. Its
+measured 770 points need 786 of room and the default window gives 668, so in
+its worst case — a jump host only ssh knows beside a key kept off `~/.ssh`,
+both rows drawn two controls tall — General scrolled wherever it was opened,
+against the standing rule that neither tab of either editor ever scrolls. It
+is `HostEditorWindowController` now, one editor per record, opening at 820×770
+— **and remembering no frame**, where the other four windows do: an autosaved
+one would break the very rule this change is for, since shrinking the editor
+once would leave every later open a scrolling form with the measurement still
+true of the size it was measured at. The group editor stays a sheet, 629
+fitting the 668 it has, and stays one at the owner's word the same day: the
+two editors are different shapes because one outgrew the sheet, not by
+oversight. The view is `HostEditorView`, since it is
+not a sheet any more, and `ContentView` opens it through `openEditor` where it
+held an `editing` state and a `.sheet`.
+
+**Its check is written and compiled and not yet driven.** `window-check.sh`'s
+fit arm reads a window for the host editor now — found as the front window
+that is neither the host window by title nor one holding an outline, its name
+read back and asserted to be the record's — and its scroll-area walk stopped
+depending on depth at the same time, since what that walk was really for is
+excluding the ssh options editor rather than counting levels. The ⌘N arm's
+`elsewhere` reading was counting **sheets** on other windows, which a host
+editor opening as a window would not have moved at all, so it counts windows
+too and says `same` rather than a hard-coded nought. None of it has been run:
+the shell this was written in has no Accessibility grant, so every reading
+comes back empty — the "passing on silence" rule from the other side, met by
+reading `windows=0` from an app with a window plainly open — and a copy of the
+app was running besides, which the script refuses to drive next to. **Drive it
+before trusting any of these three readings.** The suite is green at 1109, and
+the build is clean.
+
+**Before that were the two manager windows** (2026-12-09, after 0.7.0 went
 out), at the owner's word after reading Proxyman's. Identities came first:
 its Key row is a pop-up of the keys actually in `~/.ssh` rather than a field
 with a guess for a placeholder, and the list beside a detail pane became a

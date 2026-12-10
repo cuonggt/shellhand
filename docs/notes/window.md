@@ -802,6 +802,31 @@ box along its foot into a pane beside the form. The measurements below are
 why the sheet is the height it is; the rationing they describe is gone, and
 is kept because it says what the form was tuned to need.
 
+**And on 2026-12-10 the host editor stopped being a sheet.** The arithmetic
+below ran out: at the 770 points the form needs, no window this app opens has
+the room to give it as a sheet, 1106x720 leaving 668 below its toolbar and the
+README's 1220x798 leaving 746. So for a day the shipped app broke the rule
+this whole section exists to keep -- in the worst case, which is a jump host
+only ssh knows beside a key kept off `~/.ssh`, with both rows drawn two
+controls tall. The number could have been shrunk to fit the window instead,
+and that would have been measuring the sheet rather than the form: every
+measurement below is of what the form needs, and none of them is of what a
+sheet can be given. The editor opens at 820x770 in a window of its own
+(`HostEditorWindowController`), one per record, and shrinking that window
+scrolls the form, which has a scroll bar to say so. The group editor stayed a
+sheet, its 629 fitting the 668 the default window gives, **and stays one at
+the owner's word**, asked and answered the same day. So the two editors are
+different shapes on purpose, and the reason is the only one that matters here:
+one of them outgrew what a sheet over this window can be given and the other
+has not. Symmetry is not a reason to move the group editor, and it is not a
+reason to have left the host editor where it was either -- what would move
+the group editor is its own form needing more room than the window has, which
+is a measurement, not a preference. Read a future `SCROLLS short by` on its
+tabs as that measurement arriving.
+
+The measurements that follow are still the live ones: what moved is where the
+form is drawn, not how much room it needs.
+
 **One height, both tabs.** Measured by tab -- General carried nine rows and
 Advanced four -- but drawn at the taller tab's height on both: a sheet is
 centred on its window, so one that changed height with the tab moved the tab

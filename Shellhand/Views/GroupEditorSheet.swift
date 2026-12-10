@@ -252,13 +252,13 @@ struct GroupEditorSheet: View {
                 if group.logsInWith == .key {
                     let key = passedKey(above)
                     row("Key", value: key.value, from: key.from,
-                        example: HostEditorSheet.keyExample(avoiding: keysInList),
+                        example: HostEditorView.keyExample(avoiding: keysInList),
                         text: $group.keyPath, keys: SSHKeys.found())
                 } else {
                     passwordRow(above)
                 }
                 row("Jump host", value: above.proxyJump, from: above.proxyJumpFrom,
-                    example: HostEditorSheet.jumpExample(
+                    example: HostEditorView.jumpExample(
                         avoiding: store.snapshot.hosts.map(\.name)),
                     text: $group.proxyJump,
                     picking: store.snapshot.hosts.sorted {
@@ -452,7 +452,7 @@ struct GroupEditorSheet: View {
                 UserField(
                     user: $group.user,
                     prompt: user.value.isEmpty
-                        ? HostEditorSheet.userExample(avoiding: usersInList) : user.value)
+                        ? HostEditorView.userExample(avoiding: usersInList) : user.value)
                 if let from = userFrom(above) {
                     FromCaption(from: from, among: shownFroms,
                                 help: "Inherited from \(from). Type a user or pick an identity "

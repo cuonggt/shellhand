@@ -7,7 +7,7 @@ import SwiftUI
 /// keep is that what chooses from a list is a pop-up and what takes text is a
 /// field, so a value that is not in the list needs a third case to live in.
 ///
-/// **Matched with both sides settled** (`HostEditorSheet.settledKey`): a path
+/// **Matched with both sides settled** (`HostEditorView.settledKey`): a path
 /// is spelled however it was typed, so `~/.ssh/id_ed25519`,
 /// `/Users/me/.ssh/id_ed25519` and `~/.ssh/id_ed25519.pub` are one key and
 /// comparing the strings would make them three.
@@ -17,9 +17,9 @@ nonisolated enum KeyChoice: Hashable {
     case other
 
     static func of(_ typed: String, among keys: [String]) -> KeyChoice {
-        let wanted = HostEditorSheet.settledKey(typed)
+        let wanted = HostEditorView.settledKey(typed)
         guard !wanted.isEmpty else { return .none }
-        if let found = keys.first(where: { HostEditorSheet.settledKey($0) == wanted }) {
+        if let found = keys.first(where: { HostEditorView.settledKey($0) == wanted }) {
             return .key(found)
         }
         return .other

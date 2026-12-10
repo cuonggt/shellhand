@@ -49,7 +49,6 @@ struct ContentView: View {
     /// The sidebar's chosen tags, held here with the search so that the host
     /// pane narrows to what the sidebar does.
     @State private var chosenTags: Set<String> = []
-    @State private var editing: Host?
     @State private var editingGroup: Group?
     /// What the pane picked last, until the selection changes to it. A pick
     /// of what is already selected changes nothing, so this can outlive its
@@ -162,7 +161,7 @@ struct ContentView: View {
                 pane: pane, beside: Panes.shownBeside(front: pane, beside: beside),
                 onConnect: connect, onPickTab: pick(tab:),
                 tabActions: tabActions,
-                onEdit: { editing = $0 },
+                onEdit: { openEditor($0) },
                 onEditGroup: { editingGroup = $0 },
                 onPick: { picked in
                     // Said before the selection changes, so the change knows
@@ -171,7 +170,7 @@ struct ContentView: View {
                     pickedInPane = picked
                     selection = picked
                 },
-                onImport: { open(import: $0) }, onNewHost: { editing = Host() },
+                onImport: { open(import: $0) }, onNewHost: { openEditor(Host()) },
                 search: search, tags: chosenTags, onBrowse: browse(to:),
                 onClearFilter: {
                     search = ""
@@ -244,9 +243,6 @@ struct ContentView: View {
             // list, or the whole list. No guessing between the list and a
             // terminal: the tabs say which is up and either is one click.
             pane = .hosts
-        }
-        .sheet(item: $editing) { host in
-            HostEditorSheet(store: store, host: host, room: sheetRoom)
         }
         .sheet(item: $editingGroup) { group in
             GroupEditorSheet(store: store, group: group, room: sheetRoom)
@@ -322,7 +318,7 @@ struct ContentView: View {
             HostsWindow.front()
             switch request.wanted {
             case .terminal: connect(host)
-            case .editor: editing = host
+            case .editor: openEditor(host)
             }
         }
         // Closed on the way into SFTP and put back on the way out.
@@ -401,7 +397,7 @@ struct ContentView: View {
             .help("Connect to a host by name (⌘K)")
 
             Button {
-                editing = Host()
+                openEditor(Host())
             } label: {
                 Label("New Host", systemImage: "plus")
             }
@@ -523,7 +519,7 @@ struct ContentView: View {
                     onConnect: connect,
                     onShowSession: { pick(tab: .session($0)) },
                     inFront: frontSession?.id,
-                    onEdit: { editing = $0 })
+                    onEdit: { openEditor($0) })
             } else {
                 nothingSelected
             }
@@ -532,7 +528,7 @@ struct ContentView: View {
                 GroupInspector(
                     store: store, group: group,
                     onEdit: { editingGroup = $0 },
-                    onNewHostIn: { editing = Host(groupId: $0.id) },
+                    onNewHostIn: { openEditor(Host(groupId: $0.id)) },
                     onNewGroupIn: { editingGroup = Group(parentId: $0.id) })
             } else {
                 nothingSelected
@@ -542,11 +538,11 @@ struct ContentView: View {
                 store: store, host: host, sessions: sessions,
                 inFront: frontSession?.id,
                 onShowSession: { pick(tab: .session($0)) },
-                onSave: { editing = $0 })
+                onSave: { openEditor($0) })
         case .allHosts:
             AllHostsInspector(
                 store: store,
-                onNewHost: { editing = Host() },
+                onNewHost: { openEditor(Host()) },
                 onNewGroup: { editingGroup = Group() })
         case .localShell:
             LocalShellInspector(
@@ -573,6 +569,15 @@ struct ContentView: View {
     }
 
     /// Opens the import sheet on one of its three ways in.
+    /// Opens the host editor on a host, in a window of its own
+    /// (`HostEditorWindowController`) rather than a sheet over this window:
+    /// at the height that form needs, no window this app opens has the room
+    /// to give it as a sheet. One window per record, so asking twice brings
+    /// the one open forward.
+    private func openEditor(_ host: Host) {
+        HostEditorWindowController.show(store: store, host: host)
+    }
+
     private func open(import source: ImportSheet.Source) { importing = source }
 
     /// What the menu bar can ask this window to do, and what is possible now.
@@ -580,24 +585,24 @@ struct ContentView: View {
         AppActions(
             newTab: openNewTab,
             newLocalShell: { show(session: sessions.openLocalShell().id) },
-            newHost: { editing = Host() },
-            newHostIn: { group in editing = Host(groupId: group.id) },
+            newHost: { openEditor(Host()) },
+            newHostIn: { group in openEditor(Host(groupId: group.id)) },
             onHost: AppActions.HostActions(
-                edit: { editing = $0 },
+                edit: { openEditor($0) },
                 // Opened in the editor rather than written, so a duplicate
                 // changed your mind about leaves nothing in the list.
                 // `Validation.copy` says what it carries and what it drops.
-                duplicate: { editing = Validation.copy(of: $0, among: store.snapshot.hosts) },
+                duplicate: { openEditor(Validation.copy(of: $0, among: store.snapshot.hosts)) },
                 delete: { deletingHost = $0 },
                 copyCommand: { copyAsCommand(for: $0) }),
             onGroup: AppActions.GroupActions(
                 newGroupIn: { editingGroup = Group(parentId: $0.id) },
                 edit: { editingGroup = $0 },
                 delete: { deletingGroup = $0 }),
-            editHost: { if let host = subjectHost { editing = host } },
+            editHost: { if let host = subjectHost { openEditor(host) } },
             duplicateHost: {
                 if let host = subjectHost {
-                    editing = Validation.copy(of: host, among: store.snapshot.hosts)
+                    openEditor(Validation.copy(of: host, among: store.snapshot.hosts))
                 }
             },
             // On whatever host is selected, so that pressing this with one

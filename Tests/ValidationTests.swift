@@ -58,12 +58,12 @@ nonisolated struct ValidationTests {
     /// Production going through bastion.
     @Test("the jump field's example is never a host in the list")
     func jumpExample() {
-        #expect(HostEditorSheet.jumpExample(avoiding: ["web"]) == "bastion")
-        #expect(HostEditorSheet.jumpExample(avoiding: ["web", " Bastion "]) == "gateway")
-        #expect(HostEditorSheet.jumpExample(avoiding: ["bastion", "gateway"]) == "jumpbox")
+        #expect(HostEditorView.jumpExample(avoiding: ["web"]) == "bastion")
+        #expect(HostEditorView.jumpExample(avoiding: ["web", " Bastion "]) == "gateway")
+        #expect(HostEditorView.jumpExample(avoiding: ["bastion", "gateway"]) == "jumpbox")
         #expect(Validation.problem(
             with: Host(id: "c", name: "bastion", addr: "10.0.0.9",
-                       proxyJump: HostEditorSheet.jumpExample(avoiding: ["bastion"])),
+                       proxyJump: HostEditorView.jumpExample(avoiding: ["bastion"])),
             among: existing) == nil)
     }
 
@@ -72,13 +72,13 @@ nonisolated struct ValidationTests {
     /// is the same key however the list spelled it.
     @Test("the key field's example is no key the list uses, however spelled")
     func keyExample() {
-        #expect(HostEditorSheet.keyExample(avoiding: []) == "~/.ssh/id_ed25519")
-        #expect(HostEditorSheet.keyExample(avoiding: ["~/.ssh/id_ed25519"]) == "~/.ssh/id_ecdsa")
-        #expect(HostEditorSheet.keyExample(avoiding: ["~/.ssh/id_ed25519.pub", " ~/.ssh/id_ecdsa "])
+        #expect(HostEditorView.keyExample(avoiding: []) == "~/.ssh/id_ed25519")
+        #expect(HostEditorView.keyExample(avoiding: ["~/.ssh/id_ed25519"]) == "~/.ssh/id_ecdsa")
+        #expect(HostEditorView.keyExample(avoiding: ["~/.ssh/id_ed25519.pub", " ~/.ssh/id_ecdsa "])
             == "~/.ssh/id_rsa")
-        #expect(HostEditorSheet.keyExample(avoiding: [HostEditorSheet.settledKey("~/.ssh/id_ed25519")])
+        #expect(HostEditorView.keyExample(avoiding: [HostEditorView.settledKey("~/.ssh/id_ed25519")])
             == "~/.ssh/id_ecdsa")
-        #expect(HostEditorSheet.keyExample(avoiding: ["~/.ssh/id_ed25519", "~/.ssh/id_ecdsa", "~/.ssh/id_rsa"])
+        #expect(HostEditorView.keyExample(avoiding: ["~/.ssh/id_ed25519", "~/.ssh/id_ecdsa", "~/.ssh/id_rsa"])
             == "~/.ssh/key")
     }
 
@@ -86,18 +86,18 @@ nonisolated struct ValidationTests {
     /// nothing, as if it came from somewhere.
     @Test("the user field's example is never a user the list logs in as")
     func userExample() {
-        #expect(HostEditorSheet.userExample(avoiding: ["", "pi"]) == "deploy")
-        #expect(HostEditorSheet.userExample(avoiding: [" Deploy ", "ci"]) == "ubuntu")
-        #expect(HostEditorSheet.userExample(avoiding: ["deploy", "ubuntu", "admin"]) == "you")
+        #expect(HostEditorView.userExample(avoiding: ["", "pi"]) == "deploy")
+        #expect(HostEditorView.userExample(avoiding: [" Deploy ", "ci"]) == "ubuntu")
+        #expect(HostEditorView.userExample(avoiding: ["deploy", "ubuntu", "admin"]) == "you")
     }
 
     /// "web" sat in New Host's name over a list with three hosts tagged
     /// web: the one example nothing checked against the list.
     @Test("a host name's example is never a host or a tag in the list")
     func hostNameExample() {
-        #expect(HostEditorSheet.nameExample(avoiding: []) == "web")
-        #expect(HostEditorSheet.nameExample(avoiding: ["web-us-1", " Web "]) == "mail")
-        #expect(HostEditorSheet.nameExample(avoiding: ["web", "mail", "files", "backup"]) == "server")
+        #expect(HostEditorView.nameExample(avoiding: []) == "web")
+        #expect(HostEditorView.nameExample(avoiding: ["web-us-1", " Web "]) == "mail")
+        #expect(HostEditorView.nameExample(avoiding: ["web", "mail", "files", "backup"]) == "server")
     }
 
     /// New Group Inside Production offered "Production" for the name, right

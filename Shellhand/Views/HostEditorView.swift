@@ -23,12 +23,19 @@ import SwiftUI
 /// the command has the sheet's whole height, so a jump chain's seventh line
 /// is no longer a layout problem to solve.
 ///
-/// **The sheet does not change width**, for the reason it does not change
-/// height with the tab: it is centred on its window, so growing would move
-/// the control under the pointer. The form column stays at
-/// `DialogSize.medium`, exactly the width every field in it was measured at,
-/// and the pane takes what is left of `DialogSize.large`.
-struct HostEditorSheet: View {
+/// **It is a window of its own since 2026-12-10**, where it was a sheet over
+/// the host window. At the height this form needs no window this app opens
+/// has the room to give it as a sheet, so General scrolled wherever you
+/// opened it; `HostEditorWindowController` holds that reasoning, and the
+/// measurements are on the body below.
+///
+/// **The form column does not change width.** It stays at
+/// `DialogSize.medium`, exactly the width every field in it was measured at
+/// — the captions' column, the room kept for a field's menu, where the
+/// fields end — and the command's pane takes whatever is beside it, which is
+/// `DialogSize.large` less the form when the window opens and more wherever
+/// somebody has widened it.
+struct HostEditorView: View {
     let store: HostStore
     @State private var host: Host
     @State private var tagText: String
@@ -60,19 +67,19 @@ struct HostEditorSheet: View {
     @State private var testing = false
     @State private var tested: ConnectionTest?
     @FocusState private var focus: Field?
-    @Environment(\.dismiss) private var dismiss
 
     private enum Field: Hashable { case name, address, port }
 
     private enum Tab: Hashable { case general, advanced }
 
-    /// The room below the toolbar of the window this opens over, which it
-    /// fits in — `SheetHeight`.
-    let room: SheetRoom
+    /// Closes the window this editor is in — what Cancel, a save and a
+    /// delete all end with. A sheet had `dismiss` for this; a window made by
+    /// a controller of its own does not answer to it.
+    let close: () -> Void
 
-    init(store: HostStore, host: Host, room: SheetRoom = SheetRoom()) {
+    init(store: HostStore, host: Host, close: @escaping () -> Void) {
         self.store = store
-        self.room = room
+        self.close = close
         _host = State(initialValue: host)
         _tagText = State(initialValue: Tags.text(host.tags))
         _optionsText = State(initialValue: host.sshOptions.joined(separator: "\n"))
@@ -97,8 +104,9 @@ struct HostEditorSheet: View {
             from: preview.effective.userFrom)
     }
 
-    /// What it gets, over the window it opens over.
-    private var height: CGFloat { SheetHeight.fitted(770, in: room.height) }
+    /// What the window opens at, which is what this form was measured to
+    /// need. The measurements are on the body, which is what they are about.
+    nonisolated static let opening: CGFloat = 770
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -139,24 +147,20 @@ struct HostEditorSheet: View {
             Divider()
             footer
         }
-        // **One height, both tabs, and the command no longer in the stack.**
-        // Drawn at the taller tab's height on both: a sheet is centred on
-        // its window, so one that changed height with the tab moved the tab
-        // control under the pointer, 27pt over a tall window.
+        // **One height for both tabs, and it is the window's.** As a sheet
+        // this was drawn at the taller tab's height on both, because a sheet
+        // is centred on its window and one that changed height with the tab
+        // moved the tab control under the pointer. In a window the height is
+        // the window's own, so a tab cannot move anything — what the taller
+        // tab needs is what the window **opens** at (`opening`, above).
         //
-        // **718 since 2026-12-07**, and this one does not fit the window at
-        // its default size — see below. General came back `SCROLLS short by
-        // 71` with the Identity row and Logs in with added and the Key and
-        // Password rows collapsed into one, so 641 + 71 is 712 and 718
-        // leaves six against the rounding in that read.
-        //
-        // **770 since 2026-12-09, and measured against the worst case for
-        // the first time.** A row whose pop-up has Other… under it is drawn
+        // **770 since 2026-12-09, measured against the worst case for the
+        // first time.** A row whose pop-up has Other… under it is drawn
         // **two controls tall**, and this form has two such rows: the jump
-        // host since 2026-12-07 and the Key row since today. With a jump
-        // host only ssh knows and a key kept off `~/.ssh`, General came back
-        // `form 573 SCROLLS short by 46` at 718 — so 718 + 46 is 764, and
-        // 770 leaves six against the rounding in that read. Advanced is
+        // host since 2026-12-07 and the Key row since 2026-12-09. With a
+        // jump host only ssh knows and a key kept off `~/.ssh`, General came
+        // back `form 573 SCROLLS short by 46` at 718 — so 718 + 46 is 764,
+        // and 770 leaves six against the rounding in that read. Advanced is
         // unaffected, fitting at the same 573: neither of its rows can
         // double.
         //
@@ -165,39 +169,28 @@ struct HostEditorSheet: View {
         // one key that `~/.ssh` really holds, so its fit arm measured the
         // **shortest** shape this form takes and reported that it fits —
         // through the jump pop-up of 2026-12-07, which cost 23pt, and the
-        // Key pop-up of today, which took it to 46. It seeds both on every
-        // record now, so the number above is that arm's own reading rather
-        // than a hand measurement.
+        // Key pop-up of 2026-12-09, which took it to 46. It seeds both on
+        // every record now, so the number above is that arm's own reading
+        // rather than a hand measurement.
         //
-        // 641 was 765 less the 124 the command's box and its spacing took at
-        // `commandRoom`, which is the room the form was **guaranteed** under
-        // the old layout — 492 — and fit in with about 28pt to spare. So the
-        // form keeps exactly the tuning six months of measurement bought it,
-        // and the points the box used go to the pane beside rather than
-        // being handed to the form as a band of nothing.
-        //
-        // The history of 600 → 650 → 736 → 741 → 724 → 765, and of the
+        // 718 was itself 765 less the 124 the command's box and its spacing
+        // took at `commandRoom` — the room the form was **guaranteed** under
+        // the old layout, 492, which it fit in with about 28pt to spare. So
+        // the form keeps exactly the tuning six months of measurement bought
+        // it, and the points the box used went to the pane beside rather
+        // than being handed to the form as a band of nothing. The history of
+        // 600 → 650 → 736 → 741 → 724 → 765 → 718 → 770, and of the
         // rationing that went with it, is in `docs/notes/window.md`.
         //
-        // Where the window has less room than this below its toolbar, the
-        // editor is the room less a margin and **the form scrolls**, where
-        // the command's box used to give way first. One thing gives way
-        // instead of two, and the thing that gives way is the one with a
-        // scroll bar to say so.
-        //
-        // **And at 770 no window here gives it whole.** 1106×720, the
-        // window's own default, leaves 668 below its toolbar, and the
-        // README's 1220×798 leaves 746 — so in the worst case General
-        // scrolls on both, where at 718 it still fitted on the README's.
-        // Room of 786 is what holds it, which is a window about 840 tall.
-        // That is this editor having outgrown the sheet rather than having
-        // been mis-measured: the rows it holds need more than a sheet
-        // centred on that window can ever be given, and shrinking the
-        // number to fit the window would be measuring the sheet instead of
-        // the form. A window of its own is the answer and is planned; until
-        // then this is the honest state, and what gives way is the form,
-        // which has a scroll bar to say so.
-        .frame(width: DialogSize.large, height: height)
+        // **And no sheet could be given 770.** 1106×720, the host window's
+        // own default, leaves 668 below its toolbar and the README's
+        // 1220×798 leaves 746, so in the worst case General scrolled
+        // wherever it was opened — against the rule that neither tab of
+        // either editor ever scrolls. That is what took this editor out of
+        // the sheet. **So there is no frame here any more**: the window's
+        // size is the form's room, it opens at what the form needs, and
+        // shrinking it past that scrolls the form, which has a scroll bar to
+        // say so.
         .onChange(of: previewKey) { tested = nil }
         .task(id: previewKey) {
             // Its own palette left out, so what the preview inherits is what
@@ -210,13 +203,22 @@ struct HostEditorSheet: View {
             preview = await store.preview(of: asTyped)
         }
         .onAppear { if isNew { focus = .name } }
+        // **Escape leaves, and this is the belt beside the braces.** Cancel
+        // carries `.cancelAction`, which is Escape, and in a sheet that is
+        // the whole of it; in a window it depends on the key equivalent
+        // reaching `performKeyEquivalent` before anything else wants it.
+        // Both do the same thing, so whichever fires first is the right
+        // answer — the hazard the app records about two controls holding one
+        // key is two *different* actions, not one action twice. Which of the
+        // two actually fires here has not been read off a running copy.
+        .onExitCommand { close() }
         .confirmationDialog(
             "Delete \(host.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) {
                 Task {
                     await store.delete(host)
-                    dismiss()
+                    close()
                 }
             }
         } message: {
@@ -795,7 +797,7 @@ struct HostEditorSheet: View {
                     Button("Delete", role: .destructive) { confirmingDelete = true }
                 }
                 Spacer()
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { close() }
                     .keyboardShortcut(.cancelAction)
                 Button(isNew ? "Add" : "Save") { save() }
                     .buttonStyle(.borderedProminent)
@@ -912,7 +914,7 @@ struct HostEditorSheet: View {
                 typed: passwordTyped, forgetting: forgettingPassword)) != nil
             else { return refused() }
             saving = false
-            dismiss()
+            close()
         }
     }
 

@@ -1203,6 +1203,16 @@ on hunt(el, wanted, d)
 	return missing value
 end hunt
 
+-- Whether anything opened anywhere but this window, said as the invariant
+-- rather than as a number: what matters is that the count did not move, and
+-- a run that hard-codes what it should be fails confusingly the day another
+-- arm leaves a window open. The numbers are in the answer either way, so a
+-- passing run can still be audited.
+on moved(was, now)
+	if was is now then return "same (" & (was as text) & ")"
+	return "MOVED " & (was as text) & "->" & (now as text)
+end moved
+
 tell application "System Events" to tell process "Shellhand"
 	set w to first window whose title is "Identities"
 	-- The key goes to the key window, so say which window that is rather
@@ -1211,7 +1221,14 @@ tell application "System Events" to tell process "Shellhand"
 		perform action "AXRaise" of w
 	end try
 	delay 0.8
-	set elsewhere to 0
+	-- **Sheets elsewhere, and windows besides this one.** The other way to
+	-- be wrong is File ▸ New Host… firing after all, and since 2026-12-10
+	-- that opens a **window** of its own rather than a sheet on the host
+	-- window — which a count of sheets cannot see at all. So the number is
+	-- both, and either way of being wrong moves it. Read as a count of
+	-- sheets alone this arm would have gone on passing while ⌘N opened a
+	-- host editor beside it.
+	set elsewhere to (count of windows) - 1
 	repeat with other in windows
 		try
 			if (title of other as text) is not "Identities" then
@@ -1224,7 +1241,7 @@ tell application "System Events" to tell process "Shellhand"
 	set upNow to (count of sheets of w)
 	if upNow is 0 then return "NO-DIALOG elsewhere=" & (elsewhere as text)
 	set said to my saidIn(sheet 1 of w, 0)
-	set afterNow to 0
+	set afterNow to (count of windows) - 1
 	repeat with other in windows
 		try
 			if (title of other as text) is not "Identities" then
@@ -1287,7 +1304,7 @@ tell application "System Events" to tell process "Shellhand"
 		delay 0.8
 	end if
 	return "KEY up=" & (upNow as text) & " afterCancel=" & shut ¬
-		& " elsewhere=" & (elsewhere as text) & "->" & (afterNow as text) ¬
+		& " elsewhere=" & my moved(elsewhere, afterNow) ¬
 		& " rowPicked=" & picked & " askedToDelete=" & (asked as text) ¬
 		& " said=" & said & " asks=" & askedSays
 end tell
@@ -1316,8 +1333,8 @@ esac
 # The other way to be wrong: File's item fires after all and a host editor
 # opens on the host window, which would be a dialog either way.
 case "$ident_key" in
-    *"elsewhere=0->0"*) ;;
-    *) fail "a sheet came up on a window other than Identities, so ⌘N reached File ▸ New
+    *"elsewhere=same"*) ;;
+    *) fail "a sheet or a window came up besides Identities, so ⌘N reached File ▸ New
        Host… rather than this window's +: $ident_key" ;;
 esac
 # And it wrote nothing, as the cancelled dialog above did not.
@@ -2189,10 +2206,16 @@ echo "window-check: the store holds the one snippet Add wrote, and closing added
 # Direct children, never a recursive search: the ssh options editor on
 # Advanced is itself a scroll area and reports an overflow that is not there.
 #
-# The window is made tall first. A sheet is capped at the room below the
-# toolbar less a margin, so at the window's default height both editors are
-# cut and the command's box gives way **by design** — which would read here
-# as a form that scrolls.
+# The window is made tall first, **for the group editor**. A sheet is capped
+# at the room below the toolbar less a margin, so at the window's default
+# height that editor is cut and the form gives way **by design** — which
+# would read here as a form that scrolls.
+#
+# **The host editor is not a sheet since 2026-12-10**, so nothing this does
+# to the host window can cap it: it is a window of its own, opening at the
+# height the form was measured to need, and that is the whole point of the
+# change. Its arm reads a window where this one reads a sheet, which is the
+# one difference between the two invocations below.
 osascript -e 'tell application "System Events" to tell process "Shellhand" to set size of front window to {1220, 1000}' >/dev/null 2>&1
 sleep 0.8
 
@@ -2216,27 +2239,41 @@ read -r -d '' FIT <<'APPLESCRIPT'
 -- read back rather than hoped for — the miss this replaces was a no-op that
 -- still printed a number under the word "Advanced", with General measured
 -- twice.
-on clickSegment(sheetEl, wanted)
+-- **Found at whatever depth it sits**, as the scroll areas below are, and
+-- for the same reason: a sheet put this two levels down, and what a window's
+-- hosting view puts above it is AppKit's business. A radio group never holds
+-- another, so there is nothing to stop the walk short of.
+on radioIn(holder, depth)
+	if depth > 8 then return missing value
 	tell application "System Events"
-		repeat with top in UI elements of sheetEl
+		try
+			if role of holder is "AXRadioGroup" then return holder
+		end try
+		try
+			repeat with el in UI elements of holder
+				set got to my radioIn(el, depth + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end radioIn
+
+on clickSegment(holder, wanted)
+	set tabs to my radioIn(holder, 0)
+	if tabs is missing value then return missing value
+	tell application "System Events"
+		repeat with seg in UI elements of tabs
 			try
-				repeat with el in UI elements of top
-					if role of el is "AXRadioGroup" then
-						repeat with seg in UI elements of el
-							try
-								if (description of seg as text) starts with wanted then
-									set got to description of seg as text
-									click seg
-									delay 0.7
-									if (value of seg as integer) is not 1 then
-										return "SEGMENT-NOT-TAKEN"
-									end if
-									return got
-								end if
-							end try
-						end repeat
+				if (description of seg as text) starts with wanted then
+					set got to description of seg as text
+					click seg
+					delay 0.7
+					if (value of seg as integer) is not 1 then
+						return "SEGMENT-NOT-TAKEN"
 					end if
-				end repeat
+					return got
+				end if
 			end try
 		end repeat
 	end tell
@@ -2253,6 +2290,43 @@ on sheetOf(w)
 	end tell
 	return missing value
 end sheetOf
+
+on findOutline(el, depth)
+	if depth > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXOutline" then return el
+		end try
+		try
+			repeat with child in UI elements of el
+				set got to my findOutline(child, depth + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end findOutline
+
+-- The host editor's own window, since 2026-12-10.
+--
+-- **Found by elimination, never by its title** — the rule the host window
+-- already keeps here. It is the front window, which the editor's controller
+-- makes key and orders front; it is not the window whose title was read
+-- before the menu was clicked; and it holds no `AXOutline`, which the host
+-- window does, that being its sidebar. Its title is read back and said in
+-- the answer all the same, because a window named for the record it edits is
+-- itself worth seeing.
+on editorWindow(wasName)
+	tell application "System Events"
+		try
+			set w to front window of process "Shellhand"
+			if (name of w as text) is wasName then return missing value
+			if my findOutline(w, 0) is not missing value then return missing value
+			return w
+		end try
+	end tell
+	return missing value
+end editorWindow
 
 -- Which of a sheet's scroll areas is the thing being asked about.
 --
@@ -2290,71 +2364,94 @@ end sheetOf
 -- A size that will not resolve is said rather than read as nought, or
 -- every area would tie at nought and the first would be taken for the
 -- form.
-on fitOf(sheetEl)
+--
+-- **Depth stopped being a safe way to say "direct children" on
+-- 2026-12-10**, when the host editor became a window of its own: a sheet put
+-- the form two levels down, and what a window's hosting view puts between
+-- itself and the form is AppKit's business rather than this script's. So the
+-- walk goes as deep as it has to and stops at the **first** scroll area down
+-- each branch, which is what "direct children" was really for — the ssh
+-- options editor on Advanced is a scroll area living inside the form, and
+-- counted as a pane it would make the form the narrower of the two. Out of a
+-- sheet this reads the same two areas the old two-level walk did.
+on areasIn(holder, depth)
+	set found to {}
+	if depth > 8 then return found
+	tell application "System Events"
+		try
+			repeat with el in UI elements of holder
+				set r to ""
+				try
+					set r to role of el as text
+				end try
+				if r is "AXScrollArea" then
+					set found to found & {contents of el}
+				else
+					set found to found & my areasIn(el, depth + 1)
+				end if
+			end repeat
+		end try
+	end tell
+	return found
+end areasIn
+
+on fitOf(holder)
 	set formWide to -1
 	set formHeight to -1
 	set formScrolls to false
 	set formShort to 0
 	set panes to ""
 	tell application "System Events"
-		repeat with top in UI elements of sheetEl
+		repeat with el in my areasIn(holder, 0)
 			try
-				repeat with el in UI elements of top
-					if role of el is "AXScrollArea" then
-						try
-							set {areaWide, areaHigh} to size of el
-						on error
-							return "NO-SIZE"
-						end try
-						set thisWide to areaWide as integer
-						set thisHigh to areaHigh as integer
-						set thisScrolls to false
-						set thisShort to 0
-						repeat with b in UI elements of el
-							try
-								if role of b is "AXScrollBar" then
-									set {barWide, barHigh} to size of b
-									if barHigh > barWide then
-										set thisScrolls to true
-										-- **How short, in one pass.** The
-										-- thumb is to the bar as what is in
-										-- sight is to the whole, so the
-										-- content is the area over that
-										-- fraction and the shortfall is the
-										-- rest. Reported because a check
-										-- that only says "too short" costs a
-										-- second run of this whole script to
-										-- find out by how much, and this
-										-- script takes the screen.
-										repeat with t in UI elements of b
-											try
-												if role of t is "AXValueIndicator" then
-													set {thumbWide, thumbHigh} to size of t
-													if thumbHigh > 0 and barHigh > 0 then
-														set thisShort to ((areaHigh * barHigh) / thumbHigh) - areaHigh
-													end if
-												end if
-											end try
-										end repeat
+				set {areaWide, areaHigh} to size of el
+			on error
+				return "NO-SIZE"
+			end try
+			set thisWide to areaWide as integer
+			set thisHigh to areaHigh as integer
+			set thisScrolls to false
+			set thisShort to 0
+			repeat with b in UI elements of el
+				try
+					if role of b is "AXScrollBar" then
+						set {barWide, barHigh} to size of b
+						if barHigh > barWide then
+							set thisScrolls to true
+							-- **How short, in one pass.** The thumb is to
+							-- the bar as what is in sight is to the whole,
+							-- so the content is the area over that fraction
+							-- and the shortfall is the rest. Reported
+							-- because a check that only says "too short"
+							-- costs a second run of this whole script to
+							-- find out by how much, and this script takes
+							-- the screen.
+							repeat with t in UI elements of b
+								try
+									if role of t is "AXValueIndicator" then
+										set {thumbWide, thumbHigh} to size of t
+										if thumbHigh > 0 and barHigh > 0 then
+											set thisShort to ((areaHigh * barHigh) / thumbHigh) - areaHigh
+										end if
 									end if
-								end if
-							end try
-						end repeat
-						if thisWide > formWide then
-							-- Wider, so whatever was the form is a pane.
-							if formWide is not -1 then
-								set panes to panes & " pane " & formHeight
-							end if
-							set formWide to thisWide
-							set formHeight to thisHigh
-							set formScrolls to thisScrolls
-							set formShort to thisShort
-						else
-							set panes to panes & " pane " & thisHigh
+								end try
+							end repeat
 						end if
 					end if
-				end repeat
-			end try
+				end try
+			end repeat
+			if thisWide > formWide then
+				-- Wider, so whatever was the form is a pane.
+				if formWide is not -1 then
+					set panes to panes & " pane " & formHeight
+				end if
+				set formWide to thisWide
+				set formHeight to thisHigh
+				set formScrolls to thisScrolls
+				set formShort to thisShort
+			else
+				set panes to panes & " pane " & thisHigh
+			end if
 		end repeat
 	end tell
 	if formWide is -1 then return ""
@@ -2369,12 +2466,22 @@ end fitOf
 
 tell application "System Events"
 	tell process "Shellhand"
+		-- Read before the click, both of them: the host window's own title,
+		-- which is how the editor's window is told from it below, and the
+		-- window count, which is said in the answer either way so that a
+		-- passing run can be audited.
+		set wasWindows to count of windows
+		set wasName to name of front window as text
 		click menu item "EDITOR_ITEM" of menu 1 of menu bar item "Host" of menu bar 1
 		delay 1.6
-		set sheetEl to my sheetOf(front window)
-		if sheetEl is missing value then return "NO-SHEET"
-		set {sw, sh} to size of sheetEl
-		set generalFit to my fitOf(sheetEl)
+		set holder to my HOLDER
+		if holder is missing value then return "NO-EDITOR front=" & wasName
+		set holderName to ""
+		try
+			set holderName to name of holder as text
+		end try
+		set {sw, sh} to size of holder
+		set generalFit to my fitOf(holder)
 		if generalFit is "" then return "NO-READING-GENERAL"
 		if generalFit is "NO-SIZE" then return "NO-SIZE-GENERAL"
 		-- The segment is matched on its **start**, never its whole name.
@@ -2387,27 +2494,28 @@ tell application "System Events"
 		-- up loudly where there is none or where a tab reads nothing at
 		-- all. The walk after 0.3.0 asked whether this click has ever
 		-- fired; these three markers are what answer it.
-		set tabName to my clickSegment(sheetEl, "Advanced")
+		set tabName to my clickSegment(holder, "Advanced")
 		if tabName is missing value then return "NO-ADVANCED-TAB"
 		if tabName is "SEGMENT-NOT-TAKEN" then return "ADVANCED-NOT-TAKEN"
 		delay 0.9
-		set sheetEl to my sheetOf(front window)
-		if sheetEl is missing value then return "NO-SHEET-AFTER-TAB"
-		set advancedFit to my fitOf(sheetEl)
+		set holder to my HOLDER
+		if holder is missing value then return "NO-EDITOR-AFTER-TAB"
+		set advancedFit to my fitOf(holder)
 		if advancedFit is "" then return "NO-READING-ADVANCED"
 		if advancedFit is "NO-SIZE" then return "NO-SIZE-ADVANCED"
-		set said to "" & (sh as integer) & "pt — General" & generalFit
+		set said to "holder " & (sw as integer) & "x" & (sh as integer)
+		if holderName is not "" then set said to said & " <" & holderName & ">"
+		set said to said & " — General" & generalFit
 		set said to said & ", " & tabName & advancedFit
 		key code 53
 		delay 0.9
-		-- Whether the Escape above actually dismissed it. A sheet left
+		-- Whether the Escape above actually dismissed it. An editor left
 		-- open is not this check's business, but it is the next check's,
 		-- and a reading that says so beats one that does not. It has not
 		-- fired yet; it is here so that "no group" below can be told from
 		-- "this editor would not close".
-		try
-			if (count of sheets of front window) > 0 then set said to said & " SHEET-LEFT-OPEN"
-		end try
+		if my HOLDER is not missing value then set said to said & " EDITOR-LEFT-OPEN"
+		set said to said & " [windows " & wasWindows & "->" & (count of windows) & "]"
 		return said
 	end tell
 end tell
@@ -2415,9 +2523,15 @@ APPLESCRIPT
 
 # A host is still the one the pane selected above.
 raise
-host_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Host…}" 2>&1)
+# **Where to look is the one difference between the two arms.** This editor
+# is a window of its own since 2026-12-10, so it is found as the front window
+# that is neither the host window by title nor a window with an outline in
+# it; the group editor below is still a sheet, and is found as one.
+host_body=${FIT//EDITOR_ITEM/Edit Host…}
+host_fit=$(osascript -e "${host_body//HOLDER/editorWindow(wasName)}" 2>&1)
 case "$host_fit" in
-    NO-SHEET*) fail "the host editor did not open: $host_fit" ;;
+    NO-EDITOR-AFTER-TAB*) fail "the host editor's window went away when its Advanced tab was clicked: $host_fit" ;;
+    NO-EDITOR*) fail "the host editor's window did not open, or could not be told from the host window: $host_fit" ;;
     NO-ADVANCED-TAB*) fail "the host editor has no segment reading \"Advanced\" — so this tab has never been measured: $host_fit" ;;
     ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
@@ -2433,7 +2547,17 @@ case "$host_fit" in
     *form*fits*pane*form*fits*pane*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
 esac
-echo "window-check: the host editor's form fits on both tabs, the command's pane beside it — $host_fit"
+# **And the window is named for the record it edits**, which is also the
+# premise of the elimination above: a window found by not being the host
+# window could be any window the app has, so the name says which one
+# answered. One of the three the store was seeded with, never "New Host",
+# since this arm opens Edit Host… on a host the pane had selected.
+case "$host_fit" in
+    *"<web-1>"*|*"<edge-1>"*|*"<unfiled-1>"*) ;;
+    *) fail "the host editor's window is not named for the host it edits, so it is not
+       certain which window was measured: $host_fit" ;;
+esac
+echo "window-check: the host editor's form fits on both tabs of its own window, the command's pane beside it — $host_fit"
 
 # And a group, arrowed to in the sidebar: `select` on a row sets AXSelected
 # and SwiftUI never hears it, so the keyboard is the only way to a selection
@@ -2577,9 +2701,11 @@ case "$picked" in
 esac
 
 raise
-group_fit=$(osascript -e "${FIT//EDITOR_ITEM/Edit Group…}" 2>&1)
+group_body=${FIT//EDITOR_ITEM/Edit Group…}
+group_fit=$(osascript -e "${group_body//HOLDER/sheetOf(front window)}" 2>&1)
 case "$group_fit" in
-    NO-SHEET*) fail "the group editor did not open: $group_fit" ;;
+    NO-EDITOR-AFTER-TAB*) fail "the group editor's sheet went away when its Advanced tab was clicked: $group_fit" ;;
+    NO-EDITOR*) fail "the group editor did not open: $group_fit" ;;
     NO-ADVANCED-TAB*) fail "the group editor has no segment reading \"Advanced\" — so this tab has never been measured: $group_fit" ;;
     ADVANCED-NOT-TAKEN*) fail "the group editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
     NO-READING*) fail "one of the group editor's tabs gave no scroll area to read: $group_fit" ;;

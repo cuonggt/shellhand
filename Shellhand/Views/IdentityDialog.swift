@@ -21,7 +21,7 @@ struct IdentityDialog: View {
     private var store: HostStore { identities.store }
 
     /// A new identity nobody has typed into, which is told what it needs but
-    /// not **warned** — `HostEditorSheet.isUntouched`'s rule, which this
+    /// not **warned** — `HostEditorView.isUntouched`'s rule, which this
     /// window did not keep. Found by the walk after 0.8.0, photographed
     /// beside New host: both say a record needs a name before anything has
     /// been typed, and that one said it in grey with an info mark where this
@@ -70,7 +70,7 @@ struct IdentityDialog: View {
                     }
                     LabeledContent("User") {
                         TextField("", text: identity.user, prompt: Text(
-                            HostEditorSheet.userExample(
+                            HostEditorView.userExample(
                                 avoiding: store.snapshot.identities.map(\.user)))
                         )
                         .textFieldStyle(.roundedBorder)
@@ -93,7 +93,7 @@ struct IdentityDialog: View {
                         LabeledContent("Key") {
                             KeyPicker(
                                 path: identity.keyPath, found: SSHKeys.found(),
-                                prompt: HostEditorSheet.keyExample(
+                                prompt: HostEditorView.keyExample(
                                     avoiding: store.snapshot.identities.map(\.keyPath)),
                                 aligned: .leading)
                         }

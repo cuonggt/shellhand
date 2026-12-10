@@ -1,0 +1,141 @@
+import AppKit
+import SwiftUI
+
+/// The window the host editor lives in.
+///
+/// **A window rather than a sheet since 2026-12-10**, because this editor
+/// outgrew the sheet rather than having been mis-measured. A sheet over the
+/// host window is capped by the room below that window's toolbar
+/// (`SheetHeight`), and at the 770 points this form needs there is no window
+/// this app opens with the room to give it: 1106×720, the window's own
+/// default, leaves 668, and the README's 1220×798 leaves 746. So in its worst
+/// case — a jump host only ssh knows beside a key kept off `~/.ssh`, both
+/// rows drawn two controls tall — General scrolled wherever you opened it,
+/// against a standing rule that neither tab of either editor ever scrolls.
+/// The number could have been shrunk to fit the window instead, and that
+/// would have been measuring the sheet rather than the form.
+///
+/// The group editor stays a sheet: at 629 it fits the 668 the default window
+/// gives, so it has not outgrown anything — and stays one at the owner's
+/// word, asked the same day. Symmetry between the two is not a reason to move
+/// it; its own form needing more room than the window has would be.
+///
+/// **One per record.** Asking to edit the same host twice brings its window
+/// forward, since two editors on one row would be two windows racing to save
+/// their own copy of it; every *new* host gets a window of its own, because a
+/// new host has no id to key it on and New Host… handing back the editor that
+/// New Host Inside Production… opened would be a different host, silently.
+///
+/// Made here rather than as a SwiftUI `Window` scene for the reasons
+/// `CLAUDE.md` records: `openWindow` does nothing unless a live view asks for
+/// it, and the first scene in `body` is the one macOS opens at launch, so a
+/// second needs suppressing or it comes up instead of the host list.
+@MainActor
+final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
+    /// The editors open, by what each is editing. Held because a controller
+    /// nothing refers to is deallocated with its window still on screen.
+    private static var open: [String: HostEditorWindowController] = [:]
+
+    /// How many new-host editors have been opened, so each gets a key nothing
+    /// else answers to.
+    private static var minted = 0
+
+    /// This one's key in `open`, so closing takes the right one out.
+    private let key: String
+
+    /// What the window opens at: the width every field in this form was
+    /// measured against, and the height the form was measured to need.
+    private static var opening: NSSize {
+        NSSize(width: DialogSize.large, height: HostEditorView.opening)
+    }
+
+    /// Opens the editor on a host, or brings forward the one already open on
+    /// it.
+    static func show(store: HostStore, host: Host) {
+        let key: String
+        if host.id.isEmpty {
+            minted += 1
+            key = "new-\(minted)"
+        } else {
+            key = host.id
+        }
+        if let already = open[key] {
+            already.showWindow(nil)
+            return
+        }
+        let controller = HostEditorWindowController(store: store, host: host, key: key)
+        // They all open centred at one size, so a second would land exactly
+        // on top of the first and the two would read as one window.
+        if let other = open.values.compactMap(\.window).first, let window = controller.window {
+            window.setFrameTopLeftPoint(
+                NSPoint(x: other.frame.minX + 26, y: other.frame.maxY - 26))
+        }
+        open[key] = controller
+        controller.showWindow(nil)
+    }
+
+    private init(store: HostStore, host: Host, key: String) {
+        self.key = key
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.opening),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            backing: .buffered,
+            defer: false)
+        super.init(window: window)
+
+        // Named for the record, as the editor's own header names it.
+        window.title = host.name.isEmpty ? "New Host" : host.name
+        // Wider is useful — the command pane takes whatever the form column
+        // does not — and narrower is not: the form is `DialogSize.medium`
+        // exactly, which is where its captions, its fields and the room kept
+        // for a field's menu were all measured. Shorter is allowed down to
+        // the floor the sheet had, below which there is no editor left to
+        // show, and from there the form scrolls and says so.
+        window.minSize = NSSize(width: DialogSize.large, height: SheetHeight.least)
+        // A window made in code is released when it closes, which would leave
+        // this controller holding a freed one. The controller owns it instead.
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.contentViewController = NSHostingController(
+            rootView: HostEditorView(store: store, host: host, close: { [weak window] in
+                // Weak: the window owns the hosting controller, which owns
+                // this closure.
+                window?.close()
+            }))
+        // The content size after the hosting controller, as the SFTP,
+        // Settings, Identities and Snippets windows learned: a hosting
+        // controller sizes the window to its view's minimum and throws away
+        // the rect `NSWindow` was given.
+        window.setContentSize(Self.opening)
+        window.center()
+        // **And no autosaved frame, which is the one place this window
+        // differs from the other four.** Those are browsers you keep open
+        // and come back to, so a size you set is worth keeping. This one is
+        // a form you open, change and close — and the rule it exists to keep
+        // is that neither tab ever scrolls, which an autosaved frame can
+        // break silently: shrink the editor once and every later open would
+        // be a scrolling form, with the measurement that says it fits still
+        // perfectly true of the size it was measured at. So it opens at what
+        // the form needs, every time. It stays resizable, for a long command
+        // in the pane beside; what it does not do is remember.
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("The host editor is not made from a nib.")
+    }
+
+    override func showWindow(_ sender: Any?) {
+        super.showWindow(sender)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    /// **Nothing is waiting to be written.** Add and Save are the only things
+    /// that reach the store, so closing the window over a half-typed host
+    /// abandons it exactly as Cancel does — which is what closing a window
+    /// over an unanswered form should do.
+    func windowWillClose(_ notification: Notification) {
+        Self.open[key] = nil
+    }
+}
