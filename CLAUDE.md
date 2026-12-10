@@ -1352,12 +1352,36 @@ credentials, which is most of it.
   `contextMenu(forSelectionType:)`'s `primaryAction` rather than a
   `TapGesture(count: 2)`.
 
-  **None of it is driven.** The suite holds the rules — 12 tests, and the
-  two that are about the defect were watched failing against the shipped
-  behaviour before being kept, with `-only-testing` reading back `12 tests in
-  1 suite` so the identifier is known to have matched. What no test here
-  reaches is the dialog as drawn: `window-check.sh` has no arm for it, and
-  the opening height, **520**, is arithmetic rather than a measurement.
+  **It is driven since 2026-12-11**, and the arm is in `window-check.sh`.
+  The suite holds the rules — 12 tests, the two about the defect watched
+  failing first — but what no test reaches is the **wiring**: whether the
+  group editor hands the dialog what the record actually inherits. Proved
+  rather than argued, by crafting exactly the bug that shipped
+  (`inheriting: ""` in `GroupEditorSheet`): the whole suite passes at **1130**
+  on that build and the arm fails on it, reading back `None | Connect to each
+  host directly` for a group that inherits. **Two groups, because the claim
+  is a difference**: EU, which names no jump host and so inherits
+  Production's, and Production, which has one of its own and nothing above —
+  so "None" is right there and "Inherit" must not appear. The control was
+  driven too, with a fixed string in place of the reading: EU passes that
+  build and Production fails it, which is the half a single-group arm would
+  have missed. The arm also reads the count, that every seeded host is
+  offered, that a row says where its host is filed, that Escape takes the
+  dialog away and leaves the editor, and — as numbers — that the Other… field
+  sits **below** the list rather than inside it. **What it does not cover is
+  Choose writing the value**: "Cancel wrote nothing" cannot be asserted on
+  its own, being satisfied by a dialog that never writes at all, so neither
+  half is there and `picked` is the suite's. The opening height, **520**, is
+  still arithmetic rather than a measurement — the list takes the slack, so
+  it shortens the list rather than hiding anything.
+
+  **Its seeding changed with it**: `g-eu` no longer names a jump host of its
+  own, since a group that inherits one is the only way to seed the state the
+  dialog was wrong about, and nothing else in the script asserted that value.
+  No row is added, so every count arm is untouched; EU keeps its key off
+  `~/.ssh`, which is where the group editor's worst case now comes from, that
+  form's jump row having stopped being a pop-up with Other… under it on
+  2026-12-10. Both fit arms still read `fits` on both tabs.
 - **Both editors' labels take one measured column** (`EditorLabel.column`,
   `EditorRowStyle`, 2026-12-07): a grouped `Form` splits a `LabeledContent`
   about half and half, and nothing in these editors asked for a width, so
@@ -1930,6 +1954,11 @@ credentials, which is most of it.
   to …` **compiles and then dies at run time**, with "Can't set last
   insertion point of process … to …" — a message naming neither the
   variable nor what the line was for.
+  **`up` is one as well, found 2026-12-11**: `set up to (count of sheets of
+  …)` dies at compile with "Can't set up to count of every «class sheE» …
+  Access not allowed", naming neither the variable nor what the line was for
+  — and `osacompile` caught it before the drive, which is what that rule is
+  for.
   **`titled`, `bottom`, `beside` and `named` are kept words too**, beside
   `middle`, `items`, `times`, `buttons`, `row`, `th` and `my`: `set titled
   to …` is read as setting a property of the process and `set bottom to …`
@@ -2573,6 +2602,11 @@ credentials, which is most of it.
   its description and reads its `value` back, and why until 2026-12-04 it
   measured the host editor's General tab twice while printing the number
   under the word "Advanced".
+  **A `Section` header's own words are drawn and not published either**,
+  found 2026-12-11: the jump host dialog's "Your hosts" appears nowhere in
+  the tree while the count beside it does, so an arm asserting the label
+  failed against a correct build. Assert what is published — there, the
+  number and the rows it counts.
   → [accessibility names](docs/notes/driving.md#accessibility-names)
 - **A selectable text whose words can change in place is made with
   `.selectable(words)`**, which keys it by them (`.id`): the inspector's

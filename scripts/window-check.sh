@@ -193,9 +193,14 @@ INSERT INTO identities (id, name, user, keyPath)
 INSERT INTO host_groups (id, name, parentId, identityId, identity, proxyJump)
   VALUES ('g-prod', 'Production', '', 'i-deploy',
           '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
-INSERT INTO host_groups (id, name, parentId, identity, proxyJump)
-  VALUES ('g-eu', 'EU', 'g-prod',
-          '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
+-- **EU names no jump host of its own, on purpose**: it inherits
+-- Production's, which is the one state the jump host dialog was wrong about
+-- and the only way to seed it. Its Key row still carries a key off ~/.ssh,
+-- which is where the group editor's worst case now comes from — that form's
+-- jump row stopped being a pop-up with Other… under it on 2026-12-10 and is
+-- one control tall whatever it holds, so nothing is lost from the fit arm.
+INSERT INTO host_groups (id, name, parentId, identity)
+  VALUES ('g-eu', 'EU', 'g-prod', '/Volumes/keys/deploy_ed25519');
 INSERT INTO hosts (id, name, addr, groupId, identity, proxyJump)
   VALUES ('h-web', 'web-1', '198.51.100.1', 'g-prod',
           '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
@@ -207,8 +212,8 @@ INSERT INTO hosts (id, name, addr, groupId, identityId, identity, proxyJump)
           '/Volumes/keys/deploy_ed25519', 'deploy@bastion.example.com');
 SQL
 echo "window-check: seeded an identity, 2 groups and 3 hosts into a store of its own,
-             each with a jump host only ssh knows and a key off ~/.ssh — the
-             editors' worst case, which is two rows drawn two controls tall"
+             each with a key off ~/.ssh and all but EU with a jump host only ssh
+             knows — the editors' worst case, and in EU a group that inherits"
 
 # The pane draws rows or cards, and only the rows are a `List` with a
 # selection of its own — a `LazyVGrid` has none, so grid mode has buttons and
@@ -2862,6 +2867,342 @@ case "$group_fit" in
     *) fail "could not read whether the group editor fits: $group_fit" ;;
 esac
 echo "window-check: the group editor's form fits on both tabs — $group_fit"
+
+# --- the jump host dialog says what an EMPTY jump host means --------------
+#
+# **This is the one defect the dialog shipped with**, and it is here rather
+# than in the suite because the suite cannot reach it: `JumpHostListTests`
+# holds `rowValue` and `firstRow` to agreeing, and what no test touches is
+# whether the group editor hands the dialog what the record actually
+# inherits. Wire `fromAbove.proxyJump` to nothing and every unit test still
+# passes while the dialog goes back to telling a group that inherits a jump
+# host that it connects to nothing.
+#
+# **Two groups, because the claim is a difference.** EU names no jump host of
+# its own and so inherits Production's, where the first row must name it; and
+# Production, which has one of its own and nothing above it, where "None" is
+# the right answer and the word "Inherit" must not appear. Either half alone
+# passes on a hard-coded string.
+#
+# It also reads the count off the header and the geometry of the Other… band,
+# which is below the list rather than a row inside it — as a row it scrolled
+# away behind a long host list, taking the only way to reach a machine that is
+# not yours with it.
+#
+# **What it does not cover**: Choose writing the picked value. Cancel leaving
+# the record alone is the half worth having and it cannot be asserted on its
+# own — "it wrote nothing" is satisfied by a dialog that never writes at all —
+# so neither is here, and `JumpHostSheet.picked` is held by the suite instead.
+read -r -d '' JUMPDIALOG <<'APPLESCRIPT'
+on findOutline(el, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if role of el is "AXOutline" then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my findOutline(k, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end findOutline
+
+on kindIn(el, d, wantedRole, acc)
+	if d > 12 then return acc
+	tell application "System Events"
+		try
+			if role of el is wantedRole then set end of acc to el
+		end try
+		try
+			repeat with k in UI elements of el
+				set acc to my kindIn(k, d + 1, wantedRole, acc)
+			end repeat
+		end try
+	end tell
+	return acc
+end kindIn
+
+on textsIn(el, d)
+	set out to {}
+	if d > 8 then return out
+	tell application "System Events"
+		try
+			if role of el is "AXStaticText" then
+				set v to value of el
+				if v is not missing value then
+					if (v as text) is not "" then set end of out to (v as text)
+				end if
+			end if
+		end try
+		try
+			repeat with k in UI elements of el
+				set out to out & my textsIn(k, d + 1)
+			end repeat
+		end try
+	end tell
+	return out
+end textsIn
+
+on joinedUp(listing)
+	set out to ""
+	repeat with x in listing
+		set out to out & (x as text) & " | "
+	end repeat
+	return out
+end joinedUp
+
+-- Exact and case-sensitive. AppleScript's `contains` is neither, so a host
+-- tagged "eu" would match the group EU and this would open another editor
+-- and read it as this one.
+on holds(listing, wanted)
+	considering case
+		repeat with x in listing
+			if (x as text) is wanted then return true
+		end repeat
+	end considering
+	return false
+end holds
+
+on hunt(el, wanted, d)
+	if d > 12 then return missing value
+	tell application "System Events"
+		try
+			if (value of attribute "AXHelp" of el as text) is wanted then return el
+		end try
+		try
+			repeat with k in UI elements of el
+				set got to my hunt(k, wanted, d + 1)
+				if got is not missing value then return got
+			end repeat
+		end try
+	end tell
+	return missing value
+end hunt
+
+on groupLive()
+	tell application "System Events" to tell process "Shellhand"
+		try
+			return enabled of menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1
+		end try
+	end tell
+	return false
+end groupLive
+
+tell application "System Events"
+	tell process "Shellhand"
+		repeat 3 times
+			key code 53
+			delay 0.3
+		end repeat
+	end tell
+end tell
+delay 0.4
+
+set stopped to {}
+tell application "System Events"
+	tell process "Shellhand"
+		set side to my findOutline(window 1, 0)
+		if side is missing value then return "NO-SIDEBAR"
+		set focused of side to true
+		delay 0.4
+		repeat 7 times
+			key code 124
+			delay 0.12
+			key code 125
+			delay 0.12
+		end repeat
+		repeat 30 times
+			key code 126
+			delay 0.04
+		end repeat
+		set landed to false
+		repeat 40 times
+			set stopped to {}
+			repeat with r in UI elements of (my findOutline(window 1, 0))
+				try
+					if (selected of r) then set stopped to stopped & my textsIn(r, 0)
+				end try
+			end repeat
+			if my holds(stopped, "WANTEDGROUP") then
+				set landed to true
+				exit repeat
+			end if
+			key code 125
+			delay 0.12
+		end repeat
+		if not landed then return "NO-GROUP stopped<" & my joinedUp(stopped) & ">"
+	end tell
+end tell
+
+-- Read either side of a settle, the shape PICK_GROUP keeps: the Host menu's
+-- enablement lags the sidebar's selection by nought to two presses.
+set live1 to my groupLive()
+delay 0.5
+set live2 to my groupLive()
+if not (live1 and live2) then return "EDIT-GREY live=" & (live1 as text) & "," & (live2 as text)
+
+tell application "System Events"
+	tell process "Shellhand"
+		click menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1
+		delay 1.2
+		if (count of sheets of window 1) is 0 then return "NO-GROUP-EDITOR"
+		set edi to sheet 1 of window 1
+
+		-- By AXHelp: a SwiftUI button in these windows publishes no
+		-- accessibility name at all, so help text is the only thing a hunt
+		-- can match — the correction of 2026-12-09, written down there.
+		set jump to my hunt(edi, "Pick one of your hosts, or a machine only ssh knows", 0)
+		if jump is missing value then return "NO-JUMP-BUTTON"
+		click jump
+		delay 1.2
+		-- **`up` is a kept word**, found here on 2026-12-10: `set up to …`
+		-- dies at compile with "Can't set up to count of every «class
+		-- sheE» … Access not allowed", which names neither the variable nor
+		-- what the line was for. One more for the list this script keeps.
+		set howMany to (count of sheets of edi)
+		if howMany is 0 then return "NO-DIALOG"
+		if howMany is not 1 then return "TWO-DIALOGS n=" & (howMany as text)
+		set dlg to sheet 1 of edi
+		set said to my joinedUp(my textsIn(dlg, 0))
+
+		-- The list is the tallest scroll area in the dialog, and Other… is
+		-- the lowest text field: the search sits above the list, so the
+		-- lower of the two is the band this is about.
+		set areas to my kindIn(dlg, 0, "AXScrollArea", {})
+		if (count of areas) is 0 then return "NO-LIST " & said
+		set listLow to -1
+		repeat with a in areas
+			set {ax, ay} to position of a
+			set {aw, ah} to size of a
+			if ah > 40 then
+				if (ay + ah) > listLow then set listLow to ay + ah
+			end if
+		end repeat
+		if listLow is -1 then return "NO-LIST-SIZE " & said
+		set fields to my kindIn(dlg, 0, "AXTextField", {})
+		if (count of fields) is 0 then return "NO-FIELDS " & said
+		set fieldTop to -1
+		repeat with f in fields
+			set {fx, fy} to position of f
+			if fy > fieldTop then set fieldTop to fy
+		end repeat
+
+		-- Escape is what `.cancelAction` buys. The editor must still be
+		-- there: a dialog that took its parent with it would otherwise read
+		-- as a clean dismissal.
+		key code 53
+		delay 0.8
+		set leftOver to (count of sheets of edi)
+		set editorStill to (count of sheets of window 1)
+		key code 53
+		delay 0.6
+
+		return "JUMP said<" & said & "> listLow=" & (listLow as integer) & ¬
+			" fieldTop=" & (fieldTop as integer) & ¬
+			" afterEscape=" & (leftOver as text) & " editor=" & (editorStill as text)
+	end tell
+end tell
+APPLESCRIPT
+
+jumpRead() {
+    case "$1" in
+        NO-SIDEBAR*) fail "the jump host arm found no sidebar to arrow through: $1" ;;
+        NO-GROUP*) fail "the jump host arm never reached the group $2 in the sidebar,
+       so nothing below it was read: $1" ;;
+        EDIT-GREY*) fail "with $2 selected, Host ▸ Edit Group… read disabled twice over: $1" ;;
+        NO-GROUP-EDITOR*) fail "the group editor did not open on $2: $1" ;;
+        NO-JUMP-BUTTON*) fail "the group editor has no control publishing the jump host's help
+       text, so the dialog cannot be opened from here at all: $1" ;;
+        NO-DIALOG*) fail "the jump host button was pressed on $2 and no dialog came up: $1" ;;
+        TWO-DIALOGS*) fail "pressing the jump host button on $2 put up more than one dialog: $1" ;;
+        NO-LIST*) fail "the jump host dialog on $2 drew no list to read: $1" ;;
+        NO-FIELDS*) fail "the jump host dialog on $2 drew no text field, so neither its search
+       nor the Other… band is there: $1" ;;
+        JUMP*) ;;
+        *) fail "could not read the jump host dialog on $2: $1" ;;
+    esac
+}
+
+raise
+jump_eu=$(osascript -e "${JUMPDIALOG//WANTEDGROUP/EU}" 2>&1)
+jumpRead "$jump_eu" EU
+
+# The defect itself. EU names no jump host, so this row is the only thing on
+# screen saying what that means — and it said "None", which is false.
+case "$jump_eu" in
+    *"Inherit — deploy@bastion.example.com"*) ;;
+    *) fail "EU inherits Production's jump host and its dialog does not name it. This is
+       the row that said \"None\" over an editor drawing the inherited host in grey —
+       one value, two sentences, and this one the false one: $jump_eu" ;;
+esac
+case "$jump_eu" in
+    *"from Production"*) ;;
+    *) fail "the jump host dialog on EU names what it inherits without saying where it
+       came from: $jump_eu" ;;
+esac
+# The count, and every host offered. **The header's own words are drawn and
+# not published**: "Your hosts" appears nowhere in the accessibility tree
+# while its count does, which a first version of this arm asserted and failed
+# on against a correct build — the same family as a segmented picker's
+# segments, whose words are in `description` and not in `name`. So this reads
+# the number, and the three names beside it, which is the stronger claim
+# anyway: a count is only worth having if the rows it counts are there.
+case "$jump_eu" in
+    *"| 3 |"*) ;;
+    *) fail "the jump host dialog's header does not count the three hosts seeded. Its own
+       words are not in the tree, so the number standing alone is the reading: $jump_eu" ;;
+esac
+for host in edge-1 unfiled-1 web-1; do
+    case "$jump_eu" in
+        *"| $host |"*) ;;
+        *) fail "the jump host dialog does not offer $host, so the list it counts is not
+       the list it draws: $jump_eu" ;;
+    esac
+done
+# And a row says where the machine is filed, which is the whole reason this
+# stopped being a pop-up.
+case "$jump_eu" in
+    *"· Production"*) ;;
+    *) fail "no row in the jump host dialog says which group its host is filed in: $jump_eu" ;;
+esac
+case "$jump_eu" in
+    *"afterEscape=0 editor=1"*) ;;
+    *) fail "Escape did not take the jump host dialog away and leave the group editor
+       behind it: $jump_eu" ;;
+esac
+
+# Other… below the list, not a row in it. Read as numbers rather than trusted
+# to the tree's shape: a field inside the list would sit above its foot.
+low=${jump_eu##*listLow=}; low=${low%% *}
+top=${jump_eu##*fieldTop=}; top=${top%% *}
+case "$low$top" in
+    *[!0-9]*|"") fail "the jump host dialog's geometry would not read as numbers: $jump_eu" ;;
+esac
+[ "$top" -ge "$((low - 2))" ] || fail "the Other… field sits inside the list rather than below it
+       (its top $top is above the list's foot $low), so a long host list scrolls away
+       the only way to reach a machine that is not one of yours: $jump_eu"
+
+# **The control.** Production has a jump host of its own and nothing above it,
+# so None is right here — without this, a dialog with "Inherit — …" hard-coded
+# passes the half above.
+raise
+jump_prod=$(osascript -e "${JUMPDIALOG//WANTEDGROUP/Production}" 2>&1)
+jumpRead "$jump_prod" Production
+case "$jump_prod" in
+    *"None"*) ;;
+    *) fail "Production inherits nothing, and its jump host dialog does not say None: $jump_prod" ;;
+esac
+case "$jump_prod" in
+    *"Inherit"*) fail "Production inherits nothing and its jump host dialog claims it does,
+       so the row above is a fixed string rather than a reading: $jump_prod" ;;
+esac
+echo "window-check: the jump host dialog says what an empty jump host means — EU inherits
+             and is told so, Production does not and reads None; count, filing and the
+             Other… band below the list all read back"
+
 
 # --- Settings' panes are reached, and it opens at its documented height ---
 #
