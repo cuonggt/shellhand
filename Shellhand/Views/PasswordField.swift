@@ -27,9 +27,7 @@ struct PasswordField: View {
         HStack(spacing: 6) {
             SecureField("", text: $typed, prompt: Text(
                 Self.prompt(keeps: keeps, forgetting: forgetting, inherited: inherited)))
-                .textFieldStyle(.roundedBorder)
-                .labelsHidden()
-                .multilineTextAlignment(.leading)
+                .editorField()
                 .help("Kept in this Mac's keychain, never in the list or its export. A "
                     + "terminal tab types it when ssh asks for it, once, and SFTP hands it over.")
             FieldMenu.room.overlay(alignment: .trailing) { control }

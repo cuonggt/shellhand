@@ -21,12 +21,17 @@ struct IdentityDialog: View {
     private var store: HostStore { identities.store }
 
     /// A new identity nobody has typed into, which is told what it needs but
-    /// not **warned** — `HostEditorView.isUntouched`'s rule, which this
+    /// not **warned** — `GroupEditorSheet.isUntouched`'s rule, which this
     /// window did not keep. Found by the walk after 0.8.0, photographed
     /// beside New host: both say a record needs a name before anything has
     /// been typed, and that one said it in grey with an info mark where this
     /// said it in orange with a triangle. A warning before anyone has had
     /// the chance to give a name is nagging, whichever window draws it.
+    ///
+    /// **The host editor no longer draws either** (2026-12-10): it says
+    /// nothing at all about a field that is merely empty, since the row is
+    /// on screen beside a greyed Add. A dialog of one field has no such
+    /// row to look at, so this keeps the quiet line.
     private var isUntouched: Bool {
         guard identities.isNew else { return false }
         let draft = identities.shown

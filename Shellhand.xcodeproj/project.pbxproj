@@ -86,6 +86,7 @@
 		534C17A4FC05D21C7A467DD1 /* SFTPDeadlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24EBE917B8223281F23B516 /* SFTPDeadlineTests.swift */; };
 		53C0DA7A90A3E4490308737B /* FilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96533AFA2A884A8C792A6F5D /* FilesTests.swift */; };
 		5651C0234D94D19625AB4769 /* ScriptedSFTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA53B7D4A8AD5DC95A9CCA0 /* ScriptedSFTP.swift */; };
+		56AF734C3F312A5F938B3F17 /* NamingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F331C7198956BA1EA705E02 /* NamingTests.swift */; };
 		57321BC003DA515202D4FF68 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 0EF95D39299BCB708595723A /* GRDB */; };
 		575F3523270E8E36584CB0AB /* TransferQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCC0BF8C7154EAC7804EAB5 /* TransferQueue.swift */; };
 		595F4A50CE3646F61608793D /* HostsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56F8802AC1E99B037C0D8C6B /* HostsWindow.swift */; };
@@ -107,6 +108,7 @@
 		73F718188AE077E2AE4559EE /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18AEC282492A0EB7F7C69600 /* ContentView.swift */; };
 		74BA49E18E41F05E3AEF4D7C /* KnownHosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F54D03ADAC5FFD2241E7AB /* KnownHosts.swift */; };
 		76429E44B843A6D45F746C99 /* TerminalFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1296ADE4A2645E725ABFCE03 /* TerminalFont.swift */; };
+		77F6B641ACAFEAB7F61067EA /* Naming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00C2EEC57DD97B217E5EE2DB /* Naming.swift */; };
 		78C0ACBED9BC5C20E971BB4B /* Panes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53922636D26F782CC80079B8 /* Panes.swift */; };
 		7A151960D143D2D93DCBDC59 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE455F58F183312F905772BE /* SidebarView.swift */; };
 		7B454809056124EEB3401DA8 /* TerminalOverSSHTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 159201749663A2AEA7459D2F /* TerminalOverSSHTests.swift */; };
@@ -237,6 +239,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		00C2EEC57DD97B217E5EE2DB /* Naming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Naming.swift; sourceTree = "<group>"; };
 		016242E0E982E5596F9A3250 /* SnippetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsTests.swift; sourceTree = "<group>"; };
 		04E15ADB3B755B524BAF05D6 /* PasswordPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordPrompt.swift; sourceTree = "<group>"; };
 		066C95B6513A4E22C16637A7 /* Help.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Help.swift; sourceTree = "<group>"; };
@@ -373,6 +376,7 @@
 		9C254730119CB66E5B4582AD /* Closing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Closing.swift; sourceTree = "<group>"; };
 		9DFF9FDE3B6B95D6C87CFF51 /* os-alpine.svg */ = {isa = PBXFileReference; path = "os-alpine.svg"; sourceTree = "<group>"; };
 		9F30BECE69E1DA23C37953AE /* SSHArgs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHArgs.swift; sourceTree = "<group>"; };
+		9F331C7198956BA1EA705E02 /* NamingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NamingTests.swift; sourceTree = "<group>"; };
 		9F5B0D0ADECF7F7795DDD415 /* HostDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostDetailView.swift; sourceTree = "<group>"; };
 		A06523BF579AB128F2163614 /* Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Places.swift; sourceTree = "<group>"; };
 		A115AC162E4D88C396D25873 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
@@ -509,6 +513,7 @@
 				4B379F54A855878D59FB8389 /* LaunchOptionsTests.swift */,
 				AB64165C843191AFB132FDE8 /* LearnOSTests.swift */,
 				0AA9FDE0F20D80C5E32E04B5 /* LogsInWithTests.swift */,
+				9F331C7198956BA1EA705E02 /* NamingTests.swift */,
 				408982C1A692822DD5A4CCC8 /* OnFillTests.swift */,
 				3473C3E584F456CD7438584F /* OSMarkTests.swift */,
 				D0B31C908099A9BEB86B70F4 /* OSReleaseTests.swift */,
@@ -676,6 +681,7 @@
 				F6F54D03ADAC5FFD2241E7AB /* KnownHosts.swift */,
 				4E5856B7EC18AC8052CA7400 /* LaunchFlags.swift */,
 				73F634D1B0D27FBB8ECFB95E /* Merge.swift */,
+				00C2EEC57DD97B217E5EE2DB /* Naming.swift */,
 				C90CCBBC70703651BE9ADC36 /* OSRelease.swift */,
 				C980CDA163D4D20A0C1C3D6F /* Portable.swift */,
 				FFBB07464DD8500D6AE1101A /* Replacing.swift */,
@@ -933,6 +939,7 @@
 				7E1FCDAECCDA5D16624A819A /* LaunchOptionsTests.swift in Sources */,
 				DDCCD2B12151C47345A5C18C /* LearnOSTests.swift in Sources */,
 				AC4E4CFC2497C2885967D538 /* LogsInWithTests.swift in Sources */,
+				56AF734C3F312A5F938B3F17 /* NamingTests.swift in Sources */,
 				82A3852E94D0A15B1E2ED097 /* OSMarkTests.swift in Sources */,
 				DE68274B64276D6FA9CF2309 /* OSReleaseTests.swift in Sources */,
 				E6AB3B07C2963915E938CEB5 /* OnFillTests.swift in Sources */,
@@ -1038,6 +1045,7 @@
 				E01C4D651E05258AB6E90983 /* LaunchFlags.swift in Sources */,
 				8D47EFA3F81EF5C89DC1B145 /* Merge.swift in Sources */,
 				9BF3CE2BB610B88116E445FB /* Model.swift in Sources */,
+				77F6B641ACAFEAB7F61067EA /* Naming.swift in Sources */,
 				CDE22787942D1A523B9377EA /* OSRelease.swift in Sources */,
 				9FCF64ACDD43E4F30B09ACE3 /* OnFill.swift in Sources */,
 				A9C4EEFCC8DAD29C08C573EF /* PalettePicker.swift in Sources */,

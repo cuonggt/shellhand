@@ -60,7 +60,17 @@ struct HostEditorView: View {
     @State private var passwordTyped = ""
     /// Whether Save forgets the one the host keeps.
     @State private var forgettingPassword = false
-    @State private var tab: Tab = .general
+    /// Which pane the sidebar has, optional because that is the shape a
+    /// `List`'s selection takes; `pane` reads it with a fallback, as the
+    /// Settings window's does.
+    @State private var picked: Pane? = .general
+    /// Whether the test's answer is opened out.
+    @State private var showingVerdict = false
+    /// What this host is called if nobody names it. **Minted once, here**,
+    /// never in `body`: this form rebuilds its preview on every keystroke,
+    /// so a name drawn at draw time would change under the person reading
+    /// it (`Naming`).
+    @State private var suggestedName: String
     /// Whether a test is running, and what the last one came to. Cleared
     /// whenever the form changes, since a verdict about settings somebody
     /// has since edited is a verdict about nothing.
@@ -70,7 +80,15 @@ struct HostEditorView: View {
 
     private enum Field: Hashable { case name, address, port }
 
-    private enum Tab: Hashable { case general, advanced }
+    /// The two panes. **A sidebar since 2026-12-10**, at the owner's word,
+    /// where these were a segmented control over the form.
+    private enum Pane: String, Hashable, Identifiable, CaseIterable {
+        case general, advanced
+        var id: String { rawValue }
+        var title: String { self == .general ? "General" : "Advanced" }
+        /// What each pane is about, not what ssh calls it.
+        var symbol: String { self == .general ? "desktopcomputer" : "slider.horizontal.3" }
+    }
 
     /// Closes the window this editor is in — what Cancel, a save and a
     /// delete all end with. A sheet had `dismiss` for this; a window made by
@@ -81,14 +99,20 @@ struct HostEditorView: View {
         self.store = store
         self.close = close
         _host = State(initialValue: host)
+        _suggestedName = State(initialValue: Naming.suggest(
+            avoiding: store.snapshot.hosts.map(\.name) + store.allTags))
         _tagText = State(initialValue: Tags.text(host.tags))
         _optionsText = State(initialValue: host.sshOptions.joined(separator: "\n"))
     }
 
     private var isNew: Bool { host.id.isEmpty }
 
-    /// The pane's inset around the command.
-    nonisolated static let commandInset: CGFloat = 8
+    /// Which pane is up.
+    private var pane: Pane { picked ?? .general }
+
+    /// How wide the pane list is. Two rows do not need more, and the form
+    /// beside it is what the window's width is for.
+    nonisolated static let sidebar: CGFloat = 180
 
     /// Whether the pane shows the command: once there is an address to put
     /// in it, since `ssh ''` for an empty form says nothing anyone needs.
@@ -106,7 +130,16 @@ struct HostEditorView: View {
 
     /// What the window opens at, which is what this form was measured to
     /// need. The measurements are on the body, which is what they are about.
-    nonisolated static let opening: CGFloat = 770
+    ///
+    /// **700 since 2026-12-10, and it is arithmetic rather than a reading.**
+    /// 770 was measured with a segmented control over the form and `File it
+    /// under` as a section of its own; the panes moved into a sidebar, which
+    /// costs no height at all, and that section's rows joined the first,
+    /// which saves a header and the gap above it. Call it 38 and 37. The
+    /// drive is what settles it: `window-check.sh` reads the form's own
+    /// scroll area and says how short it is, and this number moves to what
+    /// that says rather than staying what this paragraph guessed.
+    nonisolated static let opening: CGFloat = 700
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -121,28 +154,40 @@ struct HostEditorView: View {
         return filed
     }
 
+    /// The host as Add would write it: a **new** host nobody named takes the
+    /// name the field is showing. Only a new one — clearing the name of a
+    /// host that has one leaves Save greyed with "A host needs a name.",
+    /// where renaming db-01 to `amber-otter` because somebody selected all
+    /// and pressed delete would be a surprise nobody asked for.
+    private var named: Host {
+        var named = filed
+        if isNew, named.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            named.name = suggestedName
+        }
+        return named
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            header
-            tabs
-            Divider()
             HStack(spacing: 0) {
-                // SwiftUI's Group: the model has one of its own.
-                SwiftUI.Group {
-                    switch tab {
-                    case .general: general
-                    case .advanced: advanced
+                panes
+                Divider()
+                VStack(spacing: 0) {
+                    header
+                    // SwiftUI's Group: the model has one of its own.
+                    SwiftUI.Group {
+                        switch pane {
+                        case .general: general
+                        case .advanced: advanced
+                        }
                     }
                 }
-                // **Fixed, and fixed at what it always was.** Every field in
-                // here was measured in a 560pt sheet — the captions' column,
-                // the room kept for a field's menu, where the fields end —
-                // so the pane is given the rest rather than taken out of the
-                // form.
-                .frame(width: DialogSize.medium)
-                Divider()
-                commandPane
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // **At least what it always was.** Every field in here was
+                // measured in a 560pt form — the captions' column, the room
+                // kept for a field's menu, where the fields end — so that is
+                // the floor, and a wider window gives the room to the form
+                // rather than to anything else.
+                .frame(minWidth: DialogSize.medium, maxWidth: .infinity, maxHeight: .infinity)
             }
             Divider()
             footer
@@ -228,25 +273,33 @@ struct HostEditorView: View {
 
     // MARK: the parts
 
-    /// The two tabs. Advanced carries a mark when what is wrong is in there,
-    /// so a greyed-out Save never goes unexplained by a tab you cannot see.
-    private var tabs: some View {
-        Picker("", selection: $tab) {
-            Text("General").tag(Tab.general)
-            advancedLabel.tag(Tab.advanced)
+    /// The two panes, as a list beside the form — the Settings window's own
+    /// shape, pinned to a width rather than draggable, since there is nothing
+    /// here worth resizing.
+    ///
+    /// **Advanced carries a mark when what is wrong is in there**, so a
+    /// greyed-out Save is never unexplained by a pane you cannot see. As a
+    /// segment that mark had to be a **character**: a segmented picker takes
+    /// a label string, so an interpolated `Image` collapsed to U+FFFC and
+    /// drew nothing, and it went unnoticed for a year. A list row draws a
+    /// real symbol, so it is one again.
+    private var panes: some View {
+        List(selection: $picked) {
+            ForEach(Pane.allCases) { pane in
+                HStack(spacing: 6) {
+                    Label(pane.title, systemImage: pane.symbol)
+                    if pane == .advanced, optionsProblem {
+                        Spacer(minLength: 0)
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel("An ssh option here is wrong")
+                    }
+                }
+                .tag(pane)
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
-    }
-
-    private var advancedLabel: Text {
-        guard optionsProblem else { return Text("Advanced") }
-        // A character, not an SF Symbol: a segmented picker's segment takes a
-        // label string, so an interpolated Image collapses to U+FFFC and draws
-        // nothing. This mark was an Image, so it had never once appeared.
-        return Text("Advanced !")
+        .listStyle(.sidebar)
+        .frame(width: Self.sidebar)
     }
 
     /// What you call it, how to reach it, and where you file it.
@@ -256,11 +309,14 @@ struct HostEditorView: View {
             // above them would only name the thing you are already looking at.
             Section {
                 LabeledContent {
-                    TextField("", text: $host.name, prompt: Text(
-                        Self.nameExample(avoiding: store.snapshot.hosts.map(\.name) + store.allTags)))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                    // A **proposal**, not an example: left empty, this is
+                    // what the host is called (`Naming`). On a host that
+                    // already has a name there is nothing to propose, so
+                    // the field shows no placeholder and Save says it needs
+                    // one.
+                    TextField("", text: $host.name,
+                              prompt: isNew ? Text(suggestedName) : nil)
+                        .editorField()
                         .focused($focus, equals: .name)
                 } label: {
                     needed("Name")
@@ -270,6 +326,38 @@ struct HostEditorView: View {
                 } label: {
                     needed("Connect to")
                 }
+            LabeledContent("Group") {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Picker("", selection: $host.groupId) {
+                        Text("Ungrouped").tag("")
+                        ForEach(store.snapshot.groups) { group in
+                            Text(store.path(of: group)).tag(group.id)
+                        }
+                        Divider()
+                        Text(newGroupTitle).tag(Self.newGroup)
+                    }
+                    .labelsHidden()
+                    .onChange(of: host.groupId) { was, now in
+                        if now == Self.newGroup, was != Self.newGroup { newGroupParent = was }
+                    }
+                    // The new group's name under the menu naming where it
+                    // goes, in the row, not one of its own: a Called row
+                    // scrolled the form at the window's default size.
+                    // The group editor's example, never a group already
+                    // there: "Production" sat under a menu listing it.
+                    if makingGroup {
+                        TextField("", text: $newGroupName, prompt: Text(
+                            GroupEditorSheet.nameExample(
+                                avoiding: store.snapshot.groups.map(\.name))))
+                            .editorField()
+                            .frame(maxWidth: .infinity)
+                            .accessibilityLabel("Name of the new group")
+                    }
+                }
+            }
+            LabeledContent("Tags") {
+                TagField(text: $tagText, typing: $tagTyping, known: store.allTags)
+            }
             }
 
             Section("Connect with") {
@@ -307,42 +395,6 @@ struct HostEditorView: View {
                 }
             }
 
-            Section("File it under") {
-                LabeledContent("Group") {
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Picker("", selection: $host.groupId) {
-                            Text("Ungrouped").tag("")
-                            ForEach(store.snapshot.groups) { group in
-                                Text(store.path(of: group)).tag(group.id)
-                            }
-                            Divider()
-                            Text(newGroupTitle).tag(Self.newGroup)
-                        }
-                        .labelsHidden()
-                        .onChange(of: host.groupId) { was, now in
-                            if now == Self.newGroup, was != Self.newGroup { newGroupParent = was }
-                        }
-                        // The new group's name under the menu naming where it
-                        // goes, in the row, not one of its own: a Called row
-                        // scrolled the form at the window's default size.
-                        // The group editor's example, never a group already
-                        // there: "Production" sat under a menu listing it.
-                        if makingGroup {
-                            TextField("", text: $newGroupName, prompt: Text(
-                                GroupEditorSheet.nameExample(
-                                    avoiding: store.snapshot.groups.map(\.name))))
-                                .textFieldStyle(.roundedBorder)
-                                .labelsHidden()
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity)
-                                .accessibilityLabel("Name of the new group")
-                        }
-                    }
-                }
-                LabeledContent("Tags") {
-                    TagField(text: $tagText, typing: $tagTyping, known: store.allTags)
-                }
-            }
         }
         .formStyle(.grouped)
         .labeledContentStyle(EditorRowStyle())
@@ -409,9 +461,7 @@ struct HostEditorView: View {
                 .frame(width: 48)
                 .focused($focus, equals: .port)
         }
-        .textFieldStyle(.roundedBorder)
-        .labelsHidden()
-        .multilineTextAlignment(.leading)
+        .editorField()
     }
 
     /// Which identity it logs in as, above the three rows it fills in.
@@ -582,11 +632,6 @@ struct HostEditorView: View {
     /// The name field's example, never a host's name or a tag the list
     /// already has: "web" sat in New Host's name over a list with three
     /// hosts tagged web, the one example nothing checked.
-    nonisolated static func nameExample(avoiding names: [String]) -> String {
-        let taken = Set(names.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
-        return ["web", "mail", "files", "backup"].first { !taken.contains($0) } ?? "server"
-    }
-
     /// The user field's example — here and in the group editor — never a
     /// user the list already logs in as: "deploy", Production's, sat grey in
     /// a field that inherits nothing, as if it came from somewhere.
@@ -665,96 +710,7 @@ struct HostEditorView: View {
                 avoiding: store.snapshot.hosts.map(\.name) + [host.name])))
     }
 
-    /// What the form adds up to, beside it.
-    ///
-    /// **Headed in the inspector's own words**, since one thing has one name
-    /// wherever it is shown: the inspector's section is What will run, and
-    /// this is the same command worked out the same way.
-    ///
-    /// One argument a line, as the inspector draws it (`CommandLines`), and
-    /// here it simply scrolls — the pane has the sheet's whole height, so
-    /// there is nothing to ration and no line to cut partway down.
-    private var commandPane: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("What will run")
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, Self.commandInset + 4)
-                .padding(.top, 14)
-                .padding(.bottom, 6)
-            if showsCommand {
-                ScrollView {
-                    CommandLines(preview: preview)
-                        .padding(.horizontal, Self.commandInset + 4)
-                        .padding(.bottom, 14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else {
-                // Said rather than left blank: an empty pane beside a form
-                // somebody is halfway through reads as something failing.
-                Text("The ssh command appears here once this host has an address.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Self.commandInset + 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 0)
-            }
-            Divider()
-            testFoot
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Trying the settings as typed, under the command they add up to.
-    ///
-    /// **Here rather than in the footer**, which holds Delete, Cancel and
-    /// Add: those commit or abandon the form, and this does neither. Under
-    /// the command is also where it means something — the thing it runs is
-    /// the line above it.
-    @ViewBuilder private var testFoot: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Button("Test connection") { test() }
-                    .controlSize(.small)
-                    .disabled(!showsCommand || testing)
-                if testing { ProgressView().controlSize(.small) }
-            }
-            if let tested {
-                Text(tested.headline(host: host.name))
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail = tested.detail {
-                    Text(detail)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // ssh's own words, always, as every other card in this app
-                // shows them: what it meant is this app's reading, and the
-                // line is the thing somebody can search for.
-                if !tested.said.isEmpty {
-                    Text(tested.said)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else if testing {
-                Text("Nothing is prompted for: a test that cannot ask a question waits a "
-                    + "bounded time and reports.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Self.commandInset + 4)
-        .padding(.vertical, 10)
-    }
-
-    /// Runs one, against the host as the form has it.
+    /// Runs one, against the host as the form has it.    /// Runs one, against the host as the form has it.
     private func test() {
         testing = true
         tested = nil
@@ -778,10 +734,10 @@ struct HostEditorView: View {
             // to look at what was wrong with it. Said quietly on a new host
             // nobody has typed into, where it used to be left out: Add sat
             // greyed with no reason given, while New Group gave one.
-            if let problem {
-                Label(problem, systemImage: problemIsANeed ? "info.circle" : "exclamationmark.triangle")
+            if let shownProblem {
+                Label(shownProblem, systemImage: "exclamationmark.triangle")
                     .font(.caption)
-                    .foregroundStyle(problemIsANeed ? Color.secondary : Color.orange)
+                    .foregroundStyle(Color.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             // A rename takes the jump fields that name the host along, which
@@ -792,11 +748,13 @@ struct HostEditorView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack {
-                if !isNew {
-                    Button("Delete", role: .destructive) { confirmingDelete = true }
-                }
-                Spacer()
+            HStack(spacing: 8) {
+                moreMenu
+                Button("Test connection") { test() }
+                    .disabled(!showsCommand || testing)
+                if testing { ProgressView().controlSize(.small) }
+                verdict
+                Spacer(minLength: 8)
                 Button("Cancel") { close() }
                     .keyboardShortcut(.cancelAction)
                 Button(isNew ? "Add" : "Save") { save() }
@@ -807,6 +765,100 @@ struct HostEditorView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    /// What the footer holds besides committing and abandoning, at the
+    /// owner's word (2026-12-10): the command, which the pane beside the
+    /// form used to show, and Delete, which stood beside Cancel.
+    ///
+    /// **It says More rather than drawing an ellipsis**, and its Delete has
+    /// no ellipsis of its own, because that is what the Identities and
+    /// Snippets footers already say — one shape in the app, decided there.
+    private var moreMenu: some View {
+        Menu("More") {
+            Button("Copy as ssh Command") { copyCommand() }
+                .disabled(!showsCommand)
+            if !isNew {
+                Divider()
+                Button("Delete", role: .destructive) { confirmingDelete = true }
+            }
+        }
+        .menuStyle(.automatic)
+        .fixedSize()
+        .help("More actions")
+    }
+
+    /// What the last test came to, beside the button that ran it.
+    ///
+    /// **Short here, whole in the popover.** The line is
+    /// `ConnectionTest.headline`, the same words the pane drew, held to one
+    /// line because a footer is a row; what it means and what ssh actually
+    /// said are behind the info button, which is the expansion the
+    /// truncation rule asks for rather than a tooltip nobody finds.
+    @ViewBuilder private var verdict: some View {
+        if let tested {
+            HStack(spacing: 5) {
+                Image(systemName: tested.outcome == .reached
+                    ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(Self.tint(of: tested.outcome))
+                Text(tested.headline(host: named.name))
+                    .lineLimit(1)
+                Button { showingVerdict = true } label: {
+                    Image(systemName: "info.circle")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("What happened")
+                .popover(isPresented: $showingVerdict, arrowEdge: .top) { verdictDetail }
+            }
+            .font(.callout)
+        }
+    }
+
+    /// Red for a refusal, orange for the one that wants a person, green for
+    /// a connection reached — and never colour alone: each carries its own
+    /// symbol above, and the words say it too.
+    nonisolated static func tint(of outcome: ConnectionTest.Outcome) -> Color {
+        switch outcome {
+        case .reached: return .green
+        case .needsTerminal: return .orange
+        case .refused, .failed: return .red
+        }
+    }
+
+    private var verdictDetail: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let tested {
+                Text(tested.headline(host: named.name))
+                    .font(.callout)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(tested.outcome == .reached ? Color.primary
+                        : Self.tint(of: tested.outcome))
+                if let detail = tested.detail {
+                    Text(detail).font(.callout)
+                }
+                // ssh's own words, always, as every other card in this app
+                // shows them: what it meant is this app's reading, and the
+                // line is the thing somebody can search for.
+                if !tested.said.isEmpty {
+                    Text(tested.said)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    /// The line the window would run, onto the pasteboard — the quoted one,
+    /// as the inspector's own Copy gives it.
+    private func copyCommand() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(preview.command, forType: .string)
     }
 
     // MARK: what the form says
@@ -840,16 +892,23 @@ struct HostEditorView: View {
     /// A new host nobody has typed into yet, which is told what it needs but
     /// not warned: a warning that a host needs a name, before anyone has had
     /// the chance to give it one, is nagging.
-    private var isUntouched: Bool {
-        isNew && host.name.isEmpty && host.addr.isEmpty
-    }
-
-    /// Whether what stops a save is only a need not met yet, said quietly: a
-    /// host nobody has typed into, or a group asked for and not yet named.
-    /// The second was a warning on a host being edited, where New Group says
-    /// the same words quietly.
-    private var problemIsANeed: Bool {
-        isUntouched || (makingGroup && newGroupName.trimmingCharacters(in: .whitespaces).isEmpty)
+    /// What the footer says, which is **only what is wrong**: a name already
+    /// taken, a port out of range, an ssh option that will not parse.
+    ///
+    /// **What is merely not filled in is not said**, at the owner's word
+    /// (2026-12-10). "A host needs an address." was a sentence about a row
+    /// you are looking at, next to an Add that is already greyed; the name
+    /// cannot be missing at all now, since an empty one takes the one the
+    /// field proposes. That reverses "a greyed Add says why from the start"
+    /// **for this editor only** — the group editor and the two manager
+    /// dialogs keep it, a dialog of one field with nothing under it being
+    /// a greyed button and no reason anywhere.
+    private var shownProblem: String? {
+        guard let problem else { return nil }
+        if makingGroup, newGroupName.trimmingCharacters(in: .whitespaces).isEmpty {
+            return nil
+        }
+        return Validation.needs(named) == nil ? problem : nil
     }
 
     /// The Group menu's last item, saying where a group made there lands —
@@ -873,7 +932,7 @@ struct HostEditorView: View {
                 return said
             }
         }
-        var asSaved = filed
+        var asSaved = named
         asSaved.sshOptions = SSHOptionsField.parse(optionsText)
         return Validation.problem(with: asSaved, among: store.snapshot.hosts)
     }
@@ -899,6 +958,9 @@ struct HostEditorView: View {
         saveFailure = nil
         host.name = host.name.trimmingCharacters(in: .whitespaces)
         host.addr = host.addr.trimmingCharacters(in: .whitespaces)
+        if isNew, host.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            host.name = suggestedName
+        }
         host.sshOptions = SSHOptionsField.parse(optionsText)
         host.tags = Tags.saved(tagText, typing: tagTyping)
         Task {

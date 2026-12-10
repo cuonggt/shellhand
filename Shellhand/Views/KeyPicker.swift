@@ -107,9 +107,7 @@ struct KeyPicker: View {
                 : "The keys in ~/.ssh, or Other… for one kept elsewhere")
             if KeyChoice.showsField(path, among: found, asked: asked) {
                 TextField("", text: $path, prompt: Text(prompt))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .multilineTextAlignment(.leading)
+                    .editorField()
                     .accessibilityLabel("A key that is not in ~/.ssh")
             }
         }

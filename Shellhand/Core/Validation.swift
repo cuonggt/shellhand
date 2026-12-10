@@ -14,12 +14,28 @@ nonisolated enum Validation {
     /// `others` is the rest of the list — the host being edited is skipped by
     /// its own id, so saving it under the name it already has is not a clash
     /// with itself.
-    static func problem(with host: Host, among others: [Host]) -> String? {
-        let name = host.name.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty { return "A host needs a name." }
+    /// What is simply **not filled in yet**, as against what is wrong.
+    ///
+    /// The two were one answer until 2026-12-10, when the host editor
+    /// stopped saying the first out loud at the owner's word: an empty row
+    /// is on screen and a greyed Add already says the form is not ready,
+    /// where "There is already a host called web-1" is visible nowhere. The
+    /// store refuses both exactly as before — this says which kind a
+    /// refusal is, so a form can choose whether to repeat what somebody can
+    /// already see.
+    static func needs(_ host: Host) -> String? {
+        if host.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "A host needs a name."
+        }
         if host.addr.trimmingCharacters(in: .whitespaces).isEmpty {
             return "A host needs an address."
         }
+        return nil
+    }
+
+    static func problem(with host: Host, among others: [Host]) -> String? {
+        let name = host.name.trimmingCharacters(in: .whitespaces)
+        if let needed = needs(host) { return needed }
         // Nought is not a port: it is this app's way of saying "whatever ssh
         // does", which is 22.
         if host.port != 0, !(1...65535).contains(host.port) {

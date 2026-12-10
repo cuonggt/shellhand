@@ -16,6 +16,34 @@ nonisolated struct ValidationTests {
         #expect(Validation.problem(with: Host(name: "new", addr: "10.0.0.9"), among: []) == nil)
     }
 
+    /// What is missing told from what is wrong, which is what lets the host
+    /// editor say the second and keep quiet about the first. The premise is
+    /// the pair: a conflict must be a problem and **not** a need, or the
+    /// editor would go silent about the one thing you cannot see.
+    @Test("an empty field is a need; a clash is a problem and not a need")
+    func needsAgainstProblems() {
+        let blank = Host(addr: "10.0.0.9")
+        #expect(Validation.needs(blank) == "A host needs a name.")
+        #expect(Validation.problem(with: blank, among: []) == Validation.needs(blank))
+
+        let noAddress = Host(name: "new")
+        #expect(Validation.needs(noAddress) == "A host needs an address.")
+        #expect(Validation.problem(with: noAddress, among: []) == Validation.needs(noAddress))
+
+        // Whitespace is nothing, here as everywhere else a name is read.
+        #expect(Validation.needs(Host(name: "  ", addr: "10.0.0.9")) != nil)
+
+        // Filled in, and clashing: a problem with nothing missing.
+        let taken = Host(id: "z", name: "web", addr: "10.0.0.9")
+        #expect(Validation.needs(taken) == nil)
+        #expect(Validation.problem(with: taken, among: existing) != nil)
+
+        // And filled in with nothing wrong.
+        let fine = Host(name: "new", addr: "10.0.0.9")
+        #expect(Validation.needs(fine) == nil)
+        #expect(Validation.problem(with: fine, among: existing) == nil)
+    }
+
     @Test("nought is not a port but a way of saying ssh's own")
     func ports() {
         func host(_ port: Int) -> Host { Host(name: "new", addr: "10.0.0.9", port: port) }
@@ -89,15 +117,6 @@ nonisolated struct ValidationTests {
         #expect(HostEditorView.userExample(avoiding: ["", "pi"]) == "deploy")
         #expect(HostEditorView.userExample(avoiding: [" Deploy ", "ci"]) == "ubuntu")
         #expect(HostEditorView.userExample(avoiding: ["deploy", "ubuntu", "admin"]) == "you")
-    }
-
-    /// "web" sat in New Host's name over a list with three hosts tagged
-    /// web: the one example nothing checked against the list.
-    @Test("a host name's example is never a host or a tag in the list")
-    func hostNameExample() {
-        #expect(HostEditorView.nameExample(avoiding: []) == "web")
-        #expect(HostEditorView.nameExample(avoiding: ["web-us-1", " Web "]) == "mail")
-        #expect(HostEditorView.nameExample(avoiding: ["web", "mail", "files", "backup"]) == "server")
     }
 
     /// New Group Inside Production offered "Production" for the name, right

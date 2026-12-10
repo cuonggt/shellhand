@@ -43,10 +43,16 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
     /// This one's key in `open`, so closing takes the right one out.
     private let key: String
 
-    /// What the window opens at: the width every field in this form was
-    /// measured against, and the height the form was measured to need.
+    /// What the window opens at: the pane list beside the width every field
+    /// in this form was measured against, and the height the form needs.
+    ///
+    /// **740 since 2026-12-10**, where it was `DialogSize.large`'s 820. That
+    /// width was for the command's pane beside the form; the command is in
+    /// the More menu now, so what is left is the form's own 560 and the 180
+    /// the sidebar takes.
     private static var opening: NSSize {
-        NSSize(width: DialogSize.large, height: HostEditorView.opening)
+        NSSize(width: HostEditorView.sidebar + DialogSize.medium,
+               height: HostEditorView.opening)
     }
 
     /// Opens the editor on a host, or brings forward the one already open on
@@ -85,13 +91,14 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
 
         // Named for the record, as the editor's own header names it.
         window.title = host.name.isEmpty ? "New Host" : host.name
-        // Wider is useful — the command pane takes whatever the form column
-        // does not — and narrower is not: the form is `DialogSize.medium`
-        // exactly, which is where its captions, its fields and the room kept
-        // for a field's menu were all measured. Shorter is allowed down to
-        // the floor the sheet had, below which there is no editor left to
-        // show, and from there the form scrolls and says so.
-        window.minSize = NSSize(width: DialogSize.large, height: SheetHeight.least)
+        // Wider is harmless — the form takes the room — and narrower is not:
+        // the form is `DialogSize.medium` exactly, which is where its
+        // captions, its fields and the room kept for a field's menu were all
+        // measured, and the sidebar is pinned beside it. Shorter is allowed
+        // down to the floor the sheet had, below which there is no editor
+        // left to show, and from there the form scrolls and says so.
+        window.minSize = NSSize(width: HostEditorView.sidebar + DialogSize.medium,
+                                height: SheetHeight.least)
         // A window made in code is released when it closes, which would leave
         // this controller holding a freed one. The controller owns it instead.
         window.isReleasedWhenClosed = false

@@ -54,3 +54,28 @@ struct EditorRowStyle: LabeledContentStyle {
         }
     }
 }
+
+extension View {
+    /// How a field in either editor is drawn: **borderless, with its words
+    /// at the trailing edge**, which is where a grouped form puts a value
+    /// and what macOS draws in its own settings.
+    ///
+    /// **This reverses a rule of this app's, at the owner's word
+    /// (2026-12-10).** The editors used `.roundedBorder` with
+    /// `.multilineTextAlignment(.leading)` on the reasoning that a
+    /// trailing-aligned field "reads as a value already decided rather than
+    /// something to type in, where a label beside a rounded field is what
+    /// looks editable". That was a reading of the platform as it then drew
+    /// grouped forms, and the platform has since gone the other way; the
+    /// rule was ours rather than anyone's, so it is the owner's to reverse.
+    ///
+    /// `EditorRowStyle` already gives the content the whole value column at
+    /// `.trailing`, so the field's frame still spans it: a click anywhere
+    /// right of the label lands in the field, which is the one thing a
+    /// border was doing that the alignment is not.
+    func editorField() -> some View {
+        textFieldStyle(.plain)
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+    }
+}

@@ -2312,8 +2312,18 @@ credentials, which is most of it.
   fill: without `.frame(maxWidth: .infinity, maxHeight: .infinity)` it sits in
   a band across the middle with empty space above and below it.
 - A `TextField` in a `.formStyle(.grouped)` row draws **right-aligned against
-  its label**, which reads as a value already decided rather than something to
-  type in. A label beside a `.roundedBorder` field is what looks editable.
+  its label**, which this app read as "a value already decided rather than
+  something to type in" and fought with `.roundedBorder` and
+  `.multilineTextAlignment(.leading)`. **Reversed in both editors on
+  2026-12-10, at the owner's word** (`View.editorField()`): borderless, with
+  the words at the trailing edge, which is what macOS draws in its own
+  settings now. The rule was this project's reading of the platform rather
+  than anybody's finding, and the platform has gone the other way. What a
+  border was doing that the alignment is not is giving the field a hit area,
+  and `EditorRowStyle` already hands the content the whole value column, so a
+  click right of the label still lands in it. **The dialogs and sheets keep
+  their bordered fields** — Identities, Snippets, Import, SFTP's rename —
+  since none of them is a grouped form of rows.
 - In a stack of bands, the one that should take the slack is the **long list**,
   not the text editor: give the editor a fixed height and the list
   `maxHeight: .infinity`, or the editor grows to fill and the list is clipped
@@ -2661,19 +2671,18 @@ credentials, which is most of it.
   "At once 2" sat with its label at the left and the arrows 330pt away.
   Both numbers are black, as a value set there is: grey, beside "SF Mono"
   and "System" in black, they read as inherited, which grey says here.
-- **The host editor is 820 wide since 2026-12-07**, where every other record
-  editor is 560: the command moved out of its foot into a pane beside the
-  form, so it is a record beside its detail, which is what 820 is for. **The
-  form column stays at 560**, exactly the width every field in it was
-  measured at — the captions' column, the room kept for a field's menu, where
-  the fields end — so the pane takes what is left rather than being carved
-  out of the form. **It is a window of its own since 2026-12-10**
-  (`HostEditorWindowController`), so 820 is what it **opens** at rather than
-  what it is held to: widened, the pane takes the room, the form column being
-  fixed. There is no toggle for the pane. As a sheet it changed neither width
-  nor height with the tab, for one reason — a sheet is centred on its window,
-  so growing moved the control under the pointer — and a window cannot have
-  that fault, since the tab no longer decides anything about its size.
+- **The host editor is 740 wide since 2026-12-10**, at the owner's word, and
+  **the command's pane is gone**. It was 820 from 2026-12-07, where every
+  other record editor is 560, because the command had moved out of its foot
+  into a pane beside the form — a record beside its detail, which is what 820
+  is for. The command is in the More menu now (Copy as ssh Command), the
+  inspector still draws What will run for whatever host is selected, and what
+  is left is the form's own 560 beside the pane list's 180. **The form column
+  stays at 560**, exactly the width every field in it was measured at — the
+  captions' column, the room kept for a field's menu, where the fields end —
+  so it is the floor and a wider window gives the room to the form. It is a
+  window of its own (`HostEditorWindowController`), so those numbers are what
+  it **opens** at rather than what it is held to.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
@@ -2701,12 +2710,20 @@ credentials, which is most of it.
   leaving means. Copy Key and Import both labelled theirs "Done" while sitting
   beside the button that actually does the thing, so Escape claimed something
   had happened when nothing had. They say "Cancel" until it has.
-- **The host editor has two tabs, and the line between them is what the fields
-  are for, not what ssh calls them.** General is what you call the host, how to
-  reach it and where you file it; Advanced is what happens once you are on it.
-  An earlier cut — Machine / Logging in / Filing — was ssh-shaped and wrong at
-  the first row: a name is not a fact about the machine, so it does not belong
-  beside the address.
+- **The host editor has two panes, and the line between them is what the
+  fields are for, not what ssh calls them.** General is what you call the
+  host, how to reach it and where you file it; Advanced is what happens once
+  you are on it. An earlier cut — Machine / Logging in / Filing — was
+  ssh-shaped and wrong at the first row: a name is not a fact about the
+  machine, so it does not belong beside the address. **They are a sidebar
+  since 2026-12-10**, at the owner's word, where they were a segmented
+  control over the form; the group editor keeps its segments, so the two
+  editors are different shapes and the `window-check.sh` arm that measures
+  them reaches Advanced two ways — a click there, an arrow here. **Group and
+  Tags moved into the first section the same day**, beside Name and Connect
+  to, so the top of the form is what this host is and where it sits and
+  `Connect with` under it is how you get in; `File it under` stopped being a
+  section, which is one of the five names this form was written in.
 - The destination is **one row**, `host:port`, because that is one place —
   two rows said the same and left you to infer they belonged together.
   **The user has a line of its own above the key**, at the owner's word
@@ -2719,7 +2736,9 @@ credentials, which is most of it.
   nothing visible to explain it is what tabs cost if you don't do this.
 - **A mark in a segmented picker's label is a character, not an SF Symbol**: an
   `Image` there collapses to U+FFFC and draws nothing, while accessibility
-  still reads it back.
+  still reads it back. **The group editor is where that still applies**: the
+  host editor's panes became list rows on 2026-12-10, and a row draws a real
+  symbol, so its Advanced mark is one again after a year of being a `!`.
   → [marks in a segment](docs/notes/window.md#marks-in-a-segment)
 - **Test connection is an answer, not an action** (`Core.test`,
   `ConnectionTest`, 2026-12-07), which is what Proxyman's "Test your Rule"
@@ -2744,28 +2763,63 @@ credentials, which is most of it.
   answer a host-key question and a test has nowhere to put a fingerprint.
   **A password typed into the form is not tried**: the keychain files one
   under the id a host only gets when it is written, and "Permission denied"
-  is exactly what that looks like, so the refusal says so. It sits under the
-  command in the pane rather than in the footer, which holds Delete, Cancel
-  and Add — those commit or abandon the form and this does neither — and the
-  thing it runs is the line above it. Driven against macOS's own `sshd`:
+  is exactly what that looks like, so the refusal says so. **It sits in the
+  footer since 2026-12-10**, at the owner's word, beside the More menu: it
+  was under the command in the pane, on the reasoning that the footer holds
+  Delete, Cancel and Add, which commit or abandon the form where a test does
+  neither — and that reasoning lost to the pane being removed, since the
+  command it sat under is no longer on screen to sit under. Its answer is
+  beside the button, held to one line (`ConnectionTest.headline`), with what
+  it means and what ssh said behind an info button. Driven against macOS's
+  own `sshd`:
   reached, refused, and a port with nothing on it, which is also what shows
   it cannot hang at a prompt.
+- **A host nobody names is called an adjective and a noun** (`Core/Naming.swift`,
+  2026-12-10, at the owner's word): the Name field's placeholder was an
+  example — the first unused of `web`, `mail`, `files`, `backup` — and is now
+  a **proposal**, the name the host takes if Add is pressed with the field
+  empty. That makes it the one placeholder in either editor that is a value
+  rather than an illustration, so the form says so rather than letting it be
+  found out. **It avoids tags as well as names**, which the example did too,
+  but here it is load-bearing: two hosts cannot share a name and the jump
+  field is where a name is used. **No word in either list may read as a
+  role** — no `bastion`, `gateway`, `proxy`, `tunnel`, `relay`, `edge`,
+  `node` — since `swift-bastion` reads as a bastion in an app with a jump
+  host field; a test holds both lists disjoint from that set. **It is minted
+  once, in the editor's `init`**, never in `body`: this form rebuilds its
+  preview on every keystroke, so a name drawn at draw time would change under
+  the person reading it. It takes the generator as a parameter so the suite
+  can seed it and pin the string, where the only other assertion available is
+  that something came back. **A host that already has a name is not
+  renamed**: the fallback is `isNew` only, so clearing the name of db-01
+  leaves Save greyed as it always did.
 - The problem and the preview command are **both shown**. The problem used to
   replace the command, which took it away exactly when you wanted to see what
   was wrong with it.
-- **A greyed Add says why from the start, in both editors**: a new host or
-  group nobody has typed into says what it needs quietly, in grey with an
-  info mark, and as a warning only once something has been typed. New Host
-  said nothing, leaving Add greyed with no reason, while New Group warned
-  before anything had been typed.
+- **A greyed Add says why from the start** — in the group editor and both
+  manager dialogs: a record nobody has typed into says what it needs quietly,
+  in grey with an info mark, and as a warning only once something has been
+  typed. New Host said nothing, leaving Add greyed with no reason, while New
+  Group warned before anything had been typed. **The host editor says nothing
+  about an empty field since 2026-12-10**, at the owner's word: the row is on
+  screen beside the greyed Add, and the name cannot be missing at all now,
+  since an empty one takes the name the field proposes. What is **wrong** is
+  still said, in orange — a name already taken, a port out of range, an ssh
+  option that will not parse — and `Validation.needs` is what tells the two
+  apart (`shownProblem`). The store refuses both exactly as before: this is
+  about what a form repeats, not about what may be written. A dialog of one
+  field keeps its quiet line, having no row to look at.
 - **A grouped `Form` right-aligns what it is given, and that reaches inside a
-  `.roundedBorder` field**: every placeholder sat against the right edge of its
-  own box, which reads as a value somebody chose. `.multilineTextAlignment(
-  .leading)` on each field is the fix — **a plain field inside a view of its
-  own as well**: `TagField`'s typing field went without it through two walks,
-  "add a tag" floating off the last token. And a placeholder of "—" for
-  "nothing inherited" reads as a value too — an example of what belongs there
-  does not.
+  `.roundedBorder` field**: every placeholder sat against the right edge of
+  its own box. That was read as a fault and `.multilineTextAlignment(.leading)`
+  was the fix, until 2026-12-10 made it the **intended** look in the editors
+  (above). The half that still holds is the mechanism — alignment reaches
+  inside a bordered field, so it must be said rather than assumed, and **a
+  plain field inside a view of its own needs it said too**: `TagField`'s
+  typing field went without it through two walks, "add a tag" floating off
+  the last token. And a placeholder of "—" for "nothing inherited" reads as a
+  value — an example of what belongs there does not, **and the Name field's
+  proposal is a value on purpose**, which is the one exception and says so.
 - A label that is only a placeholder **disappears exactly when it is needed**.
   Two bare fields side by side in a row said which was which until both were
   filled, and then nothing did. Every field gets a label beside it, in the
@@ -2808,6 +2862,11 @@ credentials, which is most of it.
   back `fits`. What a store cannot carry is still unmeasured: New group…
   draws a name field under the Group row, so the host editor has a taller
   state than this one and only a click reaches it.
+  **700 since later that day**, when the panes became a sidebar and Group and
+  Tags joined the first section: a sidebar costs no height where the
+  segmented control cost 38, and one section fewer saves a header and its
+  gap, about 37. That number is **arithmetic, not a reading** — the drive is
+  what settles it, and it moves to what the fit arm says.
   **At 770 no sheet could be given the host editor whole, so it is a window
   now** (2026-12-10, `HostEditorWindowController`): 1106×720 leaves 668 below
   its toolbar and the README's 1220×798 leaves 746, which 718 still fitted,
@@ -3365,8 +3424,28 @@ is left is the host list, the editor, tabs on real `ssh`, files over SFTP,
 import and export — and, back at the owner's word, identities, passwords and
 snippets.
 
-**The newest of it is the host editor's own window** (2026-12-10, after
-0.10.0 went out, at the owner's word): that editor had outgrown the sheet. Its
+**The newest of it is the host editor, reworked three times in one day**
+(2026-12-10, after 0.10.0 went out, all at the owner's word). The third pass
+is what the form looks like: **the fields are borderless with their words at
+the trailing edge**, as macOS draws a grouped form now, which reverses a rule
+of this project's own (`View.editorField()`, both editors); and the footer
+**stops saying what is merely empty** — "A host needs an address." beside a
+greyed Add and an empty row said nothing you could not see — keeping only
+what is wrong, which `Validation.needs` is what tells apart.
+
+The second
+pass came from another app's connection editor: the two tabs became a
+**sidebar** of two panes, Group and Tags joined Name and Connect to in the
+first section, **What will run was taken out altogether** — the command is
+Copy as ssh Command in a new **More** menu, which also holds Delete — and
+**Test connection moved into the footer** beside it, with its answer on one
+line and the detail behind an info button. Losing the pane takes the window
+from 820 wide to 740, and the opening height from 770 to 700. The Name field
+now proposes an **adjective-noun** name (`Core/Naming.swift`) and uses it if
+you add a host without typing one. **None of that has been driven**: the
+suite covers `Naming`, and the window itself wants `window-check.sh`.
+
+**The first pass was the window itself**: that editor had outgrown the sheet. Its
 measured 770 points need 786 of room and the default window gives 668, so in
 its worst case — a jump host only ssh knows beside a key kept off `~/.ssh`,
 both rows drawn two controls tall — General scrolled wherever it was opened,

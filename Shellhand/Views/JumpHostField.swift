@@ -16,9 +16,7 @@ struct JumpHostField: View {
 
     var body: some View {
         TextField("", text: $text, prompt: Text(prompt))
-            .textFieldStyle(.roundedBorder)
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
+            .editorField()
     }
 }
 
@@ -102,9 +100,7 @@ struct JumpHostPicker: View {
             .fixedSize()
             if JumpChoice.showsField(text, among: names, asked: asked) {
                 TextField("", text: $text, prompt: Text(prompt))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .multilineTextAlignment(.leading)
+                    .editorField()
                     .accessibilityLabel("A jump host that is not one of yours")
             }
         }

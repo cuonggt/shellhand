@@ -2259,6 +2259,25 @@ on radioIn(holder, depth)
 	return missing value
 end radioIn
 
+-- The host editor's panes are a **list** since 2026-12-10, not a segmented
+-- control, so Advanced is reached by arrowing rather than clicking. Setting
+-- `focused` is an AX write and lands whatever is in front; the arrow is a
+-- key press and does not, which is why the answer below is checked by
+-- reading the pane rather than assumed from the press.
+on arrowToAdvanced(holder)
+	set side to my findOutline(holder, 0)
+	if side is missing value then return missing value
+	tell application "System Events"
+		try
+			set focused of side to true
+		end try
+		delay 0.5
+		key code 125
+		delay 0.4
+	end tell
+	return "Advanced"
+end arrowToAdvanced
+
 on clickSegment(holder, wanted)
 	set tabs to my radioIn(holder, 0)
 	if tabs is missing value then return missing value
@@ -2312,16 +2331,23 @@ end findOutline
 -- **Found by elimination, never by its title** — the rule the host window
 -- already keeps here. It is the front window, which the editor's controller
 -- makes key and orders front; it is not the window whose title was read
--- before the menu was clicked; and it holds no `AXOutline`, which the host
--- window does, that being its sidebar. Its title is read back and said in
--- the answer all the same, because a window named for the record it edits is
--- itself worth seeing.
+-- before the menu was clicked; and it carries no `AXToolbar`, which the host
+-- window does. Its title is read back and said in the answer all the same,
+-- because a window named for the record it edits is itself worth seeing.
+--
+-- **The outline was the discriminator until the panes became a list**, which
+-- gave this window an `AXOutline` of its own and would have made every
+-- editor read as the host window — a `NO-EDITOR` against a perfectly good
+-- build. The toolbar is the one the host window has and this never will: it
+-- is made with no toolbar at all.
 on editorWindow(wasName)
 	tell application "System Events"
 		try
 			set w to front window of process "Shellhand"
 			if (name of w as text) is wasName then return missing value
-			if my findOutline(w, 0) is not missing value then return missing value
+			repeat with el in UI elements of w
+				if role of el is "AXToolbar" then return missing value
+			end repeat
 			return w
 		end try
 	end tell
@@ -2494,7 +2520,7 @@ tell application "System Events"
 		-- up loudly where there is none or where a tab reads nothing at
 		-- all. The walk after 0.3.0 asked whether this click has ever
 		-- fired; these three markers are what answer it.
-		set tabName to my clickSegment(holder, "Advanced")
+		set tabName to my SWITCH
 		if tabName is missing value then return "NO-ADVANCED-TAB"
 		if tabName is "SEGMENT-NOT-TAKEN" then return "ADVANCED-NOT-TAKEN"
 		delay 0.9
@@ -2507,6 +2533,13 @@ tell application "System Events"
 		if holderName is not "" then set said to said & " <" & holderName & ">"
 		set said to said & " — General" & generalFit
 		set said to said & ", " & tabName & advancedFit
+		-- **The two readings must differ.** Measuring one pane twice is the
+		-- mistake this arm made for a year behind a segment click that never
+		-- fired, and with a list it is a live risk again: a focus that does
+		-- not take leaves the arrow going nowhere. Two forms of exactly the
+		-- same height is either that or a coincidence worth looking at, and
+		-- a check that fails on the coincidence is the right way round.
+		if generalFit is advancedFit then set said to said & " SAME-PANE"
 		key code 53
 		delay 0.9
 		-- Whether the Escape above actually dismissed it. An editor left
@@ -2528,22 +2561,29 @@ raise
 # that is neither the host window by title nor a window with an outline in
 # it; the group editor below is still a sheet, and is found as one.
 host_body=${FIT//EDITOR_ITEM/Edit Host…}
-host_fit=$(osascript -e "${host_body//HOLDER/editorWindow(wasName)}" 2>&1)
+host_body=${host_body//HOLDER/editorWindow(wasName)}
+host_fit=$(osascript -e "${host_body//SWITCH/arrowToAdvanced(holder)}" 2>&1)
 case "$host_fit" in
     NO-EDITOR-AFTER-TAB*) fail "the host editor's window went away when its Advanced tab was clicked: $host_fit" ;;
     NO-EDITOR*) fail "the host editor's window did not open, or could not be told from the host window: $host_fit" ;;
-    NO-ADVANCED-TAB*) fail "the host editor has no segment reading \"Advanced\" — so this tab has never been measured: $host_fit" ;;
-    ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced segment was clicked and did not take, so what follows would measure General twice" ;;
+    NO-ADVANCED-TAB*) fail "the host editor's pane list could not be found, so Advanced has not
+       been measured: $host_fit" ;;
+    *SAME-PANE*) fail "both of the host editor's panes read exactly the same, so the arrow never
+       moved the list and one pane has been measured twice: $host_fit" ;;
+    ADVANCED-NOT-TAKEN*) fail "the host editor's Advanced pane would not take the selection" ;;
     NO-READING*) fail "one of the host editor's tabs gave no scroll area to read: $host_fit" ;;
     NO-SIZE*) fail "a scroll area in the host editor would not give its size, so which one is the form cannot be told: $host_fit" ;;
     *SCROLLS*) fail "the host editor's form scrolls — it is too short for what it holds: $host_fit" ;;
-    # A form read on **each** tab, and the command's pane beside it.
-    # Matching "fits" twice anywhere would pass on one tab read twice,
-    # which is the mistake the Advanced segment made here for a year. And
-    # the pane is named on both because a form that lost it would fit more
-    # easily, not less: with the pane gone the form would be the sheet's
-    # whole width and fit whatever it held, so a pane gone missing has to
-    # fail rather than pass twice over.
+    # A form read on **each** pane, and a second scroll area beside it.
+    # Matching "fits" twice anywhere would pass on one pane read twice,
+    # which is the mistake the Advanced segment made here for a year —
+    # `SAME-PANE` above is the other half of that guard. **The second area
+    # is the pane list now**, where it was the command's pane until
+    # 2026-12-10: a `List` is an outline inside a scroll area, so it reads
+    # as one, narrower than the form and therefore ranked as a pane. Naming
+    # it on both readings still does the job it always did — a form that
+    # lost what sits beside it would fit more easily, not less, so the thing
+    # beside it going missing has to fail rather than pass twice over.
     *form*fits*pane*form*fits*pane*) ;;
     *) fail "could not read whether the host editor fits: $host_fit" ;;
 esac
@@ -2702,7 +2742,8 @@ esac
 
 raise
 group_body=${FIT//EDITOR_ITEM/Edit Group…}
-group_fit=$(osascript -e "${group_body//HOLDER/sheetOf(front window)}" 2>&1)
+group_body=${group_body//HOLDER/sheetOf(front window)}
+group_fit=$(osascript -e "${group_body//SWITCH/clickSegment(holder, \"Advanced\")}" 2>&1)
 case "$group_fit" in
     NO-EDITOR-AFTER-TAB*) fail "the group editor's sheet went away when its Advanced tab was clicked: $group_fit" ;;
     NO-EDITOR*) fail "the group editor did not open: $group_fit" ;;

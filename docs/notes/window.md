@@ -827,6 +827,18 @@ tabs as that measurement arriving.
 The measurements that follow are still the live ones: what moved is where the
 form is drawn, not how much room it needs.
 
+**And then, the same day, how much room it needs moved too.** At the owner's
+word the two tabs became a sidebar of two panes, Group and Tags joined the
+first section, and the command's pane went altogether -- Copy as ssh Command
+in a More menu instead, with the inspector still drawing What will run for a
+selected host. A sidebar costs no height where the segmented control cost 38,
+and one section fewer saves a header and its gap, about 37, so the opening
+height went 770 -> 700 and the width 820 -> 740, which is the form's own 560
+beside the pane list's 180. **Both of those are arithmetic rather than
+readings**, which is the opposite of how every other number in this section
+was arrived at: the fit arm is what settles them, and they move to what it
+says. Nobody has run it yet.
+
 **One height, both tabs.** Measured by tab -- General carried nine rows and
 Advanced four -- but drawn at the taller tab's height on both: a sheet is
 centred on its window, so one that changed height with the tab moved the tab

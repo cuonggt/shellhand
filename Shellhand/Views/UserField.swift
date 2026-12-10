@@ -42,9 +42,7 @@ struct UserField: View {
         // rounded field so the row stood one height with it or without, which
         // is the part that took measuring.
         TextField("", text: $user, prompt: Text(prompt))
-            .textFieldStyle(.roundedBorder)
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
+            .editorField()
     }
 
     /// What picking `identity` leaves in the field: its id, and a user typed

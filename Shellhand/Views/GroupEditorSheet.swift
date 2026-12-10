@@ -216,9 +216,7 @@ struct GroupEditorSheet: View {
                 LabeledContent {
                     TextField("", text: $group.name, prompt: Text(
                         Self.nameExample(avoiding: store.snapshot.groups.map(\.name))))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                        .editorField()
                         .focused($nameFocused)
                 } label: {
                     needed("Name")
@@ -410,9 +408,7 @@ struct GroupEditorSheet: View {
                         FieldMenu.room
                     } else {
                         TextField("", text: text, prompt: Text(value.isEmpty ? example : value))
-                            .textFieldStyle(.roundedBorder)
-                            .labelsHidden()
-                            .multilineTextAlignment(.leading)
+                            .editorField()
                         FieldMenu.room
                     }
                 }
