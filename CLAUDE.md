@@ -2686,44 +2686,31 @@ credentials, which is most of it.
   Settings window's**, at the owner's word (2026-12-10): the same three lines
   on the window — `.fullSizeContentView` in the style mask, which is the one
   that matters, `toolbarStyle = .automatic` and `isMovableByWindowBackground`
-  — so the title bar is the rounded translucent one macOS 26 draws. **The
-  title is in the content rather than the bar**, at the owner's word the same
-  day: `titleVisibility = .hidden` with a transparent bar, since the editor's
-  own header already draws the record's name over the line saying where empty
-  fields come from, and the bar repeating it centred was one word twice.
-  **`window.title` is still set** — AppKit lists a window in the Window menu
-  by its title, so hiding it and leaving it unset would list this as nothing.
-  Settings has the same split from the other side: its bar says the pane and
-  `changeWindowsItem` puts "Settings" back in the menu. **And the title
-  stands in the bar's own band**, at the owner's word later the same day,
-  that what was there did not look like a window title at all: the hosting
-  controller is given **no safe area** (`safeAreaRegions = []`), so the form
-  is handed the whole window rather than the room below the bar. That line is
-  needed because `.fullSizeContentView` does not do it — the view fills the
-  window and SwiftUI is then handed the bar as a safe area and lays
-  everything out below it, so the title sat the bar's 32 points down with a
-  strip of bare ground above it, which is neither a window title nor
-  anything else.
-  **And it is a pane title, not a headline**, at the owner's word the same
-  day from DBngin's settings window: 22 points and bold at the top of the
-  content column, where it was `.headline` — 13 points, the size of the
-  labels in the form beneath it — so the one thing naming the record read as
-  the form's first heading. Its padding is read off that window: the
-  reference's capitals start 18.5 points below the window's top edge and a
-  22-point line is laid out about 5 above its own capitals, so the frame
-  starts at **13**. **No hairline under it**, which the reference does not
-  draw: the form's grouped ground is what says the title has ended, and one
-  was tried first. **The sidebar's rows are inset by `titleBar`** — the
-  frame a titled window needs for a content rect of nothing, **asked of
-  AppKit** rather than written down, which answers **32** on macOS 27.2
-  where this was first written as 28, and asked with `[.titled]` rather than
-  this window's own mask, since `.fullSizeContentView` makes the content
-  rect the frame rect and the same call then answers 0 — the traffic lights
-  being drawn over that column, which is what `NavigationSplitView` gives
-  Settings for free and what this editor's plain stack was missing. **None
-  of it has been looked at from here**: the band, the title's size and the
-  sidebar's ground are what a photograph would settle, and the form gained
-  about 28 points with the window's 700 left where it was.
+  — so the title bar is the rounded translucent one macOS 26 draws. **The title is the
+  bar's, drawn by macOS**, at the owner's word and after three tries at the
+  other thing the same day: `title` set, nothing hidden and no transparent
+  bar, exactly as Settings has it — which is also what the Window menu lists
+  it by. In between it was `titleVisibility = .hidden` with the record's name
+  drawn in the content, first as a `.headline` and then, the hosting
+  controller given **no safe area** (`safeAreaRegions = []`) so the column's
+  top was the window's top, as a 22-point bold pane title in the bar's own
+  band, after DBngin's settings window. Each step answered a real complaint
+  and the last one settled it: a window title is what macOS already draws, in
+  one place, at the size this platform draws titles at. **What those passes
+  are worth keeping for** is the mechanism, since nothing in the file shows
+  it any more: `.fullSizeContentView` fills the window with the view, and
+  SwiftUI is then handed the bar as a **safe area** and lays everything out
+  below it — so content meant to stand in that band needs
+  `safeAreaRegions = []`, and a sidebar beside it then needs its rows inset
+  by the bar's own height, **asked of AppKit**
+  (`NSWindow.frameRect(forContentRect: .zero, styleMask: [.titled])`, which
+  answers **32** on macOS 27.2 where this was first written as 28) rather
+  than written as a literal, and asked with `[.titled]` rather than this
+  window's own mask, since `.fullSizeContentView` makes the content rect the
+  frame rect and the same call then answers 0. What stays in the content is
+  the sentence about where empty fields come from, which is about the form
+  rather than about the record. **None of the day's passes has been looked
+  at from here**: a photograph is what would settle any of it.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
@@ -2903,11 +2890,21 @@ credentials, which is most of it.
   back `fits`. What a store cannot carry is still unmeasured: New group…
   draws a name field under the Group row, so the host editor has a taller
   state than this one and only a click reaches it.
-  **700 since later that day**, when the panes became a sidebar and Group and
-  Tags joined the first section: a sidebar costs no height where the
-  segmented control cost 38, and one section fewer saves a header and its
-  gap, about 37. That number is **arithmetic, not a reading** — the drive is
-  what settles it, and it moves to what the fit arm says.
+  **700 was the arithmetic later that day**, when the panes became a sidebar
+  and Group and Tags joined the first section: a sidebar costs no height
+  where the segmented control cost 38, and one section fewer saves a header
+  and its gap, about 37. Everything after it cancelled out — the title left
+  the content for the bar, and the bar took its band back as a safe area —
+  so the worst case still lands on about 700.
+  **It opens at 650, and that is the first number here that is deliberately
+  not the worst case**, at the owner's word (2026-12-10) that the window was
+  too big: 52 points is what the worst case costs over an ordinary host's
+  General — the jump and Key rows each drawn two controls tall — and 650 is
+  700 less that. **So a host with both of those rows open scrolls**, against
+  the rule this whole section keeps. That is the trade as asked for: the
+  window is sized to the host you usually edit, and the rare one has a scroll
+  bar to say there is more. All of it is arithmetic off one real reading, and
+  `window-check.sh`'s fit arm is what settles it.
   **At 770 no sheet could be given the host editor whole, so it is a window
   now** (2026-12-10, `HostEditorWindowController`): 1106×720 leaves 668 below
   its toolbar and the README's 1220×798 leaves 746, which 718 still fitted,

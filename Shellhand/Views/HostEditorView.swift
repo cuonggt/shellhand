@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// Editing what is written on a host.
@@ -115,26 +114,6 @@ struct HostEditorView: View {
     /// beside it is what the window's width is for.
     nonisolated static let sidebar: CGFloat = 180
 
-    /// How tall the title bar's band is — the band this form's own title
-    /// stands in, and the band the traffic lights are drawn in over the
-    /// sidebar beside it.
-    ///
-    /// **Asked of AppKit rather than written down**: the frame a titled window
-    /// needs for a content rect of nothing is the bar, whatever macOS is
-    /// drawing it at this year, and this one number places both the title and
-    /// the sidebar's first row. It answers **32** on macOS 27.2, not the 28
-    /// this was first written as — which is the reason to ask rather than to
-    /// write a number down.
-    ///
-    /// **The style mask here is `[.titled]` and not this window's own**, and
-    /// that is the trap: `.fullSizeContentView` means the content rect *is*
-    /// the frame rect, so the same call with the editor's real mask answers
-    /// **0** and the title would be drawn on top of the traffic lights. What
-    /// is wanted is the height of the bar macOS draws over the content, which
-    /// is the height it would have taken from it.
-    static let titleBar: CGFloat = NSWindow.frameRect(
-        forContentRect: .zero, styleMask: [.titled]).height
-
     /// Whether the pane shows the command: once there is an address to put
     /// in it, since `ssh ''` for an empty form says nothing anyone needs.
     private var showsCommand: Bool {
@@ -149,27 +128,28 @@ struct HostEditorView: View {
             from: preview.effective.userFrom)
     }
 
-    /// What the window opens at, which is what this form was measured to
-    /// need. The measurements are on the body, which is what they are about.
+    /// What the window opens at.
     ///
-    /// **700 since 2026-12-10, and it is arithmetic rather than a reading.**
-    /// 770 was measured with a segmented control over the form and `File it
-    /// under` as a section of its own; the panes moved into a sidebar, which
-    /// costs no height at all, and that section's rows joined the first,
-    /// which saves a header and the gap above it. Call it 38 and 37. The
-    /// drive is what settles it: `window-check.sh` reads the form's own
-    /// scroll area and says how short it is, and this number moves to what
-    /// that says rather than staying what this paragraph guessed.
+    /// **650 since 2026-12-10, at the owner's word that the window was too
+    /// big** — and it is the first number here that is deliberately *not*
+    /// the worst case. 770 was measured as a sheet, with the worst case
+    /// seeded: a jump host only ssh knows beside a key kept off `~/.ssh`,
+    /// both rows drawn two controls tall, which `window-check.sh` reads at
+    /// about 52 points over an ordinary host's General. Everything since has
+    /// cancelled out — a sidebar costs no height where the segmented control
+    /// cost 38, one section fewer saves about 37, the title left the content
+    /// for the bar and the bar took its band back as a safe area — so the
+    /// arithmetic still lands on about 700 for the worst case, and 650 is
+    /// that less the worst case's own allowance.
     ///
-    /// **The form gained about 28 points later the same day** and this number
-    /// did not move: the title stands at the top of the window now, so the 32
-    /// the safe area took are the form's, less the four the header grew by in
-    /// taking a 22-point title. Left here on purpose until the fit arm reads
-    /// it — the rule is
-    /// that neither pane ever scrolls, so a band of empty form is the
-    /// cheaper of the two ways to be wrong, and both are guesses until
-    /// something measures them.
-    nonisolated static let opening: CGFloat = 700
+    /// **So a host with both of those rows open scrolls**, where the
+    /// standing rule is that neither pane ever does. That is the trade the
+    /// owner asked for: the window is sized to the host you usually edit,
+    /// and the rare one has a scroll bar to say there is more. Every number
+    /// above is arithmetic from one real reading; `window-check.sh`'s fit
+    /// arm is what settles them, and it has never been driven against any of
+    /// this.
+    nonisolated static let opening: CGFloat = 650
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -329,11 +309,6 @@ struct HostEditorView: View {
             }
         }
         .listStyle(.sidebar)
-        // **The traffic lights are over this column**, since the window hands
-        // its content the whole of itself: the rows start below them while the
-        // list's own ground fills the band, which is how a sidebar meets the
-        // top of a window on this platform.
-        .safeAreaInset(edge: .top) { Color.clear.frame(height: Self.titleBar) }
         .frame(width: Self.sidebar)
     }
 
@@ -720,41 +695,28 @@ struct HostEditorView: View {
     }
 
 
-    /// What the window is called, drawn here rather than in the bar.
+    /// The line above the form saying where empty fields get their values.
     ///
-    /// **It is a pane title, not a headline**, since 2026-12-10 and at the
-    /// owner's word, after DBngin's settings window: 22 points and bold at
-    /// the top of the content column, which is what a window whose bar says
-    /// nothing puts there. It was `.headline` — 13 points, the size of the
-    /// labels in the form under it — so the one thing naming the record read
-    /// as the first heading of the form.
+    /// **The record's name is not drawn here**, since 2026-12-10 and at the
+    /// owner's word: it is the **window's title**, drawn by macOS in the bar
+    /// as the Settings window's is. It was in the content for a few hours
+    /// that day and went through three sizes there — a headline, then a
+    /// 22-point pane title — and what settled it is that a window title is
+    /// what macOS already draws, in one place, at the size this platform
+    /// draws titles at.
     ///
-    /// **And it stands at the top of the window**, the hosting controller
-    /// being given no safe area: the column's top *is* the window's top, so
-    /// the only padding above the title is the padding written here. Before
-    /// that the bar's 32 points stood above it empty, which is the padding
-    /// the owner asked twice to have taken out.
-    ///
-    /// The numbers are read off that window: its title's capitals start 18.5
-    /// points below the window's top edge, and a 22-point line is laid out
-    /// about 5 points above its own capitals, so the frame starts at 13.
-    /// **No hairline under it**, which the reference does not draw either:
-    /// the form's own grouped ground is what says the title has ended.
+    /// So what is left is the sentence, which is about the **form** rather
+    /// than about the record, and reads as its first line.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(isNew ? "New host" : host.name.isEmpty ? "Host" : host.name)
-                .font(.title)
-                .fontWeight(.bold)
-            Text(isNew
-                ? "Anything left empty is taken from the group it is filed under."
-                : "Empty fields come from the group above; the hints say which.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.top, 13)
-        .padding(.bottom, 10)
+        Text(isNew
+            ? "Anything left empty is taken from the group it is filed under."
+            : "Empty fields come from the group above; the hints say which.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
     }
 
     /// The jump host is one of your own hosts by name, so the names are

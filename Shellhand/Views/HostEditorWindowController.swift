@@ -95,34 +95,23 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
             defer: false)
         super.init(window: window)
 
-        // **The Settings window's chrome**, at the owner's word (2026-12-10):
-        // these three lines are that window's, copied, so the editor's title
-        // bar is the rounded translucent one macOS 26 draws rather than an
-        // opaque strip over a form.
+        // **The Settings window's chrome, title and all**, at the owner's
+        // word (2026-12-10): these three lines are that window's, copied, so
+        // the bar is the rounded translucent one macOS 26 draws and the name
+        // is centred in it at the size this platform draws a title at.
+        // Nothing is hidden and the bar is not made transparent, which is
+        // the whole of what Settings does.
         //
-        // **Its title is still the record's**, where Settings titles itself
-        // by the pane it is showing. That is the one thing not copied, and
-        // deliberately: Settings is one window whose panes are what you are
-        // looking at, while this is one window **per host**, so "General"
-        // would name neither the host nor, with two open, which window you
-        // are in. The editor's own header names the record too, as Settings'
-        // does the pane.
-        window.title = host.name.isEmpty ? "New Host" : host.name
-        window.toolbarStyle = .automatic
-        window.isMovableByWindowBackground = true
-        // **The title is in the content, not the bar**, at the owner's word
-        // (2026-12-10): the editor's own header already draws the record's
-        // name with a line under it saying where empty fields come from, so
-        // the bar repeating it centred was the same word twice.
+        // **The title is the record's**, where Settings names itself after
+        // the pane it is showing: this is one window **per host**, so a
+        // fixed word would name neither the host nor, with two open, which
+        // window you are in. It is what the **Window menu** lists this by as
+        // well.
         //
-        // `title` is still set, and that matters for a reason the bar does
-        // not show: **AppKit lists a window in the Window menu by its
-        // title**, so hiding it here and leaving it unset would list this as
-        // nothing. Settings has the same split from the other side — its bar
-        // says the pane and `changeWindowsItem` puts "Settings" back in the
-        // menu.
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
+        // For a few hours that day the bar was hidden and the name was drawn
+        // in the content instead, which took three sizes and never looked
+        // like a window title. It is set once, when the editor opens, so
+        // renaming a host does not move the bar under the person typing.
         // Wider is harmless — the form takes the room — and narrower is not:
         // the form is `DialogSize.medium` exactly, which is where its
         // captions, its fields and the room kept for a field's menu were all
@@ -135,24 +124,17 @@ final class HostEditorWindowController: NSWindowController, NSWindowDelegate {
         // this controller holding a freed one. The controller owns it instead.
         window.isReleasedWhenClosed = false
         window.delegate = self
-        let hosting = NSHostingController(
+        // The safe area is left alone, so SwiftUI lays the form out below
+        // the bar: with the title back in the bar there is something drawn
+        // there to stay clear of. It was taken away (`safeAreaRegions = []`)
+        // while the title was in the content, which is the only thing that
+        // needed the band.
+        window.contentViewController = NSHostingController(
             rootView: HostEditorView(store: store, host: host, close: { [weak window] in
                 // Weak: the window owns the hosting controller, which owns
                 // this closure.
                 window?.close()
             }))
-        // **The form is given the whole window, the title bar's band
-        // included**, at the owner's word (2026-12-10). With
-        // `.fullSizeContentView` the view already fills the window, but
-        // SwiftUI is handed the bar as a safe area and lays everything out
-        // below it — so the editor's own title sat the bar's 32 points down,
-        // behind nothing, with a strip
-        // of bare ground above it, which is neither a window title nor
-        // anything else. Given no safe area, the title stands in that band and
-        // the sidebar's ground runs up behind the traffic lights, which is
-        // what `HostEditorView.titleBar` keeps its rows clear of.
-        hosting.safeAreaRegions = []
-        window.contentViewController = hosting
         // The content size after the hosting controller, as the SFTP,
         // Settings, Identities and Snippets windows learned: a hosting
         // controller sizes the window to its view's minimum and throws away

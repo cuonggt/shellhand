@@ -827,12 +827,21 @@ tabs as that measurement arriving.
 The measurements that follow are still the live ones: what moved is where the
 form is drawn, not how much room it needs.
 
-**And the window's own chrome gave the form about 28 points back**, later the
-same day: the title went to the top of the window, where it had been sitting a
-whole title bar below it with nothing in the gap, so the safe area's 32 --
-AppKit's own answer for a titled window on macOS 27.2, where this was first
-written down as 28 -- are the form's now, less the four the header grew by in
-taking a 22-point pane title in place of a 13-point headline. The window still
+**And then the chrome moved twice and gave the form nothing back.** The
+title went into the title bar's band, which handed the form the safe area's
+32 points -- AppKit's own answer for a titled window on macOS 27.2, where
+this was first written down as 28 -- and then went into the bar itself, which
+took them again. What is left of those two passes is a header holding one
+grey sentence instead of a name and a sentence, about 30 points.
+
+**The window opens at 650 since 2026-12-10, and that is not the worst
+case.** At the owner's word, the window being too big: the worst case -- the
+jump and Key rows each two controls tall -- costs about 52 points over an
+ordinary host's General, and 650 is the arithmetic's 700 less that. So the
+rule this section exists to keep is deliberately broken for the record that
+needs the most room, which gets a scroll bar saying so. Every number in that
+sentence is arithmetic from one real reading; the fit arm is what settles
+it, and it has not been driven against any of this. The window still
 opens at 700. That is deliberate rather than an oversight -- 700 was
 arithmetic from the start, the rule it serves is that neither pane ever
 scrolls, and of the two ways to be wrong a band of empty form is the cheaper
