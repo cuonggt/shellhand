@@ -147,15 +147,17 @@ struct ImportSheet: View {
                 // it came after the group field, between them.
                 if source == .csv { sample }
                 Section {
-                    // A field beside its label, as every other in the app: a
-                    // bare one in a grouped form sits right-aligned against
-                    // the label, and "optional group" read as a group chosen.
+                    // A field beside its label, drawn as every other in the
+                    // app is — borderless with its words at the trailing
+                    // edge since 2026-12-11, when this sheet took the record
+                    // editors' row style. A *bare* field in a grouped form,
+                    // with no `LabeledContent` round it, is what read as a
+                    // value already chosen: "optional group" looked like a
+                    // group somebody had picked.
                     LabeledContent("Put new hosts in") {
                         HStack {
                             TextField("", text: $group, prompt: Text("optional group"))
-                                .textFieldStyle(.roundedBorder)
-                                .labelsHidden()
-                                .multilineTextAlignment(.leading)
+                                .editorField()
                                 .frame(width: Self.fieldWidth)
                                 // Looked at again once typing stops, rather than a
                                 // preview for every key.
@@ -207,6 +209,12 @@ struct ImportSheet: View {
                 }
             }
             .formStyle(.grouped)
+            // **The record editors' row style, since 2026-12-11.** Both of
+            // this form's rows are a label beside a field, which is what
+            // that style is for — and its two rows are the only
+            // `LabeledContent` in here, so it goes on the form rather than
+            // section by section as the Identities dialog needs.
+            .labeledContentStyle(EditorRowStyle())
             Divider()
             footer
         }
@@ -269,9 +277,7 @@ struct ImportSheet: View {
             LabeledContent("File") {
                 HStack {
                     TextField("", text: $configPath, prompt: Text("~/.ssh/config"))
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                        .editorField()
                         // Return looks at the file typed. Import would not
                         // run here anyway: it is off until what is on screen
                         // has been previewed.

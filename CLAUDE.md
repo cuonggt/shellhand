@@ -2039,6 +2039,11 @@ credentials, which is most of it.
   to …` **compiles and then dies at run time**, with "Can't set last
   insertion point of process … to …" — a message naming neither the
   variable nor what the line was for.
+  **`kind` is one as well, found 2026-12-11**: `set kind to "sheet"` dies at
+  run time with "Can't set kind of process … to \"sheet\"", `kind` being a
+  property of a System Events process — and `osacompile` passes it, so it
+  joins the ones compiling does not catch. The message names the process
+  rather than the script, which reads as the app refusing something.
   **`plain` is one too, found 2026-12-11**: `set plain to …` dies at run
   time with "Can't set plain to … Access not allowed", `plain text` being
   AppleScript's own — and `osacompile` passes it, so this is one of the ones
@@ -2555,8 +2560,28 @@ credentials, which is most of it.
   the shape. This had said the dialogs and sheets "keep their bordered
   fields — Identities, Snippets, Import, SFTP's rename — since none of them
   is a grouped form of rows", and for those two that premise was simply
-  wrong: both are. **Import and SFTP's rename still keep theirs**, being
-  neither.
+  wrong: both are. **So was the exemption it granted Import**, swept the
+  same day at the owner's word: that sheet is a grouped form whose two rows
+  are a label beside a field, so it took the style too, and its own comment
+  claiming "a field beside its label, as every other in the app" had been
+  stale since 2026-12-10. Its fields keep their fixed 260pt and the hidden
+  `Choose…` twin that lines the two rows up; photographed after, both still
+  end on one edge.
+  **The rule the sweep settled on is about the row, not the window**:
+  **borderless inside a labelled form row**, where `EditorRowStyle` hands
+  the content the whole value column and the row is the hit area —
+  **bordered where a field stands alone**, with no label column to give it
+  one, since a lone borderless field reads as static text. That leaves
+  SFTP's path field, in a header, and the jump host dialog's Other…, in a
+  band above a footer, bordered on a reason that holds rather than on an
+  exemption. Boxes keep their border either way (Tags, ssh options,
+  the script box).
+  **Settings is the one grouped form that is deliberately not in this
+  family**, photographed 2026-12-11 to decide it: its rows are a sentence
+  with a caption under it and the control at the trailing edge, which is
+  what macOS System Settings draws, and a measured label column would clamp
+  "Check for updates automatically" into about 120 points. It is a settings
+  window rather than a record editor, and the shape follows that.
   **Two controls had to move with the fields.** The Identities dialog's
   Credential segmented control was pinned `.leading` and its Key row passed
   `aligned: .leading`, on the reasoning that "that dialog's controls start
