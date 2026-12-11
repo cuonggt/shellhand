@@ -1,33 +1,14 @@
 import SwiftUI
 
-/// A jump host, typed or picked from your hosts — in both editors. The group
-/// editor's was a field alone, though a group needs the menu as much as a
-/// host does: EU and US send all six of their hosts through bastion.
-///
-/// The field and its menu (`JumpHostMenu`) are apart, so that the rows beside
-/// the jump host's keep the menu's room where it stands (`FieldMenu.room`),
-/// and every field in them ends at one edge. Drawn as one, the jump host's
-/// field ended a menu short of the key's above it, and the menu's arrow 7pt
-/// short of the key's border, a borderless menu padding its glyph.
-struct JumpHostField: View {
-    @Binding var text: String
-    /// The inherited value or an example, never `—`.
-    let prompt: String
+// `JumpHostField` and `JumpHostPicker` were here until 2026-12-11, when both
+// editors' jump rows became buttons onto `JumpHostSheet`. **`JumpChoice` is
+// kept whole**: `of` is what the dialog reads a stored value with, while
+// `title` and `showsField` are now named only by `JumpChoiceTests` — the
+// narrow sweep's "declared here, mentioned only in Tests/" — and are left
+// for a sweep of their own rather than torn out in a pass about something
+// else, since they are the written form of the three-case rule the dialog
+// still keeps.
 
-    var body: some View {
-        TextField("", text: $text, prompt: Text(prompt))
-            .editorField()
-    }
-}
-
-/// What a jump field holds: one of your hosts, nothing, or a machine only
-/// ssh knows about.
-///
-/// **The third case is why this is not a plain pop-up.** The resolver hands
-/// a name it does not recognise straight to ssh — `chain(from:)` stops its
-/// walk and leaves it alone — so `user@bastion.example.com`, or a name out
-/// of your own ssh config, is a working jump host that Shellhand has never
-/// heard of. A pop-up of your hosts alone would quietly take that away.
 nonisolated enum JumpChoice: Hashable {
     case none
     case host(String)
@@ -61,72 +42,6 @@ nonisolated enum JumpChoice: Hashable {
     /// nothing typed yet.
     static func showsField(_ typed: String, among names: [String], asked: Bool) -> Bool {
         asked || of(typed, among: names) == .other
-    }
-}
-
-/// A jump host picked from your hosts, or typed where it is not one of them.
-///
-/// The pop-up at the trailing edge with Group's and Colours', and the field
-/// under it when Other… is chosen — exactly the shape the Group row has for
-/// New group…, where a name typed for a group being made sits under its
-/// menu rather than taking a row of its own.
-struct JumpHostPicker: View {
-    @Binding var text: String
-    /// The hosts it could name, the one being edited left out.
-    let hosts: [Host]
-    /// The inherited value or an example, never `—`.
-    let prompt: String
-
-    /// Whether Other… was chosen. Held, because choosing it before anything
-    /// is typed leaves nothing for `JumpChoice` to read.
-    @State private var asked = false
-
-    private var names: [String] { hosts.map(\.name) }
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            Picker("", selection: choice) {
-                Text(JumpChoice.none.title).tag(JumpChoice.none)
-                if !hosts.isEmpty {
-                    Divider()
-                    ForEach(hosts) { other in
-                        Text(other.name).tag(JumpChoice.host(other.name))
-                    }
-                }
-                Divider()
-                Text(JumpChoice.other.title).tag(JumpChoice.other)
-            }
-            .labelsHidden()
-            .fixedSize()
-            if JumpChoice.showsField(text, among: names, asked: asked) {
-                TextField("", text: $text, prompt: Text(prompt))
-                    .editorField()
-                    .accessibilityLabel("A jump host that is not one of yours")
-            }
-        }
-    }
-
-    private var choice: Binding<JumpChoice> {
-        Binding(
-            get: {
-                let now = JumpChoice.of(text, among: names)
-                return now == .none && asked ? .other : now
-            },
-            set: { now in
-                switch now {
-                case .none:
-                    asked = false
-                    text = ""
-                case let .host(name):
-                    asked = false
-                    text = name
-                case .other:
-                    // What was typed is kept: picking Other… after a host
-                    // then changing your mind should not have cleared it.
-                    asked = true
-                    if JumpChoice.of(text, among: names) != .other { text = "" }
-                }
-            })
     }
 }
 

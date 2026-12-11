@@ -226,18 +226,14 @@ struct GroupEditorSheet: View {
     /// has nowhere to go: it collapses to U+FFFC, which accessibility dutifully
     /// reports as "Advanced ￼" while the screen shows "Advanced" and no mark
     /// at all. A bullet has a glyph, so it draws.
-    /// **The dot went on 2026-12-11, at the owner's word.** It said only
-    /// that *something* over there was set, which on a group is the ordinary
-    /// case rather than news — a palette or an agent switch is why somebody
-    /// opened the tab — so it marked most groups permanently and told nobody
-    /// anything. The `!` stays: it is the only thing that says **which tab**
-    /// a problem is on, where the footer says what is wrong without saying
-    /// where, and a greyed Save with nothing visible to explain it is what
-    /// tabs cost if you leave it out.
-    private var advancedLabel: Text {
-        if optionsProblem { return Text("Advanced !") }
-        return Text("Advanced")
-    }
+    /// **Nothing trails Advanced any more**, at the owner's word
+    /// (2026-12-11). The dot went first — on a group, something being set
+    /// over there is the ordinary case rather than news — and the `!` went
+    /// with it: the footer already says what is wrong, in orange, on both
+    /// tabs, so the mark said a second time what was never hidden. What it
+    /// bought was *which* tab, and that is not worth a character glued to a
+    /// label on every group with an ssh option.
+    private var advancedLabel: Text { Text("Advanced") }
 
     /// What the group is called, where it sits, and how the hosts under it
     /// log in.
@@ -736,14 +732,6 @@ struct GroupEditorSheet: View {
     }
 
     /// What the groups above this one say about the agent.
-    /// Whether what is wrong is on the Advanced tab. The ssh options are the
-    /// only thing over there that can be refused, so there is nothing to
-    /// subtract — unlike the host editor, which has to ask whether its
-    /// problem survives clearing them.
-    private var optionsProblem: Bool {
-        Validation.problem(withOptions: SSHOptionsField.parse(optionsText)) != nil
-    }
-
     /// Whether anything on Advanced has been set, which is what the dot says.
     private var advancedCarriesSomething: Bool {
         !group.theme.isEmpty || group.forwardAgent != nil

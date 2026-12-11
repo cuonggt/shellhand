@@ -1367,10 +1367,19 @@ credentials, which is most of it.
   them one shape. Other… is the last section there, a field of its own, for the
   reason above — and typing in it picks it, or the dialog would take a
   machine and throw it away. It writes on Choose alone, so Escape leaves the
-  row as it was. **The host editor still has the pop-up**, which is the one
-  place the two editors now differ in shape rather than in wording: the ask
-  was for the group editor, and a dialog over the host editor's *window* is
-  a different question from one over this sheet.
+  row as it was. **The host editor followed on 2026-12-11**, at the owner's
+  word, so both editors open the same dialog and the question of whether one
+  over a *window* differs from one over a sheet is answered: it does not.
+  With it went `JumpHostPicker` and `JumpHostField`, and `StartupField` with
+  the startup row — **`JumpChoice` is kept whole** even so, since `of` is how
+  the dialog reads a stored value, while `title` and `showsField` are now
+  named only by `JumpChoiceTests`, which is the narrow sweep's "declared
+  here, mentioned only in Tests/" and is left for a sweep of its own.
+  **It takes height off rather than adding it**: a row whose pop-up had
+  Other… under it was two controls tall and a button is one, so the worst
+  case both editors were measured against shrinks. By how much is unmeasured
+  — the screen was locked when this was written, and nothing is concluded
+  from behind a lock, so the fit arm has not run on it.
 
   **The dialog's first row says what empty means in the record, and until
   2026-12-10 it lied about it** (`JumpHostList.firstRow`, `rowValue`). Empty
@@ -3101,14 +3110,18 @@ credentials, which is most of it.
   sideways. Its Choose… is one size wherever it stands, the drop area's as
   File's, where it was small on two tabs.
 - **The group editor's tabs divide what a group is from what happens on its
-  hosts.** Advanced showed `•` when anything there was set, the palette
-  included, and **that went on 2026-12-11 at the owner's word**: on a group,
-  having something set over there is the ordinary case rather than news — a
-  palette or an agent switch is why somebody opened the tab — so it marked
-  most groups permanently and told nobody anything. **The `!` stays**: it is
-  the only thing that says *which tab* a problem is on, where the footer says
-  what is wrong without saying where, and a greyed Save with nothing visible
-  to explain it is what tabs cost if you leave it out.
+  hosts.** **Nothing trails Advanced in either editor since 2026-12-11**, at
+  the owner's word, in two steps the same day: the `•` first — on a group,
+  something being set over there is the ordinary case rather than news, so it
+  marked most groups permanently — and then the `!`, since the footer already
+  says what is wrong, in orange, whichever pane is shown. What the mark
+  bought was *which* pane, judged not worth a character glued to a label.
+  `optionsProblem` was its only reader in both editors and went with it.
+  **The history is worth keeping though the code is gone**: as a *segment*
+  that mark had to be a character, a segmented picker taking a label string
+  and an interpolated `Image` collapsing to U+FFFC — which drew nothing for a
+  year — where the host editor's list row could draw a real symbol, which it
+  did for one day.
   **Its General tab was reworded and reshaped on 2026-12-10**, at the owner's
   word, mostly by taking words out: the Name row's **asterisk is gone**,
   since Save is greyed until there is a name and that says the same thing

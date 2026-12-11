@@ -76,6 +76,11 @@ struct HostEditorView: View {
     /// has since edited is a verdict about nothing.
     @State private var testing = false
     @State private var tested: ConnectionTest?
+    /// Whether the jump host's dialog is up.
+    @State private var pickingJump = false
+    /// Whether the startup snippet's dialog is up.
+    @State private var pickingStartup = false
+
     @FocusState private var focus: Field?
 
     private enum Field: Hashable { case name, address, port }
@@ -275,6 +280,30 @@ struct HostEditorView: View {
         // key is two *different* actions, not one action twice. Which of the
         // two actually fires here has not been read off a running copy.
         .onExitCommand { close() }
+        // The same two dialogs the group editor opens, so one row behaves
+        // one way wherever it is drawn. `preview.effective` is what the
+        // resolver gives this host as typed, which is where the inherited
+        // value and its source come from.
+        .sheet(isPresented: $pickingJump) {
+            JumpHostSheet(
+                text: $host.proxyJump,
+                hosts: otherHosts,
+                store: store,
+                subject: host.name,
+                about: "This host connects through it.",
+                inheriting: preview.effective.proxyJump,
+                inheritingFrom: preview.effective.proxyJumpFrom)
+        }
+        .sheet(isPresented: $pickingStartup) {
+            StartupSnippetSheet(
+                choice: $host.startupId,
+                snippets: store.snippetsByName,
+                subject: host.name,
+                about: "Typed as soon as this host connects.",
+                inherited: fromAbove.startup,
+                inheritedFrom: fromAbove.startupFrom,
+                inheritedOptsOut: Snippets.optsOut(fromAbove.startupId))
+        }
         .confirmationDialog(
             "Delete \(host.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
         ) {
@@ -295,25 +324,20 @@ struct HostEditorView: View {
     /// shape, pinned to a width rather than draggable, since there is nothing
     /// here worth resizing.
     ///
-    /// **Advanced carries a mark when what is wrong is in there**, so a
-    /// greyed-out Save is never unexplained by a pane you cannot see. As a
-    /// segment that mark had to be a **character**: a segmented picker takes
-    /// a label string, so an interpolated `Image` collapsed to U+FFFC and
-    /// drew nothing, and it went unnoticed for a year. A list row draws a
-    /// real symbol, so it is one again.
+    /// **Nothing marks Advanced any more**, at the owner's word
+    /// (2026-12-11), as nothing marks the group editor's. The footer already
+    /// says what is wrong, in orange, whichever pane is shown, so the mark
+    /// said a second time what was never hidden. The history is worth
+    /// keeping for its own sake: as a *segment* that mark had to be a
+    /// **character**, since a segmented picker takes a label string and an
+    /// interpolated `Image` collapses to U+FFFC — which drew nothing for a
+    /// year — and a list row could draw a real symbol, which it did for a
+    /// day.
     private var panes: some View {
         List(selection: $picked) {
             ForEach(Pane.allCases) { pane in
-                HStack(spacing: 6) {
-                    Label(pane.title, systemImage: pane.symbol)
-                    if pane == .advanced, optionsProblem {
-                        Spacer(minLength: 0)
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                            .accessibilityLabel("An ssh option here is wrong")
-                    }
-                }
-                .tag(pane)
+                Label(pane.title, systemImage: pane.symbol)
+                    .tag(pane)
             }
         }
         .listStyle(.sidebar)
@@ -440,14 +464,7 @@ struct HostEditorView: View {
                 // General is what you call the host, how to reach it and
                 // where you file it, and a script that runs once you are on
                 // it is the other thing.
-                LabeledContent("Startup snippet") {
-                    StartupField(
-                        choice: $host.startupId,
-                        snippets: store.snippetsByName,
-                        inherited: above.startup,
-                        inheritedFrom: above.startupFrom,
-                        inheritedOptsOut: Snippets.optsOut(above.startupId))
-                }
+                startupRow(above)
                 FieldHelp(FieldHelpText.startupSnippet)
             }
 
@@ -699,16 +716,6 @@ struct HostEditorView: View {
             + store.snapshot.identities.map(\.user)
     }
 
-    /// Whether what is wrong is the ssh options, which live on the other tab.
-    private var optionsProblem: Bool {
-        var asSaved = filed
-        asSaved.sshOptions = SSHOptionsField.parse(optionsText)
-        guard Validation.problem(with: asSaved, among: store.snapshot.hosts) != nil
-        else { return false }
-        asSaved.sshOptions = []
-        return Validation.problem(with: asSaved, among: store.snapshot.hosts) == nil
-    }
-
 
     /// The line above the form saying where empty fields get their values.
     ///
@@ -737,11 +744,53 @@ struct HostEditorView: View {
     /// The jump host is one of your own hosts by name, so the names are
     /// offered — but it stays a field, because `user@bastion.example.com` is
     /// something ssh understands and the list cannot.
+    /// **A dialog since 2026-12-11**, at the owner's word, where it was a
+    /// pop-up with Other… under it: the group editor took one on 2026-12-10
+    /// and the two editors are one shape again. Drawn as the Colours row is —
+    /// the words with `MenuArrows` on a plain button — which is also what
+    /// takes this row from two controls tall to one, since Other… moved
+    /// inside the dialog.
     private var jumpField: some View {
-        JumpHostPicker(
-            text: $host.proxyJump, hosts: otherHosts,
-            prompt: shown(preview.effective.proxyJump, Self.jumpExample(
-                avoiding: store.snapshot.hosts.map(\.name) + [host.name])))
+        let shownJump = JumpHostList.rowValue(
+            own: host.proxyJump, inherited: preview.effective.proxyJump)
+        return Button { pickingJump = true } label: {
+            HStack(spacing: 7) {
+                Text(shownJump)
+                    .foregroundStyle(
+                        host.proxyJump.trimmingCharacters(in: .whitespaces).isEmpty
+                            ? Color.secondary : Color.primary)
+                MenuArrows()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .help("Pick one of your hosts, or a machine only ssh knows")
+        .accessibilityLabel("Jump host: \(shownJump)")
+    }
+
+    /// What this host types on connecting, picked from the same dialog the
+    /// group editor opens.
+    private func startupRow(_ above: FromAbove) -> some View {
+        let shownStartup = StartupList.shown(
+            choice: host.startupId, snippets: store.snippetsByName,
+            inherited: above.startup, inheritedFrom: above.startupFrom,
+            inheritedOptsOut: Snippets.optsOut(above.startupId))
+        return LabeledContent("Startup snippet") {
+            Button { pickingStartup = true } label: {
+                HStack(spacing: 7) {
+                    Text(shownStartup)
+                        .foregroundStyle(
+                            host.startupId.isEmpty ? Color.secondary : Color.primary)
+                    MenuArrows()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .help("Pick one of your snippets, or say this host runs nothing")
+            .accessibilityLabel("Startup snippet: \(shownStartup)")
+        }
     }
 
     /// Runs one, against the host as the form has it.    /// Runs one, against the host as the form has it.
