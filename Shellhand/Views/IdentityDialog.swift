@@ -69,18 +69,14 @@ struct IdentityDialog: View {
                                     .filter { $0.id != identity.wrappedValue.id }.map(\.name)
                                     + store.snapshot.groups.map(\.name)))
                         )
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                        .editorField()
                     }
                     LabeledContent("Username") {
                         TextField("", text: identity.user, prompt: Text(
                             HostEditorView.userExample(
                                 avoiding: store.snapshot.identities.map(\.user)))
                         )
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                        .editorField()
                     }
                     LabeledContent("Credential") {
                         Picker("", selection: identity.kind) {
@@ -91,8 +87,13 @@ struct IdentityDialog: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         // A segmented control will not stretch, so `maxWidth`
-                        // alone centres it in the room it does not use.
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // alone centres it in the room it does not use — so
+                        // it is fixed first and hung at the trailing edge,
+                        // which is what the host editor's own Credential row
+                        // does and where every control in these rows now
+                        // ends.
+                        .fixedSize()
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     if identity.wrappedValue.kind == .key {
                         LabeledContent("Key") {
@@ -100,10 +101,16 @@ struct IdentityDialog: View {
                                 path: identity.keyPath, found: SSHKeys.found(),
                                 prompt: HostEditorView.keyExample(
                                     avoiding: store.snapshot.identities.map(\.keyPath)),
-                                aligned: .leading)
+                                aligned: .trailing)
                         }
                     }
                 }
+                // **The field rows only, never `usedBy`.** This style gives
+                // the label a fixed measured column, which is right for a
+                // row whose label is a word and wrong for one whose label is
+                // a host's name or a group's path — those would be clipped
+                // into about 120 points.
+                .labeledContentStyle(EditorRowStyle())
 
                 if identity.wrappedValue.kind == .password { passwordSection }
 
@@ -197,9 +204,7 @@ struct IdentityDialog: View {
             LabeledContent("Password") {
                 SecureField("", text: $identities.password, prompt: Text(
                     stored ? "unchanged" : "needed to connect"))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .multilineTextAlignment(.leading)
+                    .editorField()
             }
             if stored {
                 Button("Forget it", role: .destructive) { forget() }
@@ -210,6 +215,7 @@ struct IdentityDialog: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .labeledContentStyle(EditorRowStyle())
     }
 
     private func forget() {

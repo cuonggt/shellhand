@@ -56,15 +56,17 @@ struct KeyPicker: View {
     let found: [String]
     /// The inherited value or an example, never `—`.
     let prompt: String
-    /// Which edge the pop-up stands on. **There is no default**, because the
-    /// two places that draw it are laid out differently and getting it from
-    /// the other one is the mistake this row has already made once: the
-    /// Identities dialog's controls start where its fields start, so it is
-    /// `.leading` there, while both record editors' fields end on a common
-    /// right edge with the caption column beyond it — which is why
-    /// `JumpHostPicker` hangs `.trailing` in them, and why copying that one
-    /// first put this pop-up at the far right of the dialog, lined up with
-    /// nothing.
+    /// Which edge the pop-up stands on. **There is no default**, and all
+    /// three callers pass `.trailing` since 2026-12-11 — the day the
+    /// Identities dialog took the record editors' row style, so its fields
+    /// end on a common right edge as theirs do. It was `.leading` there
+    /// until then, because that dialog's controls started where its fields
+    /// started; copying the editors' `.trailing` *before* that was true put
+    /// this pop-up at the far right of the dialog, lined up with nothing,
+    /// which is the mistake the missing default exists to stop. **Keep it
+    /// without a default even now that one value is passed everywhere**:
+    /// what it guards against is a fourth caller laid out the other way
+    /// inheriting an edge it was never measured for.
     let aligned: HorizontalAlignment
 
     /// Whether Other… was chosen. Held, because choosing it before anything
@@ -72,11 +74,10 @@ struct KeyPicker: View {
     @State private var asked = false
 
     var body: some View {
-        // **The edge is the caller's**, for the reason on `aligned` above:
-        // leading in the Identities dialog, where this form's controls start
-        // at the left and its Credential row two rows up had to be told so
-        // for the same reason, and trailing in the two record editors, whose
-        // fields end on a common right edge.
+        // **The edge is the caller's**, for the reason on `aligned` above.
+        // Trailing in all three today — both record editors and, since
+        // 2026-12-11, the Identities dialog, whose Credential row two rows
+        // up moved to the same edge in the same change.
         VStack(alignment: aligned, spacing: 6) {
             Picker("", selection: choice) {
                 Text(KeyChoice.none.title).tag(KeyChoice.none)

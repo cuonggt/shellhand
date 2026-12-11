@@ -59,13 +59,15 @@ struct SnippetDialog: View {
                                     + store.snapshot.hosts.map(\.name)
                                     + store.snapshot.groups.map(\.name)))
                         )
-                        .textFieldStyle(.roundedBorder)
-                        .labelsHidden()
-                        .multilineTextAlignment(.leading)
+                        .editorField()
                     }
                 }
             }
             .formStyle(.grouped)
+            // Form-wide here, where the identity dialog styles its field
+            // sections one by one: this form is the one row and has no
+            // list of names under it to clip.
+            .labeledContentStyle(EditorRowStyle())
             // One row, so it is given exactly that: left to itself a grouped
             // Form takes every point it is offered and the script — the point
             // of the record — got what was left.

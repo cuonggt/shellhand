@@ -2548,9 +2548,32 @@ credentials, which is most of it.
   than anybody's finding, and the platform has gone the other way. What a
   border was doing that the alignment is not is giving the field a hit area,
   and `EditorRowStyle` already hands the content the whole value column, so a
-  click right of the label still lands in it. **The dialogs and sheets keep
-  their bordered fields** — Identities, Snippets, Import, SFTP's rename —
-  since none of them is a grouped form of rows.
+  click right of the label still lands in it. **The Identities and Snippets
+  dialogs followed on 2026-12-11**, at the owner's word, taking
+  `EditorRowStyle` and `editorField()` both: they were already grouped forms
+  of `LabeledContent` rows, so what they lacked was the style rather than
+  the shape. This had said the dialogs and sheets "keep their bordered
+  fields — Identities, Snippets, Import, SFTP's rename — since none of them
+  is a grouped form of rows", and for those two that premise was simply
+  wrong: both are. **Import and SFTP's rename still keep theirs**, being
+  neither.
+  **Two controls had to move with the fields.** The Identities dialog's
+  Credential segmented control was pinned `.leading` and its Key row passed
+  `aligned: .leading`, on the reasoning that "that dialog's controls start
+  where its fields start"; once the fields end on a common right edge that
+  reasoning inverts, so both hang `.trailing` now with `.fixedSize()`, which
+  is what the host editor's own Credential row does. Leaving either would
+  have drawn the fault `KeyPicker` already records once — a control lined up
+  with nothing. **All three `KeyPicker` callers pass `.trailing` today**, and
+  the parameter still has **no default**: what it guards is a fourth caller
+  laid out the other way inheriting an edge it was never measured for.
+  **The identity dialog styles its field sections one by one, never the
+  form**, because its **Used by** rows are `LabeledContent` too and their
+  labels are host names and group paths — a measured column would clip them
+  to about 120 points. The snippet dialog, one row and no list, takes it
+  form-wide. Driven and photographed 2026-12-11: `window-check` PASSED with
+  both dialog arms green, the label trail reading
+  `|New identity|Name|Username|Credential|Key|`.
 - In a stack of bands, the one that should take the slack is the **long list**,
   not the text editor: give the editor a fixed height and the list
   `maxHeight: .infinity`, or the editor grows to fill and the list is clipped
