@@ -1377,9 +1377,16 @@ credentials, which is most of it.
   here, mentioned only in Tests/" and is left for a sweep of its own.
   **It takes height off rather than adding it**: a row whose pop-up had
   Other… under it was two controls tall and a button is one, so the worst
-  case both editors were measured against shrinks. By how much is unmeasured
-  — the screen was locked when this was written, and nothing is concluded
-  from behind a lock, so the fit arm has not run on it.
+  case both editors were measured against shrinks. **Driven 2026-12-11**:
+  both editors still fit on both panes, the host editor at 741×650 and the
+  group editor at 560×629, and the host editor's General was photographed
+  with its Jump host on one line where it had been two.
+  **By how much they could shrink is still unknown, and this arm cannot
+  say** — it reports a shortfall from the scroll bar's thumb when a form
+  **scrolls**, and nothing at all when one fits, so a form with 60 points of
+  slack and one with 6 read alike. Answering that wants a different
+  measurement: shrink the window until the bar appears. So 770, 650 and 629
+  are now known to be **enough** and not known to be right.
 
   **The dialog's first row says what empty means in the record, and until
   2026-12-10 it lied about it** (`JumpHostList.firstRow`, `rowValue`). Empty
