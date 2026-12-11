@@ -593,6 +593,16 @@ credentials, which is most of it.
   falls through rather than resolving to nothing, as an unknown identity
   does. Deleting a snippet clears every pointer in the same transaction and
   says what stops running it (`Validation.deletionWarning`).
+  **Its row is a `Menu`, not a `Picker`, and that is load-bearing**
+  (`StartupField`). Photographed on 2026-12-11 it reads as the odd control in
+  the form — every other pop-up there draws the double chevron a `Picker`
+  gives and this one draws a `Menu`'s single one — and the answer is **not**
+  to convert it. The opt-out is offered only where inheriting would otherwise
+  run something (`Snippets.offersTheOptOut`), while a record already holding
+  it keeps it, so there is a real state in which `choice` is
+  `Snippets.nothing` and no item carries that tag: a `Picker` there draws
+  **blank**, where a `Menu` draws its own label whatever the value is. The
+  chevron is the price of a row with more states than its menu has items.
   → [by id, and the word for nothing](docs/notes/snippets.md#by-id-and-the-word-for-nothing)
 
 - **A startup snippet is typed at a shell prompt, never on a timer**
@@ -3009,6 +3019,14 @@ credentials, which is most of it.
   apart (`shownProblem`). The store refuses both exactly as before: this is
   about what a form repeats, not about what may be written. A dialog of one
   field keeps its quiet line, having no row to look at.
+  **Its two asterisks went on 2026-12-11**, found by photographing the form
+  for the first time: the group editor dropped its one on 2026-12-10 for the
+  reason above and the host editor kept `needed("Name")` and
+  `needed("Connect to")`, so two changes made the same day disagreed. The
+  Name one had also become **false** — `Naming.suggest` fills that field, so
+  an empty one takes the proposed name and the single field a form marked as
+  required is the one that cannot be missing. The helper went with its two
+  callers.
 - **A grouped `Form` right-aligns what it is given, and that reaches inside a
   `.roundedBorder` field**: every placeholder sat against the right edge of
   its own box. That was read as a fault and `.multilineTextAlignment(.leading)`
@@ -3350,8 +3368,20 @@ credentials, which is most of it.
   → [where a value comes from](docs/notes/window.md#where-a-value-comes-from)
 - Tags are **tokens you can take off**, not a line of commas, and the value
   underneath is still the comma form so nothing below the view knows. Their
-  field is drawn with a border like every other, because a row that is a field
-  and does not look like one reads as decoration — drawn as macOS 26 draws a
+  field is drawn with a border — **and "like every other" stopped being true
+  on 2026-12-10**, when `View.editorField()` made the editors' one-line fields
+  borderless and left this box and the ssh options box the only bordered
+  things in either form. Photographed on 2026-12-11, an empty Tags box among
+  borderless rows is the one thing in the form that looks like a control.
+  What still argues for the border is that both of them are **boxes rather
+  than fields**: they wrap, so neither can borrow a field's frame, and an
+  empty borderless row would not say it can be typed into. Whether that is
+  enough is the owner's call and has not been made; what is settled is that
+  the old reason no longer holds. Note before redrawing it that the row's
+  baseline is measured either way — `borderedBaseline` against
+  `fieldBaseline` — so going borderless moves a layout tuned to the point.
+  The original reason, kept because it is still the fault to avoid: a row
+  that is a field and does not look like one reads as decoration — drawn as macOS 26 draws a
   rounded field, a 24pt frame with its border 1pt outside it, and ending
   where the fields above it end, its menu in the room every field's menu
   stands in (`FieldMenu.room`): drawn inside its frame at 3pt of padding,

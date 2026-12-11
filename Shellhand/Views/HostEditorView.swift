@@ -337,12 +337,12 @@ struct HostEditorView: View {
                         .editorField()
                         .focused($focus, equals: .name)
                 } label: {
-                    needed("Name")
+                    Text("Name")
                 }
                 LabeledContent {
                     destination
                 } label: {
-                    needed("Connect to")
+                    Text("Connect to")
                 }
             LabeledContent("Group") {
                 VStack(alignment: .trailing, spacing: 6) {
@@ -633,16 +633,6 @@ struct HostEditorView: View {
             passwordFrom,
             Self.shownFrom(preview.effective.proxyJumpFrom, set: host.proxyJump),
         ].compactMap { $0 }
-    }
-
-    /// A label for something that has to be filled in.
-    private func needed(_ title: String) -> some View {
-        HStack(spacing: 2) {
-            Text(title)
-            Text("*")
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("required")
-        }
     }
 
     /// What a field would be if left empty.
