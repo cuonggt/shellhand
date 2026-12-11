@@ -4288,7 +4288,7 @@ checks for its own updates through Sparkle. Hopmeter's `scripts/release.sh` in
 `~/Projects/nettoolbox` was the model, and most of what is worth knowing about
 it is in the conventions above.
 
-**0.0.1 through 0.10.0 are out**, each tagged at the commit its DMG was built
+**0.0.1 through 0.11.0 are out**, each tagged at the commit its DMG was built
 from, with the appcast on `main` and the cask in `cuonggt/homebrew-tap`, whose
 clone on this Mac is Homebrew's own, under `/opt/homebrew/Library/Taps`:
 fast-forward it before copying a cask in — it was two versions behind when
@@ -4304,6 +4304,17 @@ wrong, since one `git pull --ff-only` fast-forwarded it through 0.6.0 to
 unfetched clone agrees with itself**, so fetch before reading either its
 branch or its cask, and do not conclude anything about what the tap serves
 from a clone nobody has fetched.
+**Both were there for 0.11.0**, the notary profile answering at the step
+that needs it after a dry run from here could not check it at all — the
+only way to is the tool this Mac's hook blocks, so `--skip-notarize` proves
+everything *except* that one thing, and the real run is where it is learned.
+**0.11.0 also shipped a warning this file should not be surprised by
+later**: `TagField.swift:99`, a main-actor property referenced from a
+`Sendable` closure, which xcodebuild wraps in a line reading
+`error: the following command failed with exit code 0 but produced no
+further output`. It is in 0.9.0 and 0.10.0 too — that file is untouched
+since the 0.8.0 walk — and both the dry run and the real run went on to a
+signed universal binary, so read it as noise rather than a failed build.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
