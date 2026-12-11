@@ -3375,11 +3375,14 @@ credentials, which is most of it.
   borderless rows is the one thing in the form that looks like a control.
   What still argues for the border is that both of them are **boxes rather
   than fields**: they wrap, so neither can borrow a field's frame, and an
-  empty borderless row would not say it can be typed into. Whether that is
-  enough is the owner's call and has not been made; what is settled is that
-  the old reason no longer holds. Note before redrawing it that the row's
-  baseline is measured either way — `borderedBaseline` against
-  `fieldBaseline` — so going borderless moves a layout tuned to the point.
+  empty borderless row would not say it can be typed into. **That is the
+  answer, at the owner's word (2026-12-11)**: the border stays, and the
+  reason is now the box rather than the company it keeps. So the two editors
+  draw one-line values borderless and boxes bordered, which is a rule rather
+  than a leftover — and a one-line field that acquires a border is the thing
+  to object to, not these two. Had it gone the other way it would have cost a
+  re-measurement: the row's baseline is `borderedBaseline` against
+  `fieldBaseline`, so going borderless moves a layout tuned to the point.
   The original reason, kept because it is still the fault to avoid: a row
   that is a field and does not look like one reads as decoration — drawn as macOS 26 draws a
   rounded field, a 24pt frame with its border 1pt outside it, and ending
