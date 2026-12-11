@@ -154,14 +154,25 @@ struct HostEditorView: View {
     /// arithmetic still lands on about 700 for the worst case, and 650 is
     /// that less the worst case's own allowance.
     ///
-    /// **So a host with both of those rows open scrolls**, where the
-    /// standing rule is that neither pane ever does. That is the trade the
-    /// owner asked for: the window is sized to the host you usually edit,
-    /// and the rare one has a scroll bar to say there is more. Every number
-    /// above is arithmetic from one real reading; `window-check.sh`'s fit
-    /// arm is what settles them, and it has never been driven against any of
-    /// this.
-    nonisolated static let opening: CGFloat = 650
+    /// **676 since 2026-12-11**, where it was 650. The destination became
+    /// two rows that day at the owner's word — Address, and Port under it —
+    /// and the fit arm answered `General form 516 SCROLLS short by 20 pane
+    /// 549` against the worst-case seeding, Advanced still fitting because
+    /// the new row is on General. 650 + 20 is 670, and 676 leaves the six
+    /// this project allows against the thumb reading's own rounding. **A row
+    /// cost 26 points here, not the ~41 a row was taken to cost**, which is
+    /// one more reason not to price one by arithmetic.
+    ///
+    /// **This replaces a claim the arm had already falsified.** It used to
+    /// say that a host with both of the two-control rows open scrolls, that
+    /// this was "the trade the owner asked for", and that the fit arm "has
+    /// never been driven against any of this". It was driven on 2026-12-10
+    /// and twice on 2026-12-11: at 650 both panes read `fits` on the worst
+    /// case — a jump host only ssh knows beside a key kept off `~/.ssh` —
+    /// so no trade was ever spent, and the standing rule that neither pane
+    /// scrolls held until the extra row broke it. It holds again at 676,
+    /// driven rather than argued.
+    nonisolated static let opening: CGFloat = 676
 
     /// Stands for "one that does not exist yet" in the group picker. Not an
     /// id anything could have: ids are hex.
@@ -399,9 +410,21 @@ struct HostEditorView: View {
                     Text("Name")
                 }
                 LabeledContent {
-                    destination
+                    TextField("", text: $host.addr, prompt: Text("10.0.0.1"))
+                        .editorField()
+                        .focused($focus, equals: .address)
                 } label: {
-                    Text("Connect to")
+                    Text("Address")
+                }
+                LabeledContent {
+                    // Empty rather than 0 for "whatever ssh does", which is
+                    // 22: a port of nought is not a port, and showing one
+                    // invites somebody to correct it.
+                    TextField("", text: portText, prompt: Text("22"))
+                        .editorField()
+                        .focused($focus, equals: .port)
+                } label: {
+                    Text("Port")
                 }
             LabeledContent("Group") {
                 VStack(alignment: .trailing, spacing: 6) {
@@ -511,27 +534,6 @@ struct HostEditorView: View {
         }
         .formStyle(.grouped)
         .labeledContentStyle(EditorRowStyle())
-    }
-
-    /// `host:port`, as one row, because that is one place — two rows said
-    /// the same thing and left you to infer they belonged together. The user
-    /// was a third part of it, `user@host:port` as ssh is typed, until it
-    /// took a line of its own above the key (`userRow`): there an identity
-    /// can be picked in its place, and an inherited user says beside it
-    /// where it is from, which under this row it said for want of room.
-    private var destination: some View {
-        HStack(spacing: 4) {
-            TextField("", text: $host.addr, prompt: Text("10.0.0.1"))
-                .focused($focus, equals: .address)
-            Text(":").foregroundStyle(.secondary)
-            // Empty rather than 0 for "whatever ssh does", which is 22: a port
-            // of nought is not a port, and showing one invites somebody to
-            // correct it.
-            TextField("", text: portText, prompt: Text("22"))
-                .frame(width: 48)
-                .focused($focus, equals: .port)
-        }
-        .editorField()
     }
 
     /// Which identity it logs in as, above the three rows it fills in.

@@ -21,7 +21,7 @@ nonisolated enum EditorLabel {
     /// Every label either editor draws. Out here rather than counted by eye,
     /// so the column follows the labels instead of being remembered.
     static let all = [
-        "Name", "Connect to", "Username", "Key", "Password", "Jump host", "Group", "Tags",
+        "Name", "Address", "Port", "Username", "Key", "Password", "Jump host", "Group", "Tags",
         "Colours", "Agent forwarding", "Startup snippet",
     ]
 
@@ -31,9 +31,16 @@ nonisolated enum EditorLabel {
         let widest = all
             .map { ($0 as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
-        // A `*` follows two of them ("Name *", "Connect to *") and the
-        // column has to hold that too, or those two wrap where the rest do
-        // not.
+        // **This padding outlived what it was for.** A `*` used to follow
+        // two of them — "Name *" and "Connect to *" — and the column had to
+        // hold it or those two wrapped where the rest did not; both
+        // asterisks came off on 2026-12-11, the Name one having become
+        // false when `Naming.suggest` made that field the one that cannot
+        // be missing. It is left in rather than taken out because removing
+        // it narrows a measured column, which moves every row in both
+        // editors, and nothing has asked for that. The widest label is
+        // "Agent forwarding" either way, so this is a couple of points of
+        // slack and not a wrong column.
         let star = (" *" as NSString).size(withAttributes: [.font: font]).width
         return (widest + star).rounded(.up)
     }()

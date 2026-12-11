@@ -3038,8 +3038,21 @@ credentials, which is most of it.
   to, so the top of the form is what this host is and where it sits and
   `Connect with` under it is how you get in; `File it under` stopped being a
   section, which is one of the five names this form was written in.
-- The destination is **one row**, `host:port`, because that is one place —
-  two rows said the same and left you to infer they belonged together.
+- **The destination is two rows since 2026-12-11**, at the owner's word:
+  **Address**, and **Port** under it, each an ordinary row of the form. It
+  was **one row**, `host:port`, "because that is one place — two rows said
+  the same and left you to infer they belonged together", which is the
+  reason it was built that way and is written here so that the reversal is
+  not mistaken for an oversight. The `:` between the fields and the port's
+  48pt frame went with it, so the port takes the value column as every other
+  row does. **The rename closed a split rather than opening one**: the
+  inspector has drawn `ValueRow("Address", …)` all along, so the editor
+  saying "Connect to" was one setting under two names, which the rule below
+  exists to stop. `EditorLabel.all` lists both new labels — it is what
+  measures the label column, so a rename that missed it would have moved
+  every row silently; "Agent forwarding" is still the widest, so the column
+  did not move. **It cost 26 points of window**, driven: see the heights
+  below.
   **The user has a line of its own above the key**, at the owner's word
   (2026-11-08), where it can be typed or an identity picked in its place
   (`UserField`). It was the third part of `user@host:port`, as ssh is typed,
@@ -3240,7 +3253,16 @@ credentials, which is most of it.
   2026-12-10 on the very host the script seeds with both — a jump host only
   ssh knows and a key off `~/.ssh` — the window reads **741×650 with General
   and Advanced each `form 536 fits pane 569`**, no scroll bar on either. So
-  the rule holds at 650 and nothing was traded for the smaller window. The
+  the rule holds at 650 and nothing was traded for the smaller window.
+  **676 since 2026-12-11**, when the destination became Address and Port:
+  the arm answered `General form 516 SCROLLS short by 20 pane 549` on the
+  worst-case seeding — Advanced still fitting, the new row being on
+  General — so 650 + 20 is 670 and 676 leaves the six allowed against the
+  thumb reading's own rounding. Re-driven at 676: **`740×676`, both panes
+  `form 542 fits pane 575`**. **A row cost 26 points here, where a row has
+  been priced at about 41 in this file**, which is one more reason not to
+  price one by arithmetic — and the reason this change was not committed
+  until the arm had answered. The
   52 points were arithmetic off arithmetic: the 700 they were taken from was
   itself derived, a reading of an earlier layout with a sidebar's saving and
   a section's subtracted from it, where the fit arm is one measurement of
@@ -3492,6 +3514,10 @@ credentials, which is most of it.
   is handed, so a caption in the value column comes out right-aligned, and
   leading-aligning the stack to fix that drags the control over with it —
   the fight the segmented "Logs in with" already lost once.
+- **A fourth was renamed on 2026-12-11**: the host editor's **Connect to**
+  is **Address**, which is what both inspectors already called it — so this
+  one was a rename back into line rather than a change of mind, found while
+  splitting the row.
 - **One setting has one name** wherever it is shown: Jump host and Agent
   forwarding, in both editors and the inspectors, and Colours in Settings as
   well. **Two were renamed on 2026-12-10**, at the owner's word, and the rule
