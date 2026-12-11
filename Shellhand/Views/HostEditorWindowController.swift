@@ -3,22 +3,50 @@ import SwiftUI
 
 /// The window the host editor lives in.
 ///
-/// **A window rather than a sheet since 2026-12-10**, because this editor
-/// outgrew the sheet rather than having been mis-measured. A sheet over the
-/// host window is capped by the room below that window's toolbar
-/// (`SheetHeight`), and at the 770 points this form needs there is no window
-/// this app opens with the room to give it: 1106×720, the window's own
-/// default, leaves 668, and the README's 1220×798 leaves 746. So in its worst
-/// case — a jump host only ssh knows beside a key kept off `~/.ssh`, both
-/// rows drawn two controls tall — General scrolled wherever you opened it,
-/// against a standing rule that neither tab of either editor ever scrolls.
-/// The number could have been shrunk to fit the window instead, and that
-/// would have been measuring the sheet rather than the form.
+/// **A window rather than a sheet since 2026-12-10 — and since 2026-12-11
+/// for what this editor does rather than for how tall it is.**
+///
+/// It was moved on a measurement. A sheet over the host window is capped by
+/// the room below that window's toolbar (`SheetHeight`), and at the 770
+/// points this form then needed there was no window this app opens with the
+/// room to give it: 1106×720, the window's own default, leaves 668, and the
+/// README's 1220×798 leaves 746. So in its worst case — a jump host only
+/// ssh knows beside a key kept off `~/.ssh`, both rows drawn two controls
+/// tall — General scrolled wherever you opened it, against a standing rule
+/// that neither tab of either editor ever scrolls.
+///
+/// **That premise lapsed the next day.** The jump host and the startup
+/// snippet became buttons opening dialogs, which took each of those rows
+/// from two controls tall to one, and the fit arm now reads
+/// `form 536 fits pane 569` in a window of 650 — where the group editor's
+/// 484 fits a sheet at 629. The gap that forced the move is gone. What does
+/// **not** follow is a sheet height computed from 536: this form has a
+/// sidebar the group editor's has not and no segmented control where it has
+/// one, and arithmetic off arithmetic is what produced 700, then 650, and
+/// what the arm then contradicted. The measurement would be to make it a
+/// sheet, run the arm and read the number.
+///
+/// **What keeps it a window is three things this editor does and the group
+/// editor does not.** Two can be open at once, which is what Duplicate
+/// Host… is for — it opens the editor on a *copy*, so the ordinary case is
+/// the copy beside the original, where a sheet would pin the window and show
+/// one of them; there is no Duplicate Group…, deliberately. It is opened
+/// from the **SFTP window**, by the `HostRequest` that `Places.trouble`'s
+/// Edit Host… posts, by somebody who means to put the host right and go
+/// back — so a sheet would pin the window they are passing through. And its
+/// footer holds **Test connection** and **Copy as ssh Command**, neither of
+/// which the group editor has: a test runs a real `ssh` on a bounded wait,
+/// and the command is a line you paste into a terminal tab in this same app.
+///
+/// **What modality would buy, this form does not need.** A sheet says answer
+/// me before you go on, which is for a form with unsaved state to protect,
+/// and `windowWillClose` below records that there is none.
 ///
 /// The group editor stays a sheet: at 629 it fits the 668 the default window
 /// gives, so it has not outgrown anything — and stays one at the owner's
-/// word, asked the same day. Symmetry between the two is not a reason to move
-/// it; its own form needing more room than the window has would be.
+/// word, asked on 2026-12-10. Symmetry between the two is not a reason to
+/// move either; the question was put again on 2026-12-11 and answered this
+/// way.
 ///
 /// **One per record.** Asking to edit the same host twice brings its window
 /// forward, since two editors on one row would be two windows racing to save

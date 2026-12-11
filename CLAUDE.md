@@ -3212,17 +3212,40 @@ credentials, which is most of it.
   in the shipped app from the day the Key pop-up landed. A window opens at the
   height the form was measured to need and keeps it. **The group editor stays
   a sheet**, 629 fitting the 668 the default window gives — **at the owner's
-  word (2026-12-10)**, asked when the host editor left. So the two editors are
-  deliberately different shapes, and the reason is the one that matters: one
-  outgrew what a sheet here can be given and the other has not. **Symmetry is
+  word (2026-12-10)**, asked when the host editor left. **Symmetry is
   not a reason to move it**; what would is its own form coming back `SCROLLS
-  short by` on a tab, which is a measurement rather than a preference. **One editor per record**, since two on one row would be two windows
+  short by` on a tab, which is a measurement rather than a preference.
+  **That premise lapsed on 2026-12-11, and the window is right anyway**,
+  which is a different sentence and the one now written in
+  `HostEditorWindowController`. The jump and startup rows became buttons
+  opening dialogs, one control tall where each had been two, and the fit arm
+  reads `form 536 fits pane 569` in a window of 650 against the group
+  editor's 484 in a sheet of 629 — so the 118 points that forced the move
+  are gone and probably reversed. **A sheet height computed from 536 is not
+  the answer either**: this form has a sidebar the group editor's has not
+  and no segmented control where it has one, and arithmetic off arithmetic
+  is exactly what produced 700, then 650, and what the arm then
+  contradicted — the measurement would be to make it a sheet, run the arm
+  and read the number. What keeps it a window is **three things it does and
+  the group editor does not**: two open at once, which is what Duplicate
+  Host… is for, since that opens the editor on a *copy* and the ordinary
+  case is the copy beside the original (there is no Duplicate Group…,
+  deliberately); being opened from the **SFTP window** by `Places.trouble`'s
+  `HostRequest`, where a sheet would pin the window somebody is only passing
+  through; and a footer holding **Test connection**, which runs a real `ssh`
+  on a bounded wait, and **Copy as ssh Command**, whose line is pasted into
+  a terminal tab in this same app. And what modality would buy, this form
+  does not need: `windowWillClose` records that Add and Save are the only
+  things reaching the store, so closing abandons a half-typed host exactly
+  as Cancel does. **One editor per record**, since two on one row would be two windows
   racing to save their own copy of it, and a window of its own for each new
   host, there being no id to key those on — and a second editor steps down and
   right from the first, which otherwise lands on its remembered frame exactly
   on top of it. Shrink the window below the form and the form scrolls, which
-  has a scroll bar to say so; 770 is `HostEditorView.opening`, beside the
-  measurements it comes from.
+  has a scroll bar to say so; **650 is `HostEditorView.opening`**, beside the
+  measurements it comes from — 770 until 2026-12-10 and written here as
+  though it still were, in the same paragraph that says the rule holds at
+  650.
   **The numbers that follow are the history they were measured as**, not
   what the code holds. The host editor's General needed **765** and its
   Advanced 640 while the command sat in a box along its foot — room for its
@@ -3289,7 +3312,9 @@ credentials, which is most of it.
   editor and the import are what they were measured to need where that fits,
   and otherwise the room less a margin, **with the form scrolling**. **The
   host editor left this rule on 2026-12-10** and took a window of its own,
-  having outgrown what a sheet here can be given at all; `SheetRoom` and
+  having outgrown what a sheet here can be given at all — **and would fit
+  one again since 2026-12-11**, so what keeps it out is what that editor
+  does rather than its height (above); `SheetRoom` and
   `MeasuresRoom` stay for the two that are still sheets. New group…'s
   name sits in the Group row under its menu, not a row of its own: given one,
   the form scrolled 39pt at the window's default size with its Tags under the
@@ -3875,14 +3900,19 @@ measured 770 points need 786 of room and the default window gives 668, so in
 its worst case — a jump host only ssh knows beside a key kept off `~/.ssh`,
 both rows drawn two controls tall — General scrolled wherever it was opened,
 against the standing rule that neither tab of either editor ever scrolls. It
-is `HostEditorWindowController` now, one editor per record, opening at 820×770
-— **and remembering no frame**, where the other four windows do: an autosaved
+is `HostEditorWindowController` now, one editor per record, opening at
+740×650 after the two passes below — **and remembering no frame**, where the other four windows do: an autosaved
 one would break the very rule this change is for, since shrinking the editor
 once would leave every later open a scrolling form with the measurement still
 true of the size it was measured at. The group editor stays a sheet, 629
-fitting the 668 it has, and stays one at the owner's word the same day: the
-two editors are different shapes because one outgrew the sheet, not by
-oversight. The view is `HostEditorView`, since it is
+fitting the 668 it has, and stays one at the owner's word the same day.
+**The height that moved the host editor has since lapsed** — its form
+measures 536 where it needed 770, the jump and startup rows having become
+one-control buttons — so the question was put again on 2026-12-11 and
+answered the same way for different reasons: two editors open at once for
+Duplicate Host…, being opened from the SFTP window, and a footer holding
+Test connection and Copy as ssh Command, none of which the group editor
+has. The two are different shapes deliberately, not by oversight. The view is `HostEditorView`, since it is
 not a sheet any more, and `ContentView` opens it through `openEditor` where it
 held an `editing` state and a `.sheet`.
 
