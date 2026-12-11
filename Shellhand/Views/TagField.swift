@@ -54,9 +54,17 @@ struct TagField: View {
     }()
 
     var body: some View {
-        // Read here, on the main actor: the alignment closure is Sendable,
-        // and reading it in there was a warning on every build.
+        // Read here, on the main actor: an alignment closure is Sendable,
+        // and reading a main-actor property in one is a warning on every
+        // build. **Both of them**, which is the half this missed: the
+        // typing field's was hoisted and the box's was left reading
+        // `Self.borderedBaseline` inside its own closure, so the warning
+        // went on being printed by the one line nobody had looked at —
+        // through 0.9.0, 0.10.0 and 0.11.0, where xcodebuild wraps it in
+        // `error: the following command failed with exit code 0`, which
+        // reads as a failed build and is not one.
         let baseline = Self.fieldBaseline
+        let boxBaseline = Self.borderedBaseline
         // On the text's line, the row's label with it: the form lines a
         // label up with the baseline of what is beside it, and this said
         // none, or one it took from the typing field 5pt too high — "Tags"
@@ -96,7 +104,7 @@ struct TagField: View {
             // Said rather than taken from whatever is first in the flow, so
             // the row lines this up as it lines a field up — and so the box
             // does not move when the first tag is added or taken off.
-            .alignmentGuide(.firstTextBaseline) { _ in Self.borderedBaseline }
+            .alignmentGuide(.firstTextBaseline) { _ in boxBaseline }
 
             // In the room every field's menu stands in (`FieldMenu.room`), so
             // the box ends where the fields above it end: on its own, the

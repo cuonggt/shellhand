@@ -4308,13 +4308,28 @@ from a clone nobody has fetched.
 that needs it after a dry run from here could not check it at all — the
 only way to is the tool this Mac's hook blocks, so `--skip-notarize` proves
 everything *except* that one thing, and the real run is where it is learned.
-**0.11.0 also shipped a warning this file should not be surprised by
-later**: `TagField.swift:99`, a main-actor property referenced from a
-`Sendable` closure, which xcodebuild wraps in a line reading
-`error: the following command failed with exit code 0 but produced no
-further output`. It is in 0.9.0 and 0.10.0 too — that file is untouched
-since the 0.8.0 walk — and both the dry run and the real run went on to a
-signed universal binary, so read it as noise rather than a failed build.
+**0.11.0 shipped a warning, and it is fixed since** (2026-12-11):
+`TagField.swift`'s box read `Self.borderedBaseline` **inside** its
+`alignmentGuide` closure, which is `Sendable`, so a main-actor property was
+being read from one. It had shipped in 0.9.0, 0.10.0 and 0.11.0, that file
+being untouched since the 0.8.0 walk. **The cure was already in the same
+file, two lines up**: `fieldBaseline` was hoisted into a `let` in `body`
+with a comment saying why, and the box's was left behind — one of two fixed,
+and the warning went on being printed by the line nobody had looked at.
+Both are hoisted now, and the closures capture a `CGFloat`, which is
+`Sendable`. **The layout cannot move**: the same `static let` is read, one
+scope out, so the guide returns the identical number.
+**Watched both ways**, since "no warnings" is the shape that passes on
+silence: without the fix the Debug build prints it **twice**, with it
+**none**. It had only ever been seen in the Release build, because the
+Debug ones were incremental and never recompiled that file — which is why
+a warning can hide for three releases.
+**What made it look worse than it is**: xcodebuild wraps a warning-only
+compile in `error: the following command failed with exit code 0 but
+produced no further output`, which reads as a failed build and is not one;
+both the dry run and the real run went straight on to a signed universal
+binary. **Only three `alignmentGuide` closures exist in the app** and the
+other two read captured locals, so the sweep is done rather than owed.
 **Check both release credentials before a release rather than reading a line
 here saying they are there**: each has gone missing from this Mac's login
 keychain once, the EdDSA key between 0.2.0 and 0.3.0 and the notary
