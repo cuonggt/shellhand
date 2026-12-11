@@ -64,6 +64,13 @@ struct HostEditorView: View {
     /// `List`'s selection takes; `pane` reads it with a fallback, as the
     /// Settings window's does.
     @State private var picked: Pane? = .general
+
+    /// Whether the pane list is showing. Real state rather than a constant,
+    /// so the toggle macOS puts in the titlebar does what it says: a control
+    /// that looks live and does nothing is the one thing this app does not
+    /// draw, and the toggle cannot be removed without taking the title's
+    /// position with it (see `body`).
+    @State private var columns: NavigationSplitViewVisibility = .all
     /// Whether the test's answer is opened out.
     @State private var showingVerdict = false
     /// What this host is called if nobody names it. **Minted once, here**,
@@ -184,9 +191,28 @@ struct HostEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
+            // **A `NavigationSplitView` rather than an `HStack`, so the
+            // window's title stands over the form** (2026-12-11, at the
+            // owner's word). macOS draws a window title at the leading edge
+            // of the titlebar, and with `.fullSizeContentView` that edge is
+            // this editor's 180pt pane list — so "New Host" sat over the
+            // panes while the form's own top band stood empty.
+            //
+            // **Measured in a probe of this window's exact shape**, since
+            // where macOS puts a title is not something to reason about: as
+            // an `HStack` it draws at **x=82**, inside the 0–180 the sidebar
+            // holds, and as a split view with the title on the detail column
+            // at **x=198**, past the divider. What moves it is the tracking
+            // separator in the toolbar SwiftUI gives a split view, and that
+            // is also where the sidebar toggle comes from — `.toolbar(
+            // removing: .sidebarToggle)` takes the whole toolbar with it and
+            // the title goes back to **x=157**, over the panes again. So the
+            // toggle is the price of the title's position, and it is the
+            // platform's own: the way back from a collapsed sidebar is the
+            // same button, in the titlebar, as it is in Mail and Finder.
+            NavigationSplitView(columnVisibility: $columns) {
                 panes
-                Divider()
+            } detail: {
                 VStack(spacing: 0) {
                     header
                     // SwiftUI's Group: the model has one of its own.
@@ -203,18 +229,22 @@ struct HostEditorView: View {
                 // the floor, and a wider window gives the room to the form
                 // rather than to anything else.
                 .frame(minWidth: DialogSize.medium, maxWidth: .infinity, maxHeight: .infinity)
+                // **The title goes on the detail column, not on the root.**
+                // On the root it is still the window's title and still drawn
+                // over the sidebar; the column it is attached to is what the
+                // separator reads to place it. It is the window's title
+                // either way — an `NSHostingController` bridges it, so
+                // SwiftUI owns it and anything the controller assigns is
+                // wiped to nothing, which is why this window drew no title
+                // at all for one build — and it names the record, following
+                // the Name field, since what the window is about is whatever
+                // is being typed into it.
+                .navigationTitle(host.name.isEmpty ? (isNew ? "New Host" : "Host") : host.name)
             }
+            .navigationSplitViewStyle(.balanced)
             Divider()
             footer
         }
-        // **The window's title is set here, not in the controller**: an
-        // `NSHostingController` bridges the title, so SwiftUI owns it and
-        // anything the controller assigns is wiped to nothing — which is
-        // why this window drew no title at all for one build. It names the
-        // record, as Settings' title names the pane it is showing, and it
-        // follows the Name field, since what the window is about is whatever
-        // is being typed into it.
-        .navigationTitle(host.name.isEmpty ? (isNew ? "New Host" : "Host") : host.name)
         // **One height for both tabs, and it is the window's.** As a sheet
         // this was drawn at the taller tab's height on both, because a sheet
         // is centred on its window and one that changed height with the tab
@@ -341,7 +371,12 @@ struct HostEditorView: View {
             }
         }
         .listStyle(.sidebar)
-        .frame(width: Self.sidebar)
+        // **The column's width, not a frame on the list.** Inside a split
+        // view a frame sizes the view and leaves the column sizing itself,
+        // and it is the column the toolbar's separator tracks — pinned this
+        // way the probe read the sidebar at exactly 180 with the divider at
+        // 179.5, which is what puts the title at 198.
+        .navigationSplitViewColumnWidth(Self.sidebar)
     }
 
     /// What you call it, how to reach it, and where you file it.

@@ -2956,6 +2956,37 @@ credentials, which is most of it.
   the sentence about where empty fields come from, which is about the form
   rather than about the record. **None of the day's passes has been looked
   at from here**: a photograph is what would settle any of it.
+
+  **And the title it settled on was drawn over the pane list, which is what
+  a two-column window does with a leading title** (found 2026-12-11, by the
+  owner looking at it; fixed the same day at their word). macOS draws a
+  window title at the leading edge of the titlebar, and
+  `.fullSizeContentView` makes that edge the editor's own 180pt sidebar — so
+  "New Host" stood over the panes with the form's top band empty. **Probed
+  rather than reasoned about**, in a window of this one's exact shape: as the
+  `HStack` it was, the title draws at **x=82**, inside the 0–180 the sidebar
+  holds; as a `NavigationSplitView` with `.navigationTitle` on the **detail**
+  column, at **x=198**, past the divider. `window.title` reads the record in
+  both, so this is where macOS *draws* it and not what it is — the Window
+  menu and accessibility are untouched, and none of the content-drawn title
+  that was tried and abandoned on 2026-12-10 comes back.
+  **The sidebar toggle is the price, and it cannot be refused**: what moves
+  the title is the tracking separator in the toolbar SwiftUI gives a split
+  view, and the toggle comes from the same toolbar — `.toolbar(removing:
+  .sidebarToggle)` takes the whole toolbar away and the title goes back to
+  **x=157**, over the panes. So `columnVisibility` is bound to real state
+  rather than a constant, since a toggle that looked live and did nothing
+  would be the one control this app refuses to draw; the way back from a
+  collapsed pane list is that same button, where Mail and Finder put it.
+  **What the toggle does when pressed is not measured**: a synthetic press
+  through the toolbar item never landed (`pressed: false`), so that run says
+  nothing either way, and a drive is what would settle it.
+  **It costs the form 20 points of height**, measured the same way: at
+  740×650 the detail column hands the form **557** where the `HStack` handed
+  it **577**, the difference being that toolbar's inset. The fit arm's last
+  reading was `form 536 fits pane 569`, so there were 33 points of slack and
+  13 are left — **predicted to fit, not measured**, and the arm is what
+  settles it. Read the arm, not this paragraph.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.
