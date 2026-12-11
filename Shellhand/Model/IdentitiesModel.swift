@@ -59,6 +59,16 @@ final class IdentitiesModel {
     /// id to file it under.
     var password = ""
 
+    /// Whether Save forgets the one the keychain already holds, which is the
+    /// bin at the end of the Password row.
+    ///
+    /// **Here rather than in the view, for the reason `password` is**, and
+    /// because a dialog has two answers and no middle: this used to be a
+    /// Forget it button that called `Keychain.remove` on the press, so the
+    /// password was gone whether you then pressed Save or **Cancel**. Every
+    /// other thing this dialog touches waits for the button at its foot.
+    var forgetting = false
+
     var confirmingDelete = false
 
     init(store: HostStore) { self.store = store }
@@ -99,6 +109,7 @@ final class IdentitiesModel {
     func cancel() {
         editing = nil
         password = ""
+        forgetting = false
     }
 
     /// Add or Save. **The record first, then the password under the id it
@@ -107,12 +118,17 @@ final class IdentitiesModel {
     func commit() async {
         guard let now = editing, problem == nil else { return }
         let written = await store.save(now) ?? now
-        if !password.isEmpty, let id = Self.filedUnder(written) {
+        if let id = Self.filedUnder(written) {
             // Nowhere left to report a keychain that refuses it: the dialog
             // is going. The record's own write drops its result the same way.
-            try? Keychain.save(password, for: id)
+            switch PasswordField.change(typed: password, forgetting: forgetting) {
+            case .set(let typed): try? Keychain.save(typed, for: id)
+            case .forget: try? Keychain.remove(id)
+            case .keep: break
+            }
         }
         password = ""
+        forgetting = false
         if !written.id.isEmpty { selected = written.id }
         editing = nil
     }

@@ -855,6 +855,34 @@ credentials, which is most of it.
   discarded; the `"" → id` change writes nothing and leaves it in the field
   with Set live. The wiring is not driven, only the decision.
   → [the pending password](docs/notes/identities.md#the-pending-passwords-owner)
+  **The Password row is in the section with Credential and Key since
+  2026-12-11**, at the owner's word, where it was a `Section("The
+  password")` of its own below that one: the credential chosen, then the one
+  row that credential needs, which is the shape both record editors already
+  have. A section apart put two answers to one question in two places and
+  left the first section ending on Key for one kind and on Credential for
+  the other. **It is drawn by `PasswordField`**, the editors' own, so the
+  bin that forgets one and the eye over one typed are where they are
+  everywhere else — which is also what decided the two things that lived in
+  the old section: the **Forget it** button became that bin, and the
+  keychain sentence became the field's tooltip, as it is in the editors.
+  **That fixed a defect rather than only moving a row.** The dialog defers
+  the password *write* to Add or Save, but `forget()` called
+  `Keychain.remove` **on the press** — so Forget it followed by **Cancel**
+  still lost the password, in the one window whose whole premise is that it
+  has two answers and no middle. `forgetting` lives in `IdentitiesModel`
+  beside `password` now, for the reason that one does, is applied in
+  `commit()` through `PasswordField.change(typed:forgetting:)` and is
+  cleared by `cancel()`. `trouble` went with `forget()`, being the only
+  thing that ever set it. **The decision is tested and the wiring is not**,
+  as above: `PasswordField.change` is held to its four answers in
+  `Tests/PasswordTests.swift`, while nothing drives the switch in `commit()`
+  reaching the keychain — the drive opens this dialog but never presses the
+  bin. **The "fills nothing in yet" row is absent for a password identity**,
+  photographed the same day and *not* caused by this change:
+  `Identity.saysNothing` is gated on `kind == .key`, so it has never been
+  drawn for the other kind, which is why that dialog stands 288 points tall
+  against the key kind's 342.
   **Most of what follows about this window's shape was superseded on
   2026-12-09**, at the owner's word, after Proxyman's Scripting window: the
   list beside a detail pane became a **table** of four columns — Name, User,

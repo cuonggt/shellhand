@@ -16,7 +16,6 @@ struct IdentityDialog: View {
     @Bindable var identities: IdentitiesModel
 
     @State private var stored = false
-    @State private var trouble: String?
 
     private var store: HostStore { identities.store }
 
@@ -95,6 +94,14 @@ struct IdentityDialog: View {
                         .fixedSize()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
+                    // **Key or Password, in the row under Credential**, at
+                    // the owner's word (2026-12-11), where the password was
+                    // a section of its own headed "The password" below this
+                    // one. It is the shape both record editors already have:
+                    // the credential chosen, then the one row that credential
+                    // needs. A section apart put two answers to one question
+                    // in two places, and left this section ending on Key for
+                    // one kind and on Credential for the other.
                     if identity.wrappedValue.kind == .key {
                         LabeledContent("Key") {
                             KeyPicker(
@@ -102,6 +109,22 @@ struct IdentityDialog: View {
                                 prompt: HostEditorView.keyExample(
                                     avoiding: store.snapshot.identities.map(\.keyPath)),
                                 aligned: .trailing)
+                        }
+                    } else {
+                        LabeledContent("Password") {
+                            // **`PasswordField`, as both editors draw it**, so
+                            // the bin that forgets one and the eye over one
+                            // typed are where they are everywhere else. It
+                            // carries the keychain sentence as the field's own
+                            // tooltip, which is what the caption under the old
+                            // section said.
+                            PasswordField(
+                                typed: $identities.password,
+                                forgetting: $identities.forgetting,
+                                keeps: stored,
+                                // An identity is the top of the walk: nothing
+                                // above it can hand a password down.
+                                inherited: false)
                         }
                     }
                 }
@@ -112,7 +135,6 @@ struct IdentityDialog: View {
                 // into about 120 points.
                 .labeledContentStyle(EditorRowStyle())
 
-                if identity.wrappedValue.kind == .password { passwordSection }
 
                 if identity.wrappedValue.saysNothing {
                     Section {
@@ -138,8 +160,6 @@ struct IdentityDialog: View {
                         .font(.caption)
                         .foregroundStyle(isUntouched ? Color.secondary : Color.orange)
                         .lineLimit(2)
-                } else if let trouble {
-                    Text(trouble).font(.caption).foregroundStyle(.red)
                 }
                 Spacer(minLength: 8)
                 Button("Cancel", role: .cancel) { identities.cancel() }
@@ -156,7 +176,6 @@ struct IdentityDialog: View {
         .task(id: identity.wrappedValue.id) {
             let id = identity.wrappedValue.id
             stored = !id.isEmpty && Keychain.has(id)
-            trouble = nil
         }
     }
 
@@ -195,37 +214,6 @@ struct IdentityDialog: View {
                         .foregroundStyle(.secondary)
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var passwordSection: some View {
-        Section("The password") {
-            LabeledContent("Password") {
-                SecureField("", text: $identities.password, prompt: Text(
-                    stored ? "unchanged" : "needed to connect"))
-                    .editorField()
-            }
-            if stored {
-                Button("Forget it", role: .destructive) { forget() }
-                    .controlSize(.small)
-            }
-            Text("Kept in this Mac's keychain, never in the host list or its export."
-                + (stored ? " Leave it empty to keep the one already there." : ""))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .labeledContentStyle(EditorRowStyle())
-    }
-
-    private func forget() {
-        do {
-            try Keychain.remove(identity.wrappedValue.id)
-            trouble = nil
-            stored = false
-            identities.password = ""
-        } catch {
-            trouble = error.localizedDescription
         }
     }
 
