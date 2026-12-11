@@ -2983,10 +2983,20 @@ credentials, which is most of it.
   nothing either way, and a drive is what would settle it.
   **It costs the form 20 points of height**, measured the same way: at
   740×650 the detail column hands the form **557** where the `HStack` handed
-  it **577**, the difference being that toolbar's inset. The fit arm's last
-  reading was `form 536 fits pane 569`, so there were 33 points of slack and
-  13 are left — **predicted to fit, not measured**, and the arm is what
-  settles it. Read the arm, not this paragraph.
+  it **577**, the difference being that toolbar's inset. **Driven
+  2026-12-11** on the worst-case seeding, both tabs still read
+  `form 516 fits pane 549` at 740×650 — where before the change they read
+  `form 536 fits pane 569`, both numbers down exactly the 20 the probe
+  predicted. So the rule holds and nothing was traded for the title's
+  position.
+  **What that reading does not give is slack, and this paragraph claimed it
+  did.** `form` and `pane` are two **sibling scroll areas** — the form and
+  the pane list beside it — not a content height against the room it has, so
+  569 − 536 was never 33 points of spare and the "13 left" written here
+  before the run was arithmetic on a misreading. The arm says **whether** a
+  form fits and never by how much, which is what this file already recorded
+  the day before and what the next paragraph still says. How far either
+  editor could shrink is still unknown.
 - **Dialogs come in three widths**, `Views/DialogSize.swift`: 460 for one
   question, 560 for a record or a plain list, 820 for a list beside its detail.
   Width only: each dialog measures its own height.

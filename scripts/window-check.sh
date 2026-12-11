@@ -2427,19 +2427,29 @@ end findOutline
 -- window does. Its title is read back and said in the answer all the same,
 -- because a window named for the record it edits is itself worth seeing.
 --
--- **The outline was the discriminator until the panes became a list**, which
--- gave this window an `AXOutline` of its own and would have made every
--- editor read as the host window — a `NO-EDITOR` against a perfectly good
--- build. The toolbar is the one the host window has and this never will: it
--- is made with no toolbar at all.
+-- **Two chrome discriminators have died here in two days.** The outline
+-- went first, when the panes became a list and gave this window an
+-- `AXOutline` of its own; the toolbar replaced it, on the stated premise
+-- that this window "is made with no toolbar at all". That stopped being
+-- true on 2026-12-11, when the two columns became a `NavigationSplitView`
+-- so that the window's title would stand over the form rather than over
+-- the pane list: what moves the title is the tracking separator in the
+-- toolbar SwiftUI gives a split view, so the editor carries one now.
+-- Driven that day against a correct build, this read
+-- `NO-EDITOR front=Hosts – web-1 · Production` — a check failure wearing an
+-- app failure's words. The real window, read the same day:
+-- `front=[New Host] toolbar=true outline=false size=740x650`.
+--
+-- **So the title is the whole of it, and that is sound because the premise
+-- is positive and sits below**: the shell asserts this window is named for
+-- the record it edits, so a window found by not being the host window
+-- cannot quietly be some third one. Don't put a third chrome test here —
+-- two have now been falsified by layout changes that were right.
 on editorWindow(wasName)
 	tell application "System Events"
 		try
 			set w to front window of process "Shellhand"
 			if (name of w as text) is wasName then return missing value
-			repeat with el in UI elements of w
-				if role of el is "AXToolbar" then return missing value
-			end repeat
 			return w
 		end try
 	end tell
@@ -2663,8 +2673,9 @@ APPLESCRIPT
 raise
 # **Where to look is the one difference between the two arms.** This editor
 # is a window of its own since 2026-12-10, so it is found as the front window
-# that is neither the host window by title nor a window with an outline in
-# it; the group editor below is still a sheet, and is found as one.
+# that is not the host window by title — the chrome tests that used to stand
+# beside that one have both been falsified, see `editorWindow`; the group
+# editor below is still a sheet, and is found as one.
 host_body=${FIT//EDITOR_ITEM/Edit Host…}
 host_body=${host_body//HOLDER/editorWindow(wasName)}
 host_fit=$(osascript -e "${host_body//SWITCH/arrowToAdvanced(holder)}" 2>&1)
