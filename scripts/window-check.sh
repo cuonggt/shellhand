@@ -2879,6 +2879,123 @@ case "$group_fit" in
 esac
 echo "window-check: the group editor's form fits on both tabs — $group_fit"
 
+# --- the group editor's sheet over a window too short for it -------------
+#
+# **The arm above measures this sheet uncapped on purpose**, over a window
+# set to 1220x1000 so `SheetHeight` never bites, and that is the only size
+# it has ever been driven at. What that leaves undriven is the whole reason
+# `SheetHeight` exists: a sheet taller than the room below the toolbar
+# "hangs off the window's bottom edge, and on a window low on the screen its
+# buttons go with it". The group editor wants 629 and the window's own
+# default leaves 668, so **about 24 points of shrink is all it takes** to
+# reach the capped state — `min(wanted, max(least, room - margin))` starts
+# biting once the room drops under 645 — and nobody who drags the host
+# window a little shorter has ever been checked on.
+#
+# **What is asserted is not that it fits**, which past the cap it must not:
+# shrinking and scrolling is what that code is for. It is that the sheet
+# **shrank** — the premise that the capped state was reached at all, without
+# which the rest passes on a window that refused to resize — and that its
+# foot stays **inside** the window's, which is the invariant. Whether the
+# form scrolls is reported rather than asserted, since at this size it
+# should.
+#
+# **The uncapped height is handed in rather than written down**: it is what
+# the arm above has just measured, so a group editor that grows keeps this
+# arm honest instead of leaving a stale literal behind.
+uncapped=${group_fit#*holder }
+uncapped=${uncapped%% *}
+uncapped=${uncapped#*x}
+case "$uncapped" in
+    ''[0-9]*) ;;
+    *) fail "could not read the group editor's uncapped height out of the arm above, so the
+       capped reading below would have nothing to be measured against: [$uncapped]" ;;
+esac
+
+read -r -d '' CAPPED <<'APPLESCRIPT'
+on hasVerticalBar(el, depth)
+	if depth > 6 then return false
+	tell application "System Events"
+		try
+			repeat with k in UI elements of el
+				try
+					if role of k is "AXScrollBar" then
+						set {barWide, barHigh} to size of k
+						if barHigh > barWide then return true
+					end if
+				end try
+				if my hasVerticalBar(k, depth + 1) then return true
+			end repeat
+		end try
+	end tell
+	return false
+end hasVerticalBar
+
+on sheetIn(w)
+	tell application "System Events"
+		try
+			repeat with el in UI elements of w
+				if role of el is "AXSheet" then return el
+			end repeat
+		end try
+	end tell
+	return missing value
+end sheetIn
+
+tell application "System Events"
+	tell process "Shellhand"
+		set w to front window
+		set {wasWide, wasHigh} to size of w
+		set size of w to {wasWide, 620}
+		delay 1.0
+		set {gotWide, gotHigh} to size of front window
+		click menu item "Edit Group…" of menu 1 of menu bar item "Host" of menu bar 1
+		delay 1.6
+		set hostWin to front window
+		set sheetEl to my sheetIn(hostWin)
+		if sheetEl is missing value then
+			set size of hostWin to {wasWide, wasHigh}
+			return "NO-SHEET window " & (gotHigh as integer)
+		end if
+		set {sheetX, sheetY} to position of sheetEl
+		set {sheetWide, sheetHigh} to size of sheetEl
+		set {winX, winY} to position of hostWin
+		set {winWide, winHigh} to size of hostWin
+		set overhang to ((sheetY + sheetHigh) - (winY + winHigh)) as integer
+		set didScroll to my hasVerticalBar(sheetEl, 0)
+		key code 53
+		delay 0.9
+		set leftOpen to (my sheetIn(front window) is not missing value)
+		set size of (front window) to {wasWide, wasHigh}
+		delay 0.6
+		set said to "window " & (gotHigh as integer) & " sheet " & (sheetHigh as integer) & ¬
+			" overhang " & overhang & " scrolls " & didScroll & " uncapped UNCAPPED"
+		if leftOpen then return "SHEET-LEFT-OPEN " & said
+		if (sheetHigh as integer) ≥ UNCAPPED then return "NOT-CAPPED " & said
+		if overhang > 0 then return "HANGS " & said
+		return "capped " & said
+	end tell
+end tell
+APPLESCRIPT
+
+raise
+capped=$(osascript -e "${CAPPED//UNCAPPED/$uncapped}" 2>&1)
+case "$capped" in
+    NO-SHEET*) fail "the group editor did not open over the shortened window, so nothing about
+       the capped sheet has been measured: $capped" ;;
+    SHEET-LEFT-OPEN*) fail "Escape did not dismiss the group editor over the shortened window,
+       and the checks after this one open their own sheets: $capped" ;;
+    NOT-CAPPED*) fail "the group editor's sheet did not shrink over a window too short for it,
+       so either the window refused to resize or SheetHeight is not capping it — and the
+       overhang reading beside it would be about a state this never reached: $capped" ;;
+    HANGS*) fail "the group editor's sheet hangs below the foot of the window it is over, which
+       is what SheetHeight exists to prevent — on a window low on the screen its buttons go
+       with it: $capped" ;;
+    capped*) ;;
+    *) fail "could not read the group editor's sheet over a shortened window: $capped" ;;
+esac
+echo "window-check: the group editor's sheet shrinks to fit a short window rather than hanging off it — $capped"
+
 # --- the jump host dialog says what an EMPTY jump host means --------------
 #
 # **This is the one defect the dialog shipped with**, and it is here rather

@@ -3373,7 +3373,35 @@ credentials, which is most of it.
   off twice — and held in `SheetRoom`, so a resize redraws an open sheet
   rather than the whole window and its menus): the group
   editor and the import are what they were measured to need where that fits,
-  and otherwise the room less a margin, **with the form scrolling**. **The
+  and otherwise the room less a margin, **with the form scrolling**.
+  **Driven for the first time on 2026-12-11**, and the capping had never
+  executed in any run before it: the fit arm sets the window to 1220×1000 so
+  the cap cannot bite, which is right for measuring a form and leaves this
+  branch dark. The new arm shrinks the host window to **620** and opens the
+  group editor over it, reading `capped window 620 sheet 552 overhang -16
+  scrolls true uncapped 629` — 552 being exactly
+  `min(629, max(400, 568 - 16))`, and the −16 being `margin`, so the formula
+  is confirmed by measurement rather than by arithmetic. **What it asserts
+  is not that the sheet fits**, which past the cap it must not: that the
+  sheet **shrank**, which is the premise without which the rest passes over
+  a window that refused to resize, and that its foot stays inside the
+  window's, which is the whole of what this code is for. Scrolling is
+  reported, not asserted. The uncapped height is handed in from the arm
+  above rather than written down, so a group editor that grows recalibrates
+  this one instead of leaving a stale literal.
+  **Watched failing first**, on a build whose `fitted` returned `wanted`
+  whatever the room: `NOT-CAPPED window 620 sheet 629 overhang 61`, the
+  sheet hanging 61 points below the window's foot. It tripped the premise
+  rather than the `HANGS` branch, because a sheet that hangs must also have
+  failed to cap — which is the better diagnosis, naming the cause. **`HANGS`
+  is still reachable and guards something else**: a sheet that caps against
+  a stale `SheetRoom` would be shorter than uncapped and still hang, which
+  is the one way the room-measuring itself can go wrong.
+  **Read a failure in the arms before this one against the banner's
+  `frontmost:`** — a green build failed the ⌘W arm the same day with
+  `frontmost: Slack`, which is the recorded way a menu read behind another
+  app hands back the titles for no key window, and is why that line is
+  printed. **The
   host editor left this rule on 2026-12-10** and took a window of its own,
   having outgrown what a sheet here can be given at all — **and would fit
   one again since 2026-12-11**, so what keeps it out is what that editor
