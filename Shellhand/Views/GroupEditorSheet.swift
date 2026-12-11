@@ -35,6 +35,8 @@ struct GroupEditorSheet: View {
     @State private var tab: Tab = .general
     /// Whether the jump host's dialog is up.
     @State private var pickingJump = false
+    /// Whether the startup snippet's dialog is up.
+    @State private var pickingStartup = false
 
     @FocusState private var nameFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -165,6 +167,16 @@ struct GroupEditorSheet: View {
                 inheriting: fromAbove.proxyJump,
                 inheritingFrom: fromAbove.proxyJumpFrom)
         }
+        .sheet(isPresented: $pickingStartup) {
+            StartupSnippetSheet(
+                choice: $group.startupId,
+                snippets: store.snippetsByName,
+                subject: group.name,
+                about: "Typed as soon as a host under this group connects.",
+                inherited: fromAbove.startup,
+                inheritedFrom: fromAbove.startupFrom,
+                inheritedOptsOut: Snippets.optsOut(fromAbove.startupId))
+        }
         .confirmationDialog(
             "Delete \(group.name)?", isPresented: $confirmingDelete, titleVisibility: .visible
         ) {
@@ -214,9 +226,16 @@ struct GroupEditorSheet: View {
     /// has nowhere to go: it collapses to U+FFFC, which accessibility dutifully
     /// reports as "Advanced ￼" while the screen shows "Advanced" and no mark
     /// at all. A bullet has a glyph, so it draws.
+    /// **The dot went on 2026-12-11, at the owner's word.** It said only
+    /// that *something* over there was set, which on a group is the ordinary
+    /// case rather than news — a palette or an agent switch is why somebody
+    /// opened the tab — so it marked most groups permanently and told nobody
+    /// anything. The `!` stays: it is the only thing that says **which tab**
+    /// a problem is on, where the footer says what is wrong without saying
+    /// where, and a greyed Save with nothing visible to explain it is what
+    /// tabs cost if you leave it out.
     private var advancedLabel: Text {
         if optionsProblem { return Text("Advanced !") }
-        if advancedCarriesSomething { return Text("Advanced •") }
         return Text("Advanced")
     }
 
@@ -323,14 +342,7 @@ struct GroupEditorSheet: View {
                 // What every host beneath this group types on connecting,
                 // unless it says otherwise — including saying it runs
                 // nothing, which is what Nothing is for.
-                LabeledContent("Startup snippet") {
-                    StartupField(
-                        choice: $group.startupId,
-                        snippets: store.snippetsByName,
-                        inherited: above.startup,
-                        inheritedFrom: above.startupFrom,
-                        inheritedOptsOut: Snippets.optsOut(above.startupId))
-                }
+                startupRow(above)
                 FieldHelp(FieldHelpText.startupSnippet)
             }
 
@@ -500,6 +512,35 @@ struct GroupEditorSheet: View {
         }
     }
 
+    /// What the hosts beneath type on connecting, picked from a dialog
+    /// (`StartupSnippetSheet`) rather than from a menu, at the owner's word
+    /// (2026-12-11).
+    ///
+    /// **Drawn as the jump host's row is**, which is the Colours row's
+    /// button: the words with `MenuArrows` beside them on a plain button.
+    /// Three rows in this form now open a dialog and all three look alike.
+    private func startupRow(_ above: FromAbove) -> some View {
+        let shown = StartupList.shown(
+            choice: group.startupId, snippets: store.snippetsByName,
+            inherited: above.startup, inheritedFrom: above.startupFrom,
+            inheritedOptsOut: Snippets.optsOut(above.startupId))
+        return LabeledContent("Startup snippet") {
+            Button { pickingStartup = true } label: {
+                HStack(spacing: 7) {
+                    Text(shown)
+                        .foregroundStyle(
+                            group.startupId.isEmpty ? Color.secondary : Color.primary)
+                    MenuArrows()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .help("Pick one of your snippets, or say this group's hosts run nothing")
+            .accessibilityLabel("Startup snippet: \(shown)")
+        }
+    }
+
     /// How the hosts beneath prove who they are, where they say nothing
     /// themselves: a key on disk or a password, never both. Segmented and
     /// leading, as the host editor's is and for the reason recorded there.
@@ -651,8 +692,17 @@ struct GroupEditorSheet: View {
     /// What this group's parents give it. Read off the groups above, never
     /// off the group itself, which is what its own fields are for.
     private var fromAbove: FromAbove {
+            // **`snippets:` is not optional in practice.** Left out, it
+            // defaults to empty, `Snippets.pointed(at:in:)` finds nothing,
+            // and `startup` comes back "" with `startupId` set — which the
+            // row then draws as **Nothing**. So a record inheriting a
+            // startup snippet said it runs nothing, in both editors, from
+            // the day snippets landed. Found 2026-12-11 by photographing the
+            // group editor: the store had the pointer and the screen said
+            // Nothing.
         FromAbove(
-            of: group, among: store.snapshot.groups, identities: store.snapshot.identities)
+            of: group, among: store.snapshot.groups, identities: store.snapshot.identities,
+            snippets: store.snapshot.snippets)
     }
 
     /// Every user and key the list already names, identities included, so an

@@ -593,8 +593,23 @@ credentials, which is most of it.
   falls through rather than resolving to nothing, as an unknown identity
   does. Deleting a snippet clears every pointer in the same transaction and
   says what stops running it (`Validation.deletionWarning`).
-  **Its row is a `Menu`, not a `Picker`, and that is load-bearing**
-  (`StartupField`). Photographed on 2026-12-11 it reads as the odd control in
+  **In the group editor it is a dialog since 2026-12-11**
+  (`StartupSnippetSheet`), at the owner's word — the jump host dialog's
+  shape, for its reason: a menu names a snippet and nothing else, where a row
+  can say what the script **starts with**, and the first line of a script is
+  what tells one snippet from another when the name does not.
+  `StartupList.opening(of:)` skips blank lines and comments for that, since a
+  script opening with a shebang and a comment block would otherwise read as
+  four identical snippets. **No search**, where the jump host's dialog has
+  one: a snippet list is a handful by nature, having neither folders nor
+  variables. The row is the Colours row's button, so three rows in that form
+  now open a dialog and all three look alike — and `StartupList.shown` is the
+  one spelling of the row's words, shared with the menu below so the two
+  cannot drift. **The host editor keeps the menu**, as it keeps the jump
+  pop-up, and for the same reason: the ask was for the group editor.
+
+  **Its row is a `Menu` in the host editor, not a `Picker`, and that is
+  load-bearing** (`StartupField`). Photographed on 2026-12-11 it reads as the odd control in
   the form — every other pop-up there draws the double chevron a `Picker`
   gives and this one draws a `Menu`'s single one — and the answer is **not**
   to convert it. The opt-out is offered only where inheriting would otherwise
@@ -603,6 +618,22 @@ credentials, which is most of it.
   `Snippets.nothing` and no item carries that tag: a `Picker` there draws
   **blank**, where a `Menu` draws its own label whatever the value is. The
   chevron is the price of a row with more states than its menu has items.
+  **`FromAbove`'s `snippets:` defaults to empty, and every view had left it
+  out** — found 2026-12-11 by photographing the group editor. Without it
+  `Snippets.pointed(at:in:)` searches an empty list, so `startup` comes back
+  `""` while `startupId` is set, and `Snippets.inheritedTitle` draws that as
+  **Nothing**. A group or host inheriting a startup snippet therefore said it
+  runs nothing — in the group editor, the host editor **and** the group
+  inspector, all three, since the day snippets landed. The store was right
+  throughout: a scratch store seeded by hand read `startupId=[s1]` back while
+  the screen said Nothing, which is what told the seeding from the app. All
+  three now pass `store.snapshot.snippets`.
+  **The parameter is still defaulted**, because making it required costs 31
+  call sites in the suite, so the guard is a sweep rather than the compiler:
+  `FromAbove\((?:[^()]|\([^()]*\))*\)` with `of:` and without `snippets:`
+  finds a call site that has forgotten it, and it comes back empty today.
+  A unit test cannot catch this — it is a view omitting an argument — which
+  is why it survived a suite of 1139 and fell to one photograph.
   → [by id, and the word for nothing](docs/notes/snippets.md#by-id-and-the-word-for-nothing)
 
 - **A startup snippet is typed at a shell prompt, never on a timer**
@@ -661,6 +692,18 @@ credentials, which is most of it.
   host would fail on the far Mac with nothing to say why. Under test the
   store keeps passwords under a service of the test's own
   (`HostStore.keychainService`), or it would write the user's.
+  **The empty field says "Optional" and carries an eye** (2026-12-11, at the
+  owner's word). The prompt was empty on the reasoning that an example of a
+  password is no use to anyone — still true, and "Optional" is not an
+  example: it says the row may be left alone, which is what somebody meeting
+  an empty field wants to know. **The eye is offered only over something
+  typed**, since a password kept is never read back and an eye over an empty
+  field would promise to reveal what this app does not hold — so it shares
+  the bin's slot rather than taking one of its own, the two being exactly
+  mutually exclusive (the bin shows only while nothing is typed), and the row
+  still ends where every other row in the form ends. Two views rather than
+  one with a flag, `SecureField` and `TextField` being different types over
+  one binding, so what was typed survives the switch.
 - **A tab types a stored password at ssh's own prompt, once**
   (`PasswordPrompt`, `TerminalSession.typePassword`): only `user@host's
   password:` or `(user@host) Password:`, starting a row, last on the screen,
@@ -1980,6 +2023,10 @@ credentials, which is most of it.
   to …` **compiles and then dies at run time**, with "Can't set last
   insertion point of process … to …" — a message naming neither the
   variable nor what the line was for.
+  **`plain` is one too, found 2026-12-11**: `set plain to …` dies at run
+  time with "Can't set plain to … Access not allowed", `plain text` being
+  AppleScript's own — and `osacompile` passes it, so this is one of the ones
+  compiling does not catch.
   **`up` is one as well, found 2026-12-11**: `set up to (count of sheets of
   …)` dies at compile with "Can't set up to count of every «class sheE» …
   Access not allowed", naming neither the variable nor what the line was for
@@ -3054,8 +3101,14 @@ credentials, which is most of it.
   sideways. Its Choose… is one size wherever it stands, the drop area's as
   File's, where it was small on two tabs.
 - **The group editor's tabs divide what a group is from what happens on its
-  hosts**, and its Advanced tab shows `•` when anything there is set, the
-  palette included.
+  hosts.** Advanced showed `•` when anything there was set, the palette
+  included, and **that went on 2026-12-11 at the owner's word**: on a group,
+  having something set over there is the ordinary case rather than news — a
+  palette or an agent switch is why somebody opened the tab — so it marked
+  most groups permanently and told nobody anything. **The `!` stays**: it is
+  the only thing that says *which tab* a problem is on, where the footer says
+  what is wrong without saying where, and a greyed Save with nothing visible
+  to explain it is what tabs cost if you leave it out.
   **Its General tab was reworded and reshaped on 2026-12-10**, at the owner's
   word, mostly by taking words out: the Name row's **asterisk is gone**,
   since Save is greyed until there is a name and that says the same thing
@@ -3315,7 +3368,11 @@ credentials, which is most of it.
   larger grey reads as a different kind of thing. A `Toggle` in a grouped
   form is a **checkbox** by default on macOS and `.toggleStyle(.switch)` is
   what makes it the thing asked for; it shipped as a checkbox for the length
-  of one screenshot.
+  of one screenshot. **"by default" was questioned on 2026-12-11 and kept**:
+  it is drawn only while the record has set nothing itself (`AgentSwitch
+  .source` returns "" the moment it does), so it is doing the
+  inherit-versus-set work the rest of the form does. Without it, off because
+  nobody said looks exactly like off because you said.
   A host's inherit rows are read off its groups
   (`FromAbove(of: host)`), not off what it resolves to, which has its own
   choice in it. **An

@@ -67,8 +67,11 @@ struct GroupInspector: View {
     let onNewGroupIn: (Group) -> Void
 
     var body: some View {
+        // `snippets:` for the reason both editors record: without it a
+        // group inheriting a startup snippet reads as running nothing.
         let above = FromAbove(
-            of: group, among: store.snapshot.groups, identities: store.snapshot.identities)
+            of: group, among: store.snapshot.groups, identities: store.snapshot.identities,
+            snippets: store.snapshot.snippets)
         let inside = store.tree.children(of: group.id)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         ScrollView {

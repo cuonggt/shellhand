@@ -21,6 +21,11 @@ struct PasswordField: View {
     /// Whether one reaches it from above, should it keep none.
     let inherited: Bool
 
+    /// Whether what is typed is shown as characters rather than dots. Kept
+    /// here rather than by the editor: it is about this field on this screen
+    /// and nothing outside it, and it goes back to hidden with the editor.
+    @State private var showing = false
+
     var body: some View {
         // The field, and the room a menu stands in **only where this row
         // has one**: the bin, which is there for a record that keeps a
@@ -36,14 +41,31 @@ struct PasswordField: View {
         // is the record as it was opened, so it cannot change while the
         // editor is up.
         HStack(spacing: 6) {
-            SecureField("", text: $typed, prompt: Text(
-                Self.prompt(keeps: keeps, forgetting: forgetting, inherited: inherited)))
+            field
                 .editorField()
                 .help("Kept in this Mac's keychain, never in the list or its export. A "
                     + "terminal tab types it when ssh asks for it, once, and SFTP hands it over.")
-            if keeps {
+            // The room holds the bin **or** the eye, which are exactly
+            // mutually exclusive: the bin is offered only while nothing has
+            // been typed, and a password kept is never read back, so there is
+            // nothing for an eye to reveal until somebody types. One slot
+            // does for both, so the row still ends where every other row in
+            // the form ends.
+            if keeps || !typed.isEmpty {
                 FieldMenu.room.overlay(alignment: .trailing) { control }
             }
+        }
+    }
+
+    /// Dots or characters. **Two views rather than one with a flag**, since
+    /// `SecureField` and `TextField` are different types; the binding is the
+    /// same, so what was typed survives the switch.
+    @ViewBuilder private var field: some View {
+        let hint = Text(Self.prompt(keeps: keeps, forgetting: forgetting, inherited: inherited))
+        if showing {
+            TextField("", text: $typed, prompt: hint)
+        } else {
+            SecureField("", text: $typed, prompt: hint)
         }
     }
 
@@ -51,7 +73,17 @@ struct PasswordField: View {
     /// been typed, since what is typed replaces it either way.
     @ViewBuilder
     private var control: some View {
-        if keeps, typed.isEmpty {
+        if !typed.isEmpty {
+            // **Only over something typed.** A password kept is never read
+            // back to be shown, so an eye over an empty field would promise
+            // to reveal a thing this app does not hold.
+            Button { showing.toggle() } label: {
+                Image(systemName: showing ? "eye.slash" : "eye")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(showing ? "Hide the password" : "Show the password")
+            .help(showing ? "Hide the password" : "Show the password")
+        } else if keeps, typed.isEmpty {
             if forgetting {
                 Button { forgetting = false } label: {
                     Image(systemName: "arrow.uturn.backward")
@@ -74,7 +106,12 @@ struct PasswordField: View {
     /// password is no use to anyone.
     nonisolated static func prompt(keeps: Bool, forgetting: Bool, inherited: Bool) -> String {
         if keeps { return forgetting ? "forgotten on Save" : "kept in this Mac's keychain" }
-        return inherited ? "kept in this Mac's keychain" : ""
+        // **"Optional" where there is none**, at the owner's word
+        // (2026-12-11). It was empty, on the reasoning that an example of a
+        // password is no use to anyone — which is still true, and this is
+        // not an example: it says the row may be left alone, which is the
+        // one thing somebody meeting an empty field wants to know.
+        return inherited ? "kept in this Mac's keychain" : "Optional"
     }
 
     /// Whether the row names where a password from above comes from: only

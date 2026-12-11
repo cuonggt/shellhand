@@ -67,13 +67,13 @@ struct StartupField: View {
     /// While it inherits, what inheriting gives — the whole phrase, source
     /// and all, as the palette's row shows it, so the row says what will
     /// happen without being opened.
+    /// Shared with the group editor's button (`StartupList.shown`), so the
+    /// menu here and the dialog there cannot come to say different things
+    /// about one record.
     private var label: String {
-        if choice.isEmpty { return inheritTitle }
-        if Snippets.optsOut(choice) { return Snippets.nothingTitle }
-        // An id nothing answers to reads as inheriting, which is what the
-        // resolver does with it: the store clears every pointer when a
-        // snippet is deleted, so this is a list edited from outside.
-        return Snippets.pointed(at: choice, in: snippets)?.name ?? inheritTitle
+        StartupList.shown(
+            choice: choice, snippets: snippets, inherited: inherited,
+            inheritedFrom: inheritedFrom, inheritedOptsOut: inheritedOptsOut)
     }
 
     private var inheritTitle: String {

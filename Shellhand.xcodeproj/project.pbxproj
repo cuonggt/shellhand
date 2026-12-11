@@ -21,6 +21,7 @@
 		0C61DE7F90B8987A39C2F283 /* HostIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E03A862A4C79B550AF1DAB5 /* HostIconTests.swift */; };
 		0CB1D57648D147CBE98D20A1 /* Replacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFBB07464DD8500D6AE1101A /* Replacing.swift */; };
 		0E39ACF45A64685916FFB2A5 /* os-kali.svg in Resources */ = {isa = PBXBuildFile; fileRef = 39D18DD8741A587BF79749A4 /* os-kali.svg */; };
+		0EE56264A6DD026213A944A9 /* StartupSnippetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096E77E27EA4F1629536E3F1 /* StartupSnippetSheet.swift */; };
 		104B8DFC6D74547508F40770 /* os-opensuse-tumbleweed.svg in Resources */ = {isa = PBXBuildFile; fileRef = 45197993005C1647F246D4EE /* os-opensuse-tumbleweed.svg */; };
 		112E11FF5A2A11CBEF445848 /* os-zorin.svg in Resources */ = {isa = PBXBuildFile; fileRef = 5272D1A98C5EF7FEC3959C5E /* os-zorin.svg */; };
 		11B9504A8BDBC5A24F0A7A3B /* os-rocky.svg in Resources */ = {isa = PBXBuildFile; fileRef = E24971EB3F9328BF0B3811D6 /* os-rocky.svg */; };
@@ -194,6 +195,7 @@
 		D663810AD0099B4993B550C9 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73EF954C5B0A0FF971B1CCA /* Keychain.swift */; };
 		D76CD7C0865DB22D1F50B829 /* os-debian.svg in Resources */ = {isa = PBXBuildFile; fileRef = 5B67841A2E143C6C731414FF /* os-debian.svg */; };
 		D7928AEC052F70CFDE56688F /* SFTPListingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458ADCEF7809E0C3A0597BD9 /* SFTPListingTests.swift */; };
+		DA340ED43DA3480F49D71696 /* StartupListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7181961453AE199A3C6782 /* StartupListTests.swift */; };
 		DC826D0F4C969112F8B5CBAA /* GridMoveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ADB2CCD3E9D384A889A8072 /* GridMoveTests.swift */; };
 		DCFF1E8C2E394C68C08EF932 /* FilesWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27F9464EAD6829A527CCBD7 /* FilesWindow.swift */; };
 		DDCCD2B12151C47345A5C18C /* LearnOSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB64165C843191AFB132FDE8 /* LearnOSTests.swift */; };
@@ -247,6 +249,7 @@
 		066C95B6513A4E22C16637A7 /* Help.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Help.swift; sourceTree = "<group>"; };
 		06EF1D39F1F6E104E8386977 /* ShellhandApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellhandApp.swift; sourceTree = "<group>"; };
 		07131B8D84FE1C530C9F1F67 /* CSVHostsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVHostsTests.swift; sourceTree = "<group>"; };
+		096E77E27EA4F1629536E3F1 /* StartupSnippetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupSnippetSheet.swift; sourceTree = "<group>"; };
 		0985F94F2EA3F4723F856A87 /* TagsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagsTests.swift; sourceTree = "<group>"; };
 		0A763124084C72B0BAF2CD83 /* Route.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Route.swift; sourceTree = "<group>"; };
 		0AA9FDE0F20D80C5E32E04B5 /* LogsInWithTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsInWithTests.swift; sourceTree = "<group>"; };
@@ -433,6 +436,7 @@
 		DA4E9A2EDC43039D727E501C /* IdentitiesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitiesModel.swift; sourceTree = "<group>"; };
 		DA96D946715413445668CB3B /* FindBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBar.swift; sourceTree = "<group>"; };
 		DB08C1CB269C73C6583B79AD /* Selectable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selectable.swift; sourceTree = "<group>"; };
+		DB7181961453AE199A3C6782 /* StartupListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupListTests.swift; sourceTree = "<group>"; };
 		DEA53B7D4A8AD5DC95A9CCA0 /* ScriptedSFTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptedSFTP.swift; sourceTree = "<group>"; };
 		DFC5B41C053B8973B6F4996E /* Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core.swift; sourceTree = "<group>"; };
 		E076F9E53ED12B3045F8A6E6 /* os-sles.svg */ = {isa = PBXFileReference; path = "os-sles.svg"; sourceTree = "<group>"; };
@@ -557,6 +561,7 @@
 				9A550ED4559E11D150C6B861 /* SSHConfigReachTests.swift */,
 				AC985B479D44919B948DCB13 /* SSHKeysTests.swift */,
 				347E307C5B541D903A2ED8CD /* SSHTransportTests.swift */,
+				DB7181961453AE199A3C6782 /* StartupListTests.swift */,
 				F52160538EBB21DDA0233CCF /* StartupTypingTests.swift */,
 				287AE931BEA1EE294A3CD956 /* StoreTests.swift */,
 				D37BC7F86231E227C032BF8E /* TabKeysTests.swift */,
@@ -776,6 +781,7 @@
 				AB37F1A2F77BD3681694BF9D /* SnippetsWindowController.swift */,
 				A59768A220DBBFDDA6EE1EC0 /* SSHOptionsField.swift */,
 				BE7F674168942FDBB340E86C /* StartupField.swift */,
+				096E77E27EA4F1629536E3F1 /* StartupSnippetSheet.swift */,
 				E8C564CAC406B2F78C655FD3 /* TagField.swift */,
 				ED9F08CFB4CE47D072E27962 /* TerminalPane.swift */,
 				8CE6C572B17104A57FA1FA47 /* UserField.swift */,
@@ -985,6 +991,7 @@
 				A967E12D8A3D8405DFFFEA00 /* SidebarRowsTests.swift in Sources */,
 				0073ECF25E9FC7D8C001D12F /* SnippetsFileTests.swift in Sources */,
 				520C5CCE03B60D90F826133C /* SnippetsTests.swift in Sources */,
+				DA340ED43DA3480F49D71696 /* StartupListTests.swift in Sources */,
 				677A67EB4D70C3114611D335 /* StartupTypingTests.swift in Sources */,
 				CEDAB3A5BBE2915170D1A377 /* StoreTests.swift in Sources */,
 				2E390979637313C7C5F70738 /* TabKeysTests.swift in Sources */,
@@ -1097,6 +1104,7 @@
 				4AC9025C87A7C33DCB0A505E /* SnippetsWindowController.swift in Sources */,
 				688C102020641CB7806FA073 /* StartupField.swift in Sources */,
 				FE65AC1A81480CA66E01EAA9 /* StartupSnippet.swift in Sources */,
+				0EE56264A6DD026213A944A9 /* StartupSnippetSheet.swift in Sources */,
 				B87D4AFF1469A46ACD14E3E8 /* Store.swift in Sources */,
 				3243D1D24C643C4DB18495CD /* TagField.swift in Sources */,
 				B428A5C09CB4E497BA6A38F1 /* Tags.swift in Sources */,

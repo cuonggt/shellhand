@@ -978,8 +978,17 @@ struct HostEditorView: View {
     /// the preview, which has the host's own choices folded into it: an
     /// inherit row read off that names the host's own.
     private var fromAbove: FromAbove {
+            // **`snippets:` is not optional in practice.** Left out, it
+            // defaults to empty, `Snippets.pointed(at:in:)` finds nothing,
+            // and `startup` comes back "" with `startupId` set — which the
+            // row then draws as **Nothing**. So a record inheriting a
+            // startup snippet said it runs nothing, in both editors, from
+            // the day snippets landed. Found 2026-12-11 by photographing the
+            // group editor: the store had the pointer and the screen said
+            // Nothing.
         FromAbove(
-            of: filed, among: store.snapshot.groups, identities: store.snapshot.identities)
+            of: filed, among: store.snapshot.groups, identities: store.snapshot.identities,
+            snippets: store.snapshot.snippets)
     }
 
     /// What the terminal would come up in if this host chose nothing: the

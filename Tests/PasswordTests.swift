@@ -361,8 +361,12 @@ nonisolated struct PasswordTests {
             == "forgotten on Save")
         #expect(PasswordField.prompt(keeps: false, forgetting: false, inherited: true)
             == "kept in this Mac's keychain")
-        // No example of a password: nothing at all.
-        #expect(PasswordField.prompt(keeps: false, forgetting: false, inherited: false) == "")
+        // **"Optional" where there is none**, at the owner's word
+        // (2026-12-11), where this was empty. Still no example of a
+        // password — that reasoning holds — but a row somebody may leave
+        // alone says so, and an empty field said nothing either way.
+        #expect(PasswordField.prompt(keeps: false, forgetting: false, inherited: false)
+            == "Optional")
 
         #expect(PasswordField.change(typed: "", forgetting: false) == .keep)
         #expect(PasswordField.change(typed: "s3cret", forgetting: false) == .set("s3cret"))
